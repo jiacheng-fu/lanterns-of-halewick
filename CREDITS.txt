@@ -1,0 +1,18 @@
+FINANCIAL QUEST - ART AND AUDIO CREDITS
+
+Purchased on the Unity Asset Store
+  Top-Down City, by Manufactura K4
+  PixelArt_VillageNpc
+
+Character sprites and portraits: "24x32 characters with faces (big pack)"
+  by Svetlana Kushnariova (Cabbit), lana-chan@yandex.ru
+  https://opengameart.org/content/24x32-characters-with-faces-big-pack
+  Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: background removed, sheets and portraits separated.
+
+Monster sprites by Stephen Challener (Redshrike), hosted by OpenGameArt.org
+  https://opengameart.org/content/10-basic-rpg-enemies
+  https://opengameart.org/content/10-basic-rpg-enemies-the-goblin-supplement
+  https://opengameart.org/content/6-more-rpg-enemies  (some edited from originals by Blarumyrran and LordNeo)
+  Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: sheets separated into single sprites.
+
+CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/

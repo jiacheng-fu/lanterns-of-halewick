@@ -1,0 +1,200 @@
+using System.Collections.Generic; using System.IO; using System.Linq; using RPG; using UnityEditor; using UnityEditor.SceneManagement; using UnityEngine; using UnityEngine.AI; using UnityEngine.Rendering.PostProcessing; using UnityEngine.SceneManagement;
+
+/// Menu: RPG > Rebuild. Regenerates lighting, people and paths. Hand-placed scenery is left alone in town.
+public static class WorldBuilder
+{
+    const string Town = "Assets/Scenes/game.unity", Wood = "Assets/Scenes/Whisperwood.unity", Menu = "Assets/Scenes/MainMenu.unity", Pack = "Assets/Top-Down city/Prefabs/";
+    static Transform root; static Vector3 anchor; static readonly List<Vector3> used = new List<Vector3>(); static Material spriteMat; static Zone zone;
+
+    [MenuItem("RPG/Rebuild town (relight, repopulate, repath)")] public static void BuildTown()
+    {
+        Settings(); var sc = EditorSceneManager.OpenScene(Town);
+        // Old dating-sim and prototype objects.
+        string[] dead = { "Dialogue", "Hearts", "Canvas", "EventSystem", "endTrigger", "goofyNPC", "waterGate", "Edge (1)", "Player", "Camera", "2dFollowCamera", "Footsteps", "OldManAudioSource", "backgroundMusic", "oldNPC", "RPG", "Button Holder" };
+        foreach (var g in sc.GetRootGameObjects().Where(g => dead.Any(d => g.name.StartsWith(d))).ToList()) Object.DestroyImmediate(g);
+        Begin("Port Halewick", "game", new Vector3(191.5f, 2.2f, 197)); var sun = Object.FindObjectsOfType<Light>().First(l => l.type == LightType.Directional); Atmosphere(sun, false);
+        Ramp(new Vector3(194.9f, 4.18f, 188.8f), new Vector3(197.6f, 3.93f, 188.8f), 1.5f);
+        var plane = GameObject.Find("Plane"); NavMesh.RemoveAllNavMeshData();
+        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Town.asset", new Bounds(new Vector3(222, 10, 150), new Vector3(200, 40, 262)), 1.05f, new[] { plane }); NavMesh.AddNavMeshData(zone.navMesh); Anchor(new Vector3(204, 4.2f, 165));
+        Player(new Vector3(191.5f, 2.2f, 197)); zone.defaultSpawn = Spot("StartSpawn", new Vector3(191.5f, 2.2f, 197)); Spot("InnSpawn", new Vector3(218, 4.2f, 163)); Spot("GateSpawn", new Vector3(300, 5, 154));
+
+        void P(string id, float x, float z, float w) => Person(id, new Vector3(x, 4.2f, z), w);
+        P("edric", 193, 194, 0); P("mayor", 212, 163, 1.5f); P("lyra", 204, 170, 2); P("elise", 203, 140, 2); P("tobin", 294, 153, 1.5f); P("guard", 288, 156, 1); P("cook", 258, 181, 1.5f); P("bram", 225, 162, 2); P("priest", 188, 104, 3);
+        P("smith", 197, 155, 0); P("armorer", 201, 153, 0); P("grocer", 250, 180, 0); P("innkeeper", 217, 160, 0); P("bard", 208, 166, 1); P("dancer", 207, 159, 2); P("noble", 196, 110, 5); P("pirate", 197, 191, 3); P("mask", 168, 162, 2);
+        P("kid1", 200, 140, 8); P("kid2", 204, 146, 8); P("kid3", 210, 163, 9); P("t1", 220, 163, 8); P("t2", 204, 177, 8); P("t3", 205, 150, 8); P("t4", 198, 126, 9); P("t5", 184, 112, 9); P("t6", 252, 181, 8); P("t7", 270, 178, 9); P("t8", 264, 154, 9); P("t9", 232, 112, 9); P("t10", 176, 160, 8);
+
+        Loot("town1", "potion", 2, 0, new Vector3(171, 4, 112)); Loot("town2", "ether", 1, 0, new Vector3(232, 4, 105)); Loot("town3", null, 0, 120, new Vector3(264, 4, 190)); Loot("town4", "revive", 1, 0, new Vector3(182, 4, 172)); Loot("town5", "hipotion", 1, 0, new Vector3(272, 4, 196)); Loot("town6", "sword2", 1, 0, new Vector3(312, 6, 110));
+        var net = Loot("net", "net", 1, 0, new Vector3(172, 4, 158), "Fishnet2", .35f, "Pick up the fishing net"); net.needsQuest = "s5";
+        Gate("ToForest", new Vector3(312, 5, 154), "Whisperwood", "TownSpawn"); Encounters("Hills", new Vector3(310, 0, 95), new Vector3(46, 40, 100), 0);
+        Lamps(); End(sc);
+    }
+
+    // ---------------------------------------------------------------- forest
+    static readonly Vector2[] Road = { new Vector2(120, 286), new Vector2(116, 258), new Vector2(148, 232), new Vector2(140, 205), new Vector2(96, 190), new Vector2(72, 158), new Vector2(112, 134), new Vector2(132, 104), new Vector2(116, 74), new Vector2(120, 38) };
+    static readonly Vector2[] Side = { new Vector2(112, 134), new Vector2(156, 140), new Vector2(188, 128) };
+    static readonly Vector3[] Clear = { new Vector3(120, 276, 11), new Vector3(148, 230, 12), new Vector3(70, 158, 19), new Vector3(190, 128, 16), new Vector3(120, 38, 25), new Vector3(112, 134, 10) };   // x, z, radius
+    static float Seg(Vector2 p, Vector2 a, Vector2 b) { var d = b - a; return (p - (a + d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude))).magnitude; }
+    static float RoadDist(Vector2 p) { float m = 999; for (int i = 1; i < Road.Length; i++) m = Mathf.Min(m, Seg(p, Road[i - 1], Road[i])); for (int i = 1; i < Side.Length; i++) m = Mathf.Min(m, Seg(p, Side[i - 1], Side[i])); return m; }
+    static float Open(Vector2 p) { float m = RoadDist(p) - 9; foreach (var c in Clear) m = Mathf.Min(m, (p - new Vector2(c.x, c.y)).magnitude - c.z); return m; }  // negative inside playable space
+    static float Noise(float x, float z, float s) => Mathf.PerlinNoise(x / s + 31.7f, z / s + 12.3f) - .5f;
+    static float Height(float x, float z)
+    {
+        var p = new Vector2(x, z); float o = Open(p) + Noise(x, z, 14) * 7; float h = 6 + Noise(x, z, 38) * 3.4f + Noise(x, z, 9) * .35f + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 26, o)) * (11 + Noise(x, z, 22) * 9);
+        float pond = (p - new Vector2(172, 210)).magnitude + Noise(x, z, 10) * 6; return Mathf.Clamp(Mathf.Lerp(h, 1.5f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24, 12, pond))), 0, 39);
+    }
+
+    [MenuItem("RPG/Rebuild Whisperwood")] public static void BuildWood()
+    {
+        Settings(); Random.InitState(4211); var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); const int W = 240, L = 300, H = 40, N = 513, A = 512; Directory.CreateDirectory("Assets/RPG/World");
+        string path = "Assets/RPG/World/Whisperwood.asset"; AssetDatabase.DeleteAsset(path); var td = new TerrainData { heightmapResolution = N }; td.size = new Vector3(W, H, L); td.alphamapResolution = A; td.SetDetailResolution(512, 32); AssetDatabase.CreateAsset(td, path);
+        var hs = new float[N, N]; for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) hs[j, i] = Height(i * W / (N - 1f), j * L / (N - 1f)) / H; td.SetHeights(0, 0, hs);
+        TerrainLayer Lay(string k, float tile) { var src = AssetDatabase.LoadAssetAtPath<TerrainLayer>("Assets/_TerrainAutoUpgrade/" + k + ".terrainlayer"); var to = "Assets/RPG/World/" + k.Substring(6, 7) + ".terrainlayer"; AssetDatabase.DeleteAsset(to); var c = new TerrainLayer { diffuseTexture = src.diffuseTexture, normalMapTexture = src.normalMapTexture, tileSize = Vector2.one * tile, smoothness = 0, metallic = 0, diffuseRemapMax = k.Contains("Ground3") ? new Vector4(.62f, 1, .8f, 1) : Vector4.one }; AssetDatabase.CreateAsset(c, to); return c; }
+        td.terrainLayers = new[] { Lay("layer_Ground1Ground1_nmp2023054508611406", 5), Lay("layer_Ground2Ground2_nmp2023054508611406", 5), Lay("layer_Ground3Ground3_nmp2023054508611406", 5), Lay("layer_Ground5Ground5_nmp793646612c42751", 5), Lay("layer_Ground6Ground6_nmp2023054508611406", 5) };
+        var (grass, dirt, stone, rock) = Classify(td.terrainLayers); var am = new float[A, A, 5];
+        for (int j = 0; j < A; j++) for (int i = 0; i < A; i++)
+        {
+            float x = i * W / (A - 1f), z = j * L / (A - 1f); var p = new Vector2(x, z); float steep = td.GetSteepness(i / (A - 1f), j / (A - 1f)); float r = Mathf.InverseLerp(3.6f, 1.6f, RoadDist(p) + Noise(x, z, 5) * 2.2f), k = Mathf.InverseLerp(30, 44, steep), ru = Mathf.InverseLerp(23, 16, (p - new Vector2(120, 38)).magnitude + Noise(x, z, 6) * 9), camp = Mathf.InverseLerp(15, 9, (p - new Vector2(70, 158)).magnitude + Noise(x, z, 6) * 7);
+            float d = Mathf.Max(r, camp) * (1 - ru); am[j, i, stone] += ru * (1 - k); am[j, i, dirt] += d * (1 - k); am[j, i, rock] += k; am[j, i, grass] += (1 - ru) * (1 - d) * (1 - k); float sum = 0; for (int q = 0; q < 5; q++) sum += am[j, i, q]; for (int q = 0; q < 5; q++) am[j, i, q] /= Mathf.Max(sum, 1e-4f);
+        }
+        td.SetAlphamaps(0, 0, am);
+        td.detailPrototypes = Enumerable.Range(1, 3).Select(n => new DetailPrototype { prototypeTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Top-Down city/Grass/Grass{n}.tif"), renderMode = DetailRenderMode.GrassBillboard, usePrototypeMesh = false, minHeight = .35f, maxHeight = .8f, minWidth = .5f, maxWidth = 1.1f, healthyColor = new Color(.5f, .85f, .45f), dryColor = new Color(.66f, .8f, .4f), noiseSpread = .3f }).ToArray();
+        for (int n = 0; n < 3; n++) { var m = new int[512, 512]; for (int j = 0; j < 512; j++) for (int i = 0; i < 512; i++) { float x = i * W / 511f, z = j * L / 511f; if (RoadDist(new Vector2(x, z)) > 2.8f && am[j, i, grass] > .75f && Height(x, z) > 4 && Random.value < .3f + Noise(x, z, 8) * .8f) m[j, i] = 1; } td.SetDetailLayer(0, 0, n, m); }
+        var tg = Terrain.CreateTerrainGameObject(td); tg.name = "Terrain"; var ter = tg.GetComponent<Terrain>(); ter.detailObjectDistance = 75; ter.heightmapPixelError = 3; ter.basemapDistance = 400; ter.materialTemplate = new Material(Shader.Find("Nature/Terrain/Standard")); AssetDatabase.CreateAsset(ter.materialTemplate, AssetDatabase.GenerateUniqueAssetPath("Assets/RPG/World/WoodTerrain.mat"));
+
+        var scenery = new GameObject("Scenery").transform; float Y(float x, float z) => ter.SampleHeight(new Vector3(x, 0, z));
+        GameObject Put(string prefab, float x, float z, float yaw, float scale = 1, float sink = 0) { var a = AssetDatabase.LoadAssetAtPath<GameObject>(Pack + prefab + ".prefab"); if (!a) throw new FileNotFoundException(prefab); var g = (GameObject)PrefabUtility.InstantiatePrefab(a, scenery); g.transform.SetPositionAndRotation(new Vector3(x, Y(x, z) - sink, z), Quaternion.Euler(0, yaw, 0) * a.transform.rotation); g.transform.localScale = a.transform.localScale * scale; return g; }
+        var w = GameObject.CreatePrimitive(PrimitiveType.Plane); w.name = "Water"; Object.DestroyImmediate(w.GetComponent<Collider>()); w.layer = 4; w.transform.position = new Vector3(172, 3.4f, 210); w.transform.localScale = new Vector3(7, 1, 7); w.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Top-Down city/Origin/Tools/Water.mat");
+        // trees thicken away from the road and leave the road and clearings open
+        var spots = new List<Vector2>();
+        for (int i = 0; i < 9000 && spots.Count < 620; i++)
+        { var p = new Vector2(Random.Range(6f, W - 6), Random.Range(6f, L - 6)); float o = Open(p); if (o < -2.5f && !(RoadDist(p) > 6 && Random.value < .05f && o > -8) || Height(p.x, p.y) < 4.2f || spots.Any(q => (q - p).sqrMagnitude < (o > 20 ? 34 : 15))) continue; spots.Add(p); Put("Tree" + Random.Range(1, 4), p.x, p.y, Random.Range(0, 360), Random.Range(.8f, 1.35f), .15f); }
+        for (int i = 0, n = 0; i < 4000 && n < 120; i++) { var p = new Vector2(Random.Range(8f, W - 8), Random.Range(8f, L - 8)); float o = Open(p); if (o < 0 || o > 14 || spots.Any(q => (q - p).sqrMagnitude < 9)) continue; n++; spots.Add(p); Put("Rock" + new[] { 1, 2, 3, 4, 5, 6 }[Random.Range(0, 6)], p.x, p.y, Random.Range(0, 360), Random.Range(.5f, 1), .4f); }
+        // goblin camp
+        foreach (var c in new (string, float, float, float)[] { ("Shed6_Fabric", 60, 150, 20), ("Shed6_Fabric", 78, 146, -35), ("Shed4", 58, 166, 80), ("Brazier", 70, 156, 0), ("Cargo_group1", 82, 160, 30), ("Cargo_group2", 64, 171, 0), ("Barrel1", 76, 168, 0), ("Barrel2", 78, 169, 40), ("Cart", 84, 168, 60), ("Trunk_Lumber", 74, 150, 10), ("Garbage2", 66, 160, 0), ("Crate1", 55, 158, 15), ("Fence1", 88, 152, 0), ("Fence2", 60, 142, 0), ("Fence2", 70, 140, 8) }) Put(c.Item1, c.Item2, c.Item3, c.Item4);
+        // ruins ring
+        for (int i = 0; i < 14; i++) { float a = i * Mathf.PI * 2 / 14 + .2f; float x = 120 + Mathf.Cos(a) * 21, z = 38 + Mathf.Sin(a) * 21; if (RoadDist(new Vector2(x, z)) < 5 && z > 45) continue; Put(new[] { "Wallbig1_el1", "Wallbig1_el3", "Wallbig1_el2", "Wall1_el3", "Wallbig1_el4" }[i % 5], x, z, -a * Mathf.Rad2Deg + 90, 1, i % 3 * .7f); }
+        foreach (var c in new (string, float, float, float)[] { ("Arch", 118, 63, 0), ("Brazier", 110, 30, 0), ("Brazier", 130, 30, 0), ("Brazier", 110, 47, 0), ("Brazier", 130, 47, 0), ("Rock5", 104, 40, 20), ("Rock4", 135, 36, 70), ("Garbage3", 114, 36, 0), ("Garbage1", 126, 42, 0) }) Put(c.Item1, c.Item2, c.Item3, c.Item4);
+        foreach (var c in new (string, float, float, float)[] { ("Lamp1", 113, 270, 0), ("Signboard1", 124, 266, 180), ("Bench", 154, 232, 90), ("Lamp1", 143, 226, 0), ("Well2", 154, 226, 0), ("Cart_cargo", 106, 196, 40), ("Trunk_Lumber", 100, 184, 0), ("Lamp1", 118, 132, 0) }) Put(c.Item1, c.Item2, c.Item3, c.Item4);
+
+        Vector3 V(float x, float z) => new Vector3(x, Y(x, z), z);
+        Begin("The Whisperwood", "Whisperwood", V(120, 276)); var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.SetParent(root); Atmosphere(sun, true); NavMesh.RemoveAllNavMeshData();
+        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Whisperwood.asset", new Bounds(new Vector3(W / 2f, 18, L / 2f), new Vector3(W - 6, 44, L - 6)), 3.65f); NavMesh.AddNavMeshData(zone.navMesh); Anchor(V(120, 272));
+        Player(V(120, 274)); zone.defaultSpawn = Spot("TownSpawn", V(120, 272)); Gate("ToTown", V(120, 284), "game", "GateSpawn");
+        Encounters("Outer wood", new Vector3(120, 0, 230), new Vector3(240, 40, 72), 0); Encounters("Deep wood", new Vector3(120, 0, 135), new Vector3(240, 40, 118), 1); Encounters("Ruins", new Vector3(120, 0, 38), new Vector3(240, 40, 76), 2);
+        int hn = 0; foreach (var h in new[] { new Vector2(110, 256), new Vector2(156, 224), new Vector2(134, 200), new Vector2(92, 196), new Vector2(118, 142) }) { var l = Loot("herb" + ++hn, "herb", 1, 0, V(h.x, h.y), "Flowers1C", .55f, "Pick Moonherb"); l.needsQuest = "s2"; Glow(l.transform, new Color(.35f, .6f, 1), 3, 4); }
+        Loot("wood1", "hipotion", 2, 0, V(160, 236)); Loot("wood2", "ether", 2, 0, V(60, 160)); Loot("wood3", "staff2", 1, 0, V(76, 172)); Loot("wood4", "charm3", 1, 0, V(196, 134)); Loot("wood5", "revive", 1, 0, V(104, 50)); Loot("wood6", null, 0, 250, V(134, 50));
+        Boss("m3", "boss_warlord", "Grukk", "warlord", new[] { "goblin", "warlord", "shaman" }, V(66, 154), "You come to MY camp? With THAT little sword?", "Red Lady pays good gold for Halewick. Grukk earn it now!");
+        Boss("s6", "boss_golem", "Mossback Sentinel", "golem", new[] { "golem" }, V(190, 126), "The boulder unfolds. Stone eyes open.");
+        Boss("m4", "boss_witch", "Morwen the Red", "witch", new[] { "cultist", "witch", "cultist" }, V(120, 34), "Maren's little errand-runner. You are late.", "The circle is drawn. All it lacks is blood, and I am not particular about whose.");
+        Boss("m5", "boss_demon", "Azhural", "demon", new[] { "demon" }, V(120, 34), "SHE GAVE HERSELF GLADLY.", "WHAT WILL YOU GIVE, SMALL FLAME?");
+        Lamps(); EditorSceneManager.SaveScene(sc, Wood); End(sc);
+    }
+    static (int, int, int, int) Classify(TerrainLayer[] l)
+    {   // pick ground textures by average colour: greenest = grass, flattest grey = stone
+        var c = l.Select(t => { var rt = RenderTexture.GetTemporary(8, 8); Graphics.Blit(t.diffuseTexture, rt); RenderTexture.active = rt; var x = new Texture2D(8, 8); x.ReadPixels(new Rect(0, 0, 8, 8), 0, 0); var p = x.GetPixels(); RenderTexture.active = null; RenderTexture.ReleaseTemporary(rt); return new Color(p.Average(q => q.r), p.Average(q => q.g), p.Average(q => q.b)); }).ToArray();
+        var idx = Enumerable.Range(0, l.Length).ToList(); int g = idx.OrderByDescending(i => c[i].g - .5f * (c[i].r + c[i].b)).First(); var rest = idx.Where(i => i != g).OrderBy(i => Mathf.Abs(c[i].r - c[i].b)).ToList();
+        Debug.Log("[RPG] ground " + string.Join(" ", l.Select((t, i) => t.diffuseTexture.name + c[i]))); return (g, rest[rest.Count - 1], rest[1], rest[rest.Count - 1]);
+    }
+
+    // ---------------------------------------------------------------- title
+    public static void BuildTitle()
+    {
+        var sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); var c = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)); c.tag = "MainCamera"; c.GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor; c.GetComponent<Camera>().backgroundColor = Color.black;
+        new GameObject("Title").AddComponent<TitleScreen>().music = Music(); EditorSceneManager.SaveScene(sc, Menu); EditorBuildSettings.scenes = new[] { Menu, Town, Wood }.Select(s => new EditorBuildSettingsScene(s, true)).ToArray();
+    }
+
+    // ---------------------------------------------------------------- shared parts
+    static AudioClip Music() => AssetDatabase.FindAssets("Peaceful t:AudioClip").Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).FirstOrDefault();
+    static void Settings()
+    {
+        Directory.CreateDirectory("Assets/RPG/Nav"); PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.productName = "Financial Quest";
+        for (int q = 0; q < QualitySettings.names.Length; q++) { QualitySettings.SetQualityLevel(q); QualitySettings.shadowDistance = 60; QualitySettings.shadowResolution = ShadowResolution.VeryHigh; QualitySettings.shadowCascades = 4; QualitySettings.shadows = ShadowQuality.All; QualitySettings.pixelLightCount = 4; QualitySettings.vSyncCount = 1; }
+        const string m = "Assets/RPG/World/SpriteLit.mat"; Directory.CreateDirectory("Assets/RPG/World"); AssetDatabase.Refresh(); spriteMat = AssetDatabase.LoadAssetAtPath<Material>(m); if (!spriteMat) { spriteMat = new Material(Shader.Find("RPG/SpriteLit")); AssetDatabase.CreateAsset(spriteMat, m); }
+    }
+    static void Begin(string title, string id, Vector3 at) { used.Clear(); root = new GameObject("RPG").transform; zone = root.gameObject.AddComponent<Zone>(); zone.id = id; zone.title = title; zone.music = Music(); }
+    static void Anchor(Vector3 p) { if (!NavMesh.SamplePosition(p, out var h, 8, NavMesh.AllAreas)) throw new System.Exception("No walkable ground at " + p); anchor = h.position; }
+    static void End(Scene s) { EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
+
+    /// Nearest open point that can be walked to from the middle of the zone.
+    static Vector3 Snap(Vector3 want, string who, float clear = .55f, float gap = 1.4f)
+    {
+        var path = new NavMeshPath(); for (float r = 0; r < 22; r += .8f) for (int k = 0; k < (r == 0 ? 1 : 14); k++)
+        {
+            var o = Quaternion.Euler(0, k * 360f / 14, 0) * Vector3.forward * r; if (!NavMesh.SamplePosition(want + o, out var h, 3.5f, NavMesh.AllAreas)) continue; if (used.Any(u => (u - h.position).sqrMagnitude < gap * gap)) continue;
+            if (!NavMesh.FindClosestEdge(h.position, out var e, NavMesh.AllAreas) || e.distance < clear) continue; if (!NavMesh.CalculatePath(anchor, h.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+            used.Add(h.position); if (r > 6) Debug.Log($"[RPG] {who} moved {r:0}m to {h.position}"); return h.position;
+        }
+        throw new System.Exception($"No reachable place for {who} near {want}");
+    }
+    static CharacterSprite Body(Transform t, string sheet) { var g = new GameObject("Sprite", typeof(SpriteRenderer)); g.transform.SetParent(t, false); var c = g.AddComponent<CharacterSprite>(); c.sheet = sheet; c.material = spriteMat; g.GetComponent<SpriteRenderer>().sharedMaterial = spriteMat; return c; }
+    static NavMeshAgent Agent(GameObject g, float r) { var a = g.AddComponent<NavMeshAgent>(); a.radius = r; a.height = 1.7f; return a; }
+    static void Player(Vector3 at)
+    {
+        var g = new GameObject("Player"); g.transform.SetParent(root); g.transform.position = Snap(at, "player", .3f); Agent(g, .38f); var p = g.AddComponent<PlayerController>(); p.sprite = Body(g.transform, "Fighter-M-01"); p.steps = g.AddComponent<AudioSource>(); p.steps.playOnAwake = false;
+        p.stepClips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Footsteps - Essentials/Footsteps_" + (zone.id == "game" ? "Rock/Footsteps_Rock_Walk" : "Grass/Footsteps_Grass_Walk") }).Take(8).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray();
+        var c = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)); c.tag = "MainCamera"; c.transform.SetParent(root); var cam = c.GetComponent<Camera>(); cam.fieldOfView = 32; cam.nearClipPlane = .3f; cam.farClipPlane = 420; cam.renderingPath = RenderingPath.DeferredShading; cam.allowHDR = true; cam.allowMSAA = false;
+        var rig = c.AddComponent<CameraRig>(); rig.pitch = 33; rig.distance = 19; var q = Quaternion.Euler(rig.pitch, rig.yaw, 0); c.transform.SetPositionAndRotation(g.transform.position + Vector3.up - q * Vector3.forward * rig.distance, q);
+        var l = c.AddComponent<PostProcessLayer>(); l.volumeLayer = 1; l.volumeTrigger = c.transform; l.antialiasingMode = PostProcessLayer.Antialiasing.SubpixelMorphologicalAntialiasing;
+        l.Init(AssetDatabase.FindAssets("t:PostProcessResources").Select(x => AssetDatabase.LoadAssetAtPath<PostProcessResources>(AssetDatabase.GUIDToAssetPath(x))).First());
+    }
+    static void Person(string id, Vector3 at, float wander)
+    { var g = new GameObject("NPC " + GameData.Npcs[id].name + " (" + id + ")"); g.transform.SetParent(root); g.transform.position = Snap(at, id); Agent(g, .34f); var n = g.AddComponent<Npc>(); n.id = id; n.wander = wander; n.speed = id.StartsWith("kid") ? 2.4f : 1.4f; n.sprite = Body(g.transform, GameData.Npcs[id].sprite); }
+    static Transform Spot(string n, Vector3 at) { var g = new GameObject(n); g.transform.SetParent(root); g.transform.position = Snap(at, n, .3f, 0); used.RemoveAt(used.Count - 1); return g.transform; }
+    static Pickup Loot(string flag, string item, int count, int gold, Vector3 at, string prefab = "Crate1", float scale = .55f, string label = "Open the supply crate")
+    {
+        var g = new GameObject("Pickup " + flag); g.transform.SetParent(root); g.transform.position = Snap(at, flag, .45f); var v = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Pack + prefab + ".prefab"), g.transform); v.transform.localPosition = Vector3.zero; v.transform.localScale *= scale;
+        foreach (var c in v.GetComponentsInChildren<Collider>()) c.enabled = false; var b = v.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((x, y) => { x.Encapsulate(y); return x; }); v.transform.position += new Vector3(g.transform.position.x - b.center.x, g.transform.position.y - b.min.y, g.transform.position.z - b.center.z);
+        var p = g.AddComponent<Pickup>(); p.flag = flag; p.item = item; p.count = count; p.gold = gold; p.label = label; return p;
+    }
+    static void Boss(string quest, string flag, string who, string monster, string[] group, Vector3 at, params string[] taunt)
+    {
+        var g = new GameObject("Boss " + who); g.transform.SetParent(root); g.transform.position = Snap(at, who, 1, 0); used.RemoveAt(used.Count - 1); var b = g.AddComponent<BossSpot>(); b.quest = quest; b.flag = flag; b.speaker = who; b.group = group; b.taunt = taunt;
+        var s = new GameObject("Sprite", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>(); s.transform.SetParent(g.transform, false); s.gameObject.AddComponent<MonsterSprite>().monster = monster; s.sharedMaterial = spriteMat; s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+    }
+    static void Gate(string n, Vector3 at, string scene, string spawn) { var g = new GameObject(n); g.transform.SetParent(root); g.transform.position = Snap(at, n, .3f, 0); used.RemoveAt(used.Count - 1); var p = g.AddComponent<Portal>(); p.scene = scene; p.spawn = spawn; Glow(g.transform, new Color(1, .85f, .5f), 6, 3); }
+    static void Encounters(string n, Vector3 at, Vector3 size, int tier) { var g = new GameObject("Encounters " + n); g.transform.SetParent(root); g.transform.position = at; var e = g.AddComponent<EncounterArea>(); e.size = size; e.tier = tier; }
+    static void Glow(Transform t, Color c, float range, float power) { var l = new GameObject("Glow").AddComponent<Light>(); l.transform.SetParent(t, false); l.transform.localPosition = Vector3.up * 1.2f; l.type = LightType.Point; l.color = c; l.range = range; l.intensity = power; l.lightmapBakeType = LightmapBakeType.Realtime; }
+    static void Ramp(Vector3 a, Vector3 b, float w) { var g = new GameObject("Hidden ramp"); g.transform.SetParent(root); var d = b - a; g.transform.SetPositionAndRotation((a + b) / 2, Quaternion.LookRotation(d)); var c = g.AddComponent<BoxCollider>(); c.size = new Vector3(w, .1f, d.magnitude + .3f); g.layer = 2; }
+    static void Lamps()
+    {   // every street lamp and brazier actually gives light
+        int n = 0; var set = new GameObject("Lamp light").transform; set.SetParent(root);
+        foreach (var g in Object.FindObjectsOfType<Transform>().Where(t => PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject) && (t.name.StartsWith("Lamp") || t.name.StartsWith("Brazier"))).ToList())
+        {
+            foreach (var old in g.GetComponentsInChildren<Light>()) old.enabled = false; var rs = g.GetComponentsInChildren<MeshRenderer>(); if (rs.Length == 0) continue; bool fire = g.name.StartsWith("Brazier"); var b = rs.OrderBy(r => r.bounds.size.sqrMagnitude).First().bounds; if (fire) b = rs[0].bounds;
+            var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(set); l.transform.position = fire ? new Vector3(b.center.x, b.max.y + .5f, b.center.z) : b.center; l.type = LightType.Point; l.color = fire ? new Color(1, .5f, .2f) : new Color(1, .68f, .34f); l.range = fire ? 10 : 8; l.intensity = fire ? 2.6f : 1.9f; l.lightmapBakeType = LightmapBakeType.Realtime; l.shadows = LightShadows.None; n++;
+        }
+        Debug.Log("[RPG] lamps lit " + n);
+    }
+    static void Atmosphere(Light sun, bool wood)
+    {
+        sun.lightmapBakeType = LightmapBakeType.Realtime; sun.transform.rotation = Quaternion.Euler(wood ? 48 : 40, 222, 0); sun.color = wood ? new Color(1, .94f, .8f) : new Color(1, .88f, .72f); sun.intensity = wood ? 1.5f : 1.7f; sun.shadows = LightShadows.Soft; sun.shadowStrength = .72f; sun.shadowBias = .04f; sun.shadowNormalBias = .3f; RenderSettings.sun = sun;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = wood ? new Color(.6f, .74f, .86f) : new Color(.7f, .8f, 1f); RenderSettings.ambientEquatorColor = wood ? new Color(.5f, .58f, .58f) : new Color(.62f, .63f, .7f); RenderSettings.ambientGroundColor = new Color(.34f, .32f, .33f);
+        RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = wood ? new Color(.45f, .58f, .58f) : new Color(.72f, .66f, .62f); RenderSettings.fogStartDistance = 24; RenderSettings.fogEndDistance = wood ? 95 : 150; if (!RenderSettings.skybox) RenderSettings.skybox = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GetAllAssetPaths().First(p => p.StartsWith("Assets/Free Stylized Skybox") && p.EndsWith(".mat")));
+        string path = $"Assets/RPG/World/{(wood ? "Wood" : "Town")}Look.asset"; AssetDatabase.DeleteAsset(path); var pr = ScriptableObject.CreateInstance<PostProcessProfile>(); AssetDatabase.CreateAsset(pr, path);
+        T Add<T>() where T : PostProcessEffectSettings { var e = pr.AddSettings<T>(); e.name = typeof(T).Name; e.enabled.Override(true); AssetDatabase.AddObjectToAsset(e, pr); return e; }
+        var dof = Add<DepthOfField>(); dof.focusDistance.Override(19.5f); dof.aperture.Override(2.6f); dof.focalLength.Override(100); dof.kernelSize.Override(KernelSize.Medium);
+        var bl = Add<Bloom>(); bl.intensity.Override(3.2f); bl.threshold.Override(1.02f); bl.softKnee.Override(.6f); bl.diffusion.Override(6.5f); bl.color.Override(new Color(1, .9f, .75f));
+        var cg = Add<ColorGrading>(); cg.gradingMode.Override(GradingMode.HighDefinitionRange); cg.tonemapper.Override(Tonemapper.ACES); cg.postExposure.Override(wood ? .75f : .85f); cg.saturation.Override(10); cg.contrast.Override(4); cg.temperature.Override(wood ? -6 : -8);
+        var ao = Add<AmbientOcclusion>(); ao.mode.Override(AmbientOcclusionMode.MultiScaleVolumetricObscurance); ao.intensity.Override(.7f); ao.thicknessModifier.Override(1.2f); var vg = Add<Vignette>(); vg.intensity.Override(.26f); vg.smoothness.Override(.5f);
+        EditorUtility.SetDirty(pr); var v = new GameObject("Look").AddComponent<PostProcessVolume>(); v.transform.SetParent(root); v.isGlobal = true; v.sharedProfile = pr;
+    }
+
+    public static void All() { BuildTown(); BuildWood(); BuildTitle(); Shots(); TitleArt(); }
+    static void TitleArt() { File.Copy(Path.Combine(Survey.Out, "title.jpg"), "Assets/RPG/Resources/title.jpg", true); AssetDatabase.Refresh(); }
+    public static void BuildExe()
+    {
+        if (!File.Exists("Assets/RPG/Resources/TextShadow.mat")) { var m = new Material(TMPro.TMP_Settings.defaultFontAsset.material); m.EnableKeyword("UNDERLAY_ON"); AssetDatabase.CreateAsset(m, "Assets/RPG/Resources/TextShadow.mat"); AssetDatabase.SaveAssets(); }
+        Directory.CreateDirectory("../Builds/Financial Quest"); File.Copy("CREDITS.txt", "../Builds/Financial Quest/CREDITS.txt", true); var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(), locationPathName = "../Builds/Financial Quest/Financial Quest.exe", target = BuildTarget.StandaloneWindows64 });
+        Debug.Log($"[RPG] build {r.summary.result} {r.summary.totalSize / 1048576} MB, {r.summary.totalErrors} errors"); if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
+    }
+    public static void ShotsOnly() => Shots();
+    /// Renders what the player sees at a list of places.
+    public static void Shots()
+    {
+        void At(string file, Vector3 p, int w = 1280, int h = 720)
+        { var c = Camera.main; NavMesh.SamplePosition(p, out var hit, 6, NavMesh.AllAreas); var r = c.GetComponent<CameraRig>(); var q = Quaternion.Euler(r.pitch, r.yaw, 0); var old = GameObject.Find("Player").transform; old.position = hit.position; c.transform.SetPositionAndRotation(hit.position + Vector3.up * r.height - q * Vector3.forward * r.distance, q); foreach (var s in Object.FindObjectsOfType<CharacterSprite>()) s.transform.rotation = Quaternion.Euler(0, r.yaw, 0); foreach (var b in CameraRig.Blockers(hit.position, c.transform.position).ToList()) b.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; Physics.SyncTransforms(); Survey.Shot(c, file, w, h); }
+        void Open(string s) { EditorSceneManager.OpenScene(s); NavMesh.RemoveAllNavMeshData(); NavMesh.AddNavMeshData(Object.FindObjectOfType<Zone>().navMesh); }
+        Open(Town); At("t_start.jpg", new Vector3(191.5f, 2.2f, 196)); At("t_plaza.jpg", new Vector3(208, 4.2f, 163)); At("t_street.jpg", new Vector3(204, 4.2f, 150)); At("t_market.jpg", new Vector3(255, 4.2f, 181)); At("title.jpg", new Vector3(255, 4.2f, 181), 1920, 1080); At("t_gate.jpg", new Vector3(296, 5, 154));
+        Open(Wood); float Y(float x, float z) => Object.FindObjectOfType<Terrain>().SampleHeight(new Vector3(x, 0, z)); foreach (var s in new[] { ("w_entry", 120f, 272f), ("w_pond", 152f, 224f), ("w_camp", 70f, 160f), ("w_golem", 188f, 130f), ("w_ruins", 120f, 42f) }) At(s.Item1 + ".jpg", new Vector3(s.Item2, Y(s.Item2, s.Item3), s.Item3)); Survey.Top("w_top.jpg", 120, 150, 152, 1200);
+    }
+}
