@@ -6,7 +6,7 @@ public static class PlayTest
     static readonly List<string> fails = new List<string>(); static string saveBackup; static readonly string[] Zones = { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Interiors" };
     static void Check(bool ok, string what) { Debug.Log($"[RPG] {(ok ? "PASS" : "FAIL")} {what}"); if (!ok) fails.Add(what); }
     static void Begin(string mode) { SessionState.SetString("rpgtest", mode); EditorSceneManager.OpenScene("Assets/Scenes/game.unity"); EditorApplication.EnterPlaymode(); }
-    public static void Town() => Begin("town"); public static void Maps() => Begin("maps"); public static void Screens() => Begin("screens"); public static void Bosses() => Begin("bosses"); public static void Fights() => Begin("fights"); public static void Story() => Begin("story"); public static void Sail() => Begin("sail"); public static void Villages() => Begin("villages"); public static void Photos() => Begin("photos");
+    public static void Town() => Begin("town"); public static void Maps() => Begin("maps"); public static void Screens() => Begin("screens"); public static void Bosses() => Begin("bosses"); public static void Fights() => Begin("fights"); public static void Story() => Begin("story"); public static void Sail() => Begin("sail"); public static void Villages() => Begin("villages"); public static void Photos() => Begin("photos"); public static void Reel() => Begin("reel");
     [InitializeOnLoadMethod] static void Hook()
     {
         EditorApplication.playModeStateChanged += s => { if (s != PlayModeStateChange.EnteredPlayMode) return; string mode = SessionState.GetString("rpgtest", ""); if (mode == "") return; SessionState.SetString("rpgtest", ""); Application.logMessageReceived += (m, st, t) => { if (t == LogType.Exception || t == LogType.Error) { fails.Add(m); Debug.Log("[RPG] FAIL Exception " + m + " " + st.Replace('\n', '|')); } }; Host.StartCoroutine(Guard(mode)); };
@@ -15,7 +15,7 @@ public static class PlayTest
     {
         if (File.Exists(GameState.SavePath)) { saveBackup = GameState.SavePath + ".testbackup"; File.Copy(GameState.SavePath, saveBackup, true); }
         EditorUtility.audioMasterMute = true; AudioListener.volume = 0;   // tests stay silent
-        var go = Host.StartCoroutine(mode == "town" ? TownSteps() : mode == "maps" ? MapSteps() : mode == "screens" ? ScreenSteps() : mode == "bosses" ? BossSteps() : mode == "sail" ? SailSteps() : mode == "villages" ? VillageSteps() : mode == "photos" ? PhotoSteps() : mode == "fights" ? FightSteps() : StorySteps()); float t0 = Time.realtimeSinceStartup; bool done = false; Host.StartCoroutine(Flag(go, () => done = true)); while (!done && Time.realtimeSinceStartup - t0 < 540) yield return null; if (!done) Check(false, "test finished in time");
+        var go = Host.StartCoroutine(mode == "town" ? TownSteps() : mode == "maps" ? MapSteps() : mode == "screens" ? ScreenSteps() : mode == "bosses" ? BossSteps() : mode == "sail" ? SailSteps() : mode == "villages" ? VillageSteps() : mode == "photos" ? PhotoSteps() : mode == "reel" ? ReelSteps() : mode == "fights" ? FightSteps() : StorySteps()); float t0 = Time.realtimeSinceStartup; bool done = false; Host.StartCoroutine(Flag(go, () => done = true)); while (!done && Time.realtimeSinceStartup - t0 < 540) yield return null; if (!done) Check(false, "test finished in time");
         if (saveBackup != null) { File.Copy(saveBackup, GameState.SavePath, true); File.Delete(saveBackup); } else if (File.Exists(GameState.SavePath)) File.Delete(GameState.SavePath);
         Debug.Log($"[RPG] DONE {mode}: {fails.Count} failures, {Time.realtimeSinceStartup - t0:0}s"); EditorUtility.audioMasterMute = false; EditorApplication.Exit(fails.Count == 0 ? 0 : 2);
     }
@@ -44,6 +44,34 @@ public static class PlayTest
         var s = Game.I.State; s.party.Clear(); foreach (var id in ids) { var m = Member.Create(id, level); m.weapon = (id == "rowan" ? "sword" : id == "lyra" ? "staff" : id == "tobin" ? "bow" : "mace") + tier; m.armor = "armor" + tier; if (tier > 1) m.charm = id == "rowan" || id == "tobin" ? "charm4" : "charm3"; m.Restore(); s.party.Add(m); } s.leader = ids[0]; PlayerController.I.Party(); GameState.Notify();
     }
 
+    /// Films short clips of real play, one numbered picture per frame at 30 frames a second, for the preview video.
+    static IEnumerator ReelSteps()
+    {
+        yield return Ready(); var g = Game.I; string dir = Path.Combine(Survey.Out, "reel"); Directory.CreateDirectory(dir); string only = Environment.GetEnvironmentVariable("RPG_ONLY"); bool Want(string s) => string.IsNullOrEmpty(only) || only.Split(',').Contains(s);
+        var rt = new RenderTexture(1920, 1080, 24); var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); var lens = new GameObject("Reel HUD camera").AddComponent<Camera>(); UnityEngine.Object.DontDestroyOnLoad(lens.gameObject); lens.transform.position = new Vector3(0, -5000, 0); lens.clearFlags = CameraClearFlags.Depth; lens.farClipPlane = 5; lens.targetTexture = rt; lens.enabled = false;
+        IEnumerator Film(string name, float seconds, bool hud, Action<float> each = null)
+        {
+            var cv = g.GetComponentInChildren<Canvas>(); Time.captureDeltaTime = 1 / 30f; if (hud) { cv.renderMode = RenderMode.ScreenSpaceCamera; cv.worldCamera = lens; cv.planeDistance = 1; } int n = Mathf.RoundToInt(seconds * 30); for (int i = 0; i < n; i++)
+            {
+                each?.Invoke(i / 30f); var cam = Camera.main; cam.targetTexture = rt; yield return null; cam.Render(); if (hud) { Canvas.ForceUpdateCanvases(); lens.Render(); }
+                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); RenderTexture.active = null; File.WriteAllBytes(Path.Combine(dir, $"{name}_{i:000}.jpg"), tex.EncodeToJPG(95));
+            }
+            Time.captureDeltaTime = 0; if (Camera.main) Camera.main.targetTexture = null; cv.renderMode = RenderMode.ScreenSpaceOverlay; if (PlayerController.I) PlayerController.I.TestInput = Vector2.zero;
+        }
+        IEnumerator Walk(string name, string scene, string spawn, float hour, Vector3 from, Vector2 way, float seconds) { if (!Want(name)) yield break; if (SceneManager.GetActiveScene().name != scene) yield return Go(scene, spawn); foreach (var e in UnityEngine.Object.FindObjectsOfType<EncounterArea>()) e.enabled = false; g.State.hour = hour; PlayerController.I.Warp(from); PlayerController.I.TestInput = way; yield return Wait(.5f); PlayerController.I.Warp(from); CameraRig.I.Snap(); yield return Film(name, seconds, false, _ => PlayerController.I.TestInput = way); }
+        Team(12, 3, "rowan", "lyra", "tobin", "elise"); foreach (var q in new[] { "m1" }) { g.State.Accept(GameData.Quest(q)); g.State.Q(q).done = true; }
+        yield return Walk("a_village", "Greenhollow", "TownRoad", 11, new Vector3(112, 6, 221), Vector2.up, 3.4f);
+        yield return Walk("e_harbour", "game", null, 20.5f, new Vector3(255, 4.2f, 181), Vector2.right, 2.6f);
+        if (Want("d_boat")) { if (SceneManager.GetActiveScene().name != "game") yield return Go("game", null); g.State.hour = 14.5f; var boat = UnityEngine.Object.FindObjectOfType<Boat>(); PlayerController.I.Warp(boat.dockLand); yield return Wait(.6f); boat.Interact(); yield return Wait(.6f); PlayerController.I.TestInput = new Vector2(0, -1); yield return Wait(2.5f); CameraRig.I.Snap(); yield return Film("d_boat", 2.6f, false, t => PlayerController.I.TestInput = new Vector2(.5f, -.9f)); }
+        yield return Walk("c_coast", "Saltcove", "Pier", 16.5f, new Vector3(100, 6.4f, 206), Vector2.left, 2.6f);
+        yield return Walk("f_snow", "Frostpeak", "ValleyRoad", 19.5f, new Vector3(118, 5.5f, 250), Vector2.right, 2.8f);
+        if (Want("b_fight"))
+        {
+            yield return Go("Greenhollow", "TownRoad"); foreach (var e in UnityEngine.Object.FindObjectsOfType<EncounterArea>()) e.enabled = false; g.State.hour = 13; PlayerController.I.Warp(new Vector3(104, 6, 172)); Team(8, 2, "rowan", "lyra", "tobin", "elise"); Combat.I.Clear(); yield return Wait(.6f); var at = PlayerController.I.transform.position; int k = 0; foreach (var id in new[] { "jack", "jack", "wasp", "jack" }) { var f = Combat.Spawn(id, at + Quaternion.Euler(0, 62 * k++ - 93, 0) * Vector3.back * 5.5f, null); if (f) f.Hit(1, Element.Sword, false, Vector3.zero, false, null); } CameraRig.I.Snap(); Combat.Bot = true; yield return Film("b_fight", 5, true); Combat.Bot = false; Combat.I.Clear(); yield return Until(() => !g.Busy, 5);
+        }
+        if (Want("g_title")) { g.ToTitle(); yield return Until(() => SceneManager.GetActiveScene().name == "MainMenu", 20); yield return Wait(3); yield return Film("g_title", 2.4f, true); }
+        foreach (var f in Directory.GetFiles(dir).GroupBy(f => Path.GetFileName(f).Split('_')[0] + "_" + Path.GetFileName(f).Split('_')[1])) Debug.Log($"[RPG] filmed {f.Key}: {f.Count()} frames");
+    }
     /// The same views at several hours without the HUD, to judge light, lens and mood. RPG_ONLY picks one scene.
     static IEnumerator PhotoSteps()
     {
