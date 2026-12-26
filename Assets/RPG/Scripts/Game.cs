@@ -57,7 +57,7 @@ namespace RPG
             yield return UI.Fade(1, .6f); Sound.Music(null); yield return Cutscene.Pages("They say every road ends at the sea.", "Yours ended on a creaking boat, with a worn sword, a hundred gold and no plan at all.", "Port Halewick was hiring."); yield return TravelTo(FirstScene, null);
         }
         public bool Continue() { var s = GameState.Load(); if (s == null) return false; State = s; Travel(s.zone, null); return true; }
-        public void Save() { if (PlayerController.I) { State.pos = PlayerController.I.transform.position; State.hasPos = true; } State.Save(); State.hasPos = false; }
+        public void Save() { if (PlayerController.I) { State.pos = Boat.SafeSpot; State.hasPos = true; } State.Save(); State.hasPos = false; }
         public void ToTitle() => Travel(Title, null);
     }
 }

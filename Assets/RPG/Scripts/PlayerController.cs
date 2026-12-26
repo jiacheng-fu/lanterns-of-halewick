@@ -48,6 +48,11 @@ namespace RPG
             var cam = Camera.main.transform; var f = cam.forward; f.y = 0; f.Normalize(); var r = cam.right; r.y = 0; r.Normalize();
             var inp = TestInput + new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")); inp = Vector2.ClampMagnitude(inp, 1); var dir = r * inp.x + f * inp.y; if (Combat.Bot) dir = BotMove(dir);
             bool fast = Input.GetKey(KeyCode.LeftShift) != (Settings.Run.Value == 1) || Input.GetKey(KeyCode.JoystickButton5); float speed = (fast ? run : walk) * (Hero.Busy ? .3f : 1);
+            if (Boat.Current)
+            {
+                Boat.Current.Steer(dir, fast); vel = Vector3.zero; float close = 4.6f; foreach (var c in Interactables) { if (!(c is Boat || c is Pickup || c is Readable) || !c.Usable) continue; float d = Vector3.Distance(c.Position, transform.position); if (d < close) { close = d; Focus = c; } }
+                if (Focus != null && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton3))) Focus.Interact(); return;
+            }
             if (!Hero.Dodging)
             {
                 var want = dir * speed; vel = Vector3.MoveTowards(vel, want, 48 * Time.deltaTime); var before = transform.position; Step(vel * Time.deltaTime);

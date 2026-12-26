@@ -21,7 +21,7 @@ namespace RPG
         public void Snap() { if (PlayerController.I) focus = PlayerController.I.transform.position; Place(); check = 0; }
         void LateUpdate()
         {
-            if (PlayerController.I == null) return; var aim = PlayerController.I.transform.position; float w = 1; if (Combat.I && Combat.I.Boss) { var b = Combat.I.Boss.transform.position; if (Vector3.Distance(aim, b) < 24) { aim = Vector3.Lerp(aim, b, .28f); w = 1.18f; } } wide = Mathf.Lerp(wide, w, Time.unscaledDeltaTime * 2);
+            if (PlayerController.I == null) return; var aim = PlayerController.I.transform.position; float w = Boat.Current ? 1.3f : 1; if (Combat.I && Combat.I.Boss) { var b = Combat.I.Boss.transform.position; if (Vector3.Distance(aim, b) < 24) { aim = Vector3.Lerp(aim, b, .28f); w = 1.18f; } } wide = Mathf.Lerp(wide, w, Time.unscaledDeltaTime * 2);
             focus = Vector3.Lerp(focus, aim, 1 - Mathf.Exp(-smooth * Time.unscaledDeltaTime)); Place(); if ((check -= Time.unscaledDeltaTime) > 0) return; check = .12f;
             var now = new HashSet<Renderer>(Blockers(Script?.at ?? focus, cam)); foreach (var r in hidden.Keys.Where(r => r == null || !now.Contains(r)).ToList()) { if (r) r.shadowCastingMode = hidden[r]; hidden.Remove(r); }
             foreach (var r in now) if (!hidden.ContainsKey(r)) { hidden[r] = r.shadowCastingMode; r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; }

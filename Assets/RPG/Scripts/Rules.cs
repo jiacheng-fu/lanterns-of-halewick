@@ -15,7 +15,7 @@ namespace RPG
             Mathf.Max(1, Mathf.RoundToInt(Raw(Mathf.Max(d.atk, d.mag), m.Defense, power) * (1 - guard) * Difficulty * Random.Range(.92f, 1.08f)));
         public static float Difficulty => new[] { .7f, 1.35f, 1.95f }[Settings.Challenge.Value];
         /// Bosses are fought for a minute or more, so they need far more health than the value used to rank them.
-        static readonly System.Collections.Generic.Dictionary<string, float> Long = new System.Collections.Generic.Dictionary<string, float> { { "crow", 9 }, { "golem", 9 }, { "warlord", 7.5f }, { "kraken", 11 }, { "witch", 8 }, { "reddrake", 6 }, { "demon", 5.4f }, { "dragon", 4.6f } };
+        static readonly System.Collections.Generic.Dictionary<string, float> Long = new System.Collections.Generic.Dictionary<string, float> { { "drowned", 8 }, { "crow", 9 }, { "golem", 9 }, { "warlord", 7.5f }, { "kraken", 11 }, { "witch", 7.2f }, { "reddrake", 6 }, { "demon", 5.4f }, { "dragon", 4.6f } };
         public static int Health(EnemyDef d) => Mathf.RoundToInt(d.hp * (d.boss ? Long.TryGetValue(d.id, out var k) ? k : 5 : 2.1f));
     }
 }

@@ -11,7 +11,8 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 ## What's in it
 
 - Real-time combat: attack, dodge, four skills per hero, elemental weaknesses, guards to break, and swapping between party members mid-fight
-- Five outdoor areas (harbour town, forest, farm valley, coast, snowy peak) and ten interiors
+- Five outdoor areas (harbour town, forest, farm valley, coast, snowy peak) and eleven interiors
+- A rowing boat you can steer across the bay, with floating salvage to find and a lighthouse island to explore
 - A main story and side quests, with party members who join along the way
 - A day and night cycle, weather, animals, and townsfolk who wander and look around
 - Miniature-style picture: long lens, depth blur, sunbeams, drifting cloud and leaf shadows, lamp halos
@@ -37,6 +38,7 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | `Assets/RPG/Scripts` | The game. `GameData.cs` holds every item, enemy, skill, quest and character |
 | `Assets/RPG/Editor/WorldBuilder.cs` | Generates the town, forest, lighting, people and walkable areas |
 | `Assets/RPG/Editor/Wild.cs`, `Interiors.cs`, `Dress.cs` | Generate the other areas, the rooms, and the flowers, market goods and bunting |
+| `Assets/RPG/Editor/Isle.cs`, `Fill.cs` | Generate the lighthouse island and sea finds, and the set pieces and far hills in every area |
 | `Assets/RPG/Editor/PlayTest.cs` | Automated play tests |
 
 ## Credits

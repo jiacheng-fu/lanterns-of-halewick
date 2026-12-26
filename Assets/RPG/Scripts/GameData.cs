@@ -117,6 +117,7 @@ namespace RPG
             Mat("bell","Sheep Bell",0,"Tied on with blue ribbon.",ItemKind.Key),
             Mat("cheese","Greenhollow Wheel",0,"A cheese the size of a cartwheel. Marta is waiting for it.",ItemKind.Key),
             Mat("pearl","Moon Pearl",0,"Pale, and always cool.",ItemKind.Key),
+            Mat("lens","Lens Shard",0,"A slice of thick, clear glass. It bends the light even now.",ItemKind.Key),
             Mat("letter","Frozen Letter",0,"The ink never ran. It just froze.",ItemKind.Key),
             Mat("sigil","Crimson Sigil",0,"A cult seal. It pulses like a heart.",ItemKind.Key),
         }.ToDictionary(i => i.id);
@@ -187,9 +188,10 @@ namespace RPG
             Foe("kraken","Old Hunger","kraken",4600,60,46,22,8,7,620,650,W(Element.Fire,Element.Bow,Element.Light),"charm5",1f,"Drowning Rain",1.2f,true,true),
             Foe("reddrake","Skarn, the Pass Warden","reddrake",9000,84,72,28,14,8,1000,1000,W(Element.Ice,Element.Bow,Element.Light),"charm6",1f,"Falling Embers",1.25f,true,true),
             Foe("dragon","Vharoth, the Last Winter","dragon",24000,112,104,38,17,11,3000,5000,W(Element.Fire,Element.Light,Element.Sword),"elixir",1f,"Sky of Knives",1.3f,true,true),
+            Foe("drowned","The Drowned Captain","skeleton",2800,54,44,18,11,6,340,380,W(Element.Light,Element.Fire,Element.Staff),"charm3",1f,"Undertow",1.25f,true,true),
             Foe("warlord","Grukk, Goblin Warlord","warlord",2900,52,14,18,10,6,220,260,W(Element.Bow,Element.Ice,Element.Dagger),"charm4",1f,"Ground Slam",1.25f,true,true),
             Foe("golem","Mossback Sentinel","golem",2500,54,14,24,6,7,300,320,W(Element.Staff,Element.Ice,Element.Fire),"core",1f,"Rockfall",1.3f,true,true),
-            Foe("witch","Morwen the Red","witch",6000,34,66,22,15,7,1000,600,W(Element.Sword,Element.Bow,Element.Light),"sigil",1f,"Crimson Rite",1.25f,true,true),
+            Foe("witch","Morwen the Red","witch",6000,32,58,22,15,7,1000,600,W(Element.Sword,Element.Bow,Element.Light),"sigil",1f,"Crimson Rite",1.25f,true,true),
             Foe("demon","Azhural, the Red Harvest","demon",15000,88,70,30,15,9,900,1200,W(Element.Light,Element.Ice,Element.Sword),"revive",1f,"Reaping Arc",1.35f,true,true),
         }.ToDictionary(e => e.id);
 
@@ -201,9 +203,10 @@ namespace RPG
             Look("slime", .85f, "m_slime"); Look("wasp", .95f, "m_bug", flies: true); Look("spider", 1.05f, "m_bug"); Look("mushroom", 1.35f, "m_slime", C(.7f, 1, .4f)); Look("goblin", 1.35f, "m_goblin"); Look("shaman", 1.45f, "m_goblin", C(.6f, 1, .35f)); Look("knight", 1.7f, "m_goblin");
             Look("skeleton", 1.6f, "m_shade"); Look("eye", 1, "m_shade", C(1, .4f, .5f), true); Look("cultist", 1.75f, "m_shade", C(.85f, .3f, 1)); Look("warlord", 2.9f, "m_goblin", C(1, .6f, .3f), summon: "goblin"); Look("golem", 3.6f, "m_giant", C(.7f, .9f, .5f)); Look("witch", 2.3f, "m_shade", C(1, .25f, .35f), summon: "cultist"); Look("demon", 4.4f, "m_beast", C(1, .4f, .15f), summon: "skeleton");
             Look("jack", 1.6f, "m_shade", C(1, .6f, .2f)); Look("sporeling", 1.1f, "m_slime", C(.7f, 1, .4f)); Look("octo", 1.4f, "m_slime"); Look("eel", 1.5f, "m_beast", C(.6f, .9f, 1)); Look("serpent", 2.4f, "m_beast", C(.4f, .8f, 1)); Look("imp", 1.15f, "m_shade", C(.6f, .9f, 1), true); Look("harpy", 1.7f, "m_beast", C(.8f, .9f, 1), true); Look("icegolem", 2.5f, "m_giant", C(.6f, .9f, 1)); Look("drake", 2.3f, "m_beast", C(.6f, .9f, 1));
+            Look("drowned", 2.7f, "m_shade", C(.4f, .9f, 1), summon: "octo"); Enemies["drowned"].tint = C(.6f, .95f, 1);
             Look("crow", 2.6f, "m_beast", C(.45f, .3f, .7f), true, summon: "jack"); Look("kraken", 4.2f, "m_giant", C(.3f, .7f, 1), summon: "octo"); Look("reddrake", 4, "m_beast", C(1, .45f, .15f), summon: "harpy"); Look("dragon", 5.6f, "m_beast", C(.6f, .85f, 1), summon: "drake");
             void Place(string where, params string[] ids) { foreach (var i in ids) Enemies[i].place = where; }
-            Place("The Whisperwood", "slime", "wasp", "spider", "mushroom", "goblin", "shaman", "warlord", "golem"); Place("The old ruins", "knight", "skeleton", "eye", "cultist", "witch", "demon"); Place("Greenhollow", "jack", "sporeling", "crow"); Place("Saltcove", "octo", "eel", "serpent", "kraken"); Place("Frostpeak", "imp", "harpy", "icegolem", "drake", "reddrake", "dragon");
+            Place("Lantern Rock", "drowned"); Place("The Whisperwood", "slime", "wasp", "spider", "mushroom", "goblin", "shaman", "warlord", "golem"); Place("The old ruins", "knight", "skeleton", "eye", "cultist", "witch", "demon"); Place("Greenhollow", "jack", "sporeling", "crow"); Place("Saltcove", "octo", "eel", "serpent", "kraken"); Place("Frostpeak", "imp", "harpy", "icegolem", "drake", "reddrake", "dragon");
         }
 
         /// Random encounter groups by zone tier.
@@ -368,6 +371,18 @@ namespace RPG
                 offer=new[]{"You did it, then. The Red Harvest is over. And the mountain felt it.","Vharoth. The first dragon, and the last winter. It's sitting on the summit, waiting to see who was loud enough to wake it."},
                 progress=new[]{"Fire, light and a good blade. And say goodbye to someone first, just in case."},
                 complete=new[]{"I saw the clouds open. I've lived here sixty years and I've never seen the stars from this door.","There's nothing left on this mountain to be afraid of. Except my tea."} },
+            new QuestDef{ id="i1", requires="m1", title="The Dark Lamp", giver="lampwright", turnIn="lampwright", gold=260, xp=200, items=new[]{"hipotion","ether"},
+                summary="The lens of the old lighthouse broke in a storm. Three shards are caught in the flotsam around Lantern Rock. Take the boat from the harbour.",
+                goals=new[]{ Get("lens",3,"Find lens shards out at sea") },
+                offer=new[]{"You rowed? Nobody rows out here. Nobody has rowed out here in two years.","I'm mending the light. I've got oil, wick and patience. What I haven't got is a lens. It went out of the window in a storm, in three pieces.","They'll have snagged on the driftwood barrels. You can see the glass shine. You've got a boat, so..."},
+                progress=new[]{"Look for barrels with a blue glint. One north toward the harbour, two out past the rocks."},
+                complete=new[]{"Hold it up. No, higher. Oh, that's lovely. That's all three.","Come back after dark and look up. You did that."} },
+            new QuestDef{ id="i2", requires="i1", title="What the Light Kept Away", giver="lampwright", turnIn="lampwright", gold=600, xp=420, items=new[]{"elixir","charm5"},
+                summary="The lamp is burning again, and something has walked up out of the sea to put it out.",
+                goals=new[]{ Kill("drowned",1,"Defeat the Drowned Captain") },
+                offer=new[]{"There's a man in the yard. He's been standing there since the lamp came on. He's dripping.","I don't think he's come for a room."},
+                progress=new[]{"He's by the tower. Light hurts him. That's rather the point of us."},
+                complete=new[]{"He just looked up at it and stopped. As if he'd finally seen where he was.","Forty years on the rocks. I'll keep it burning. In case there are more of them trying to get home."} },
             new QuestDef{ id="h1", requires="m1", title="Guild Notice: Wasps", giver="registrar", turnIn="registrar", gold=90, xp=70, items=new[]{"potion","potion"},
                 summary="The Hunters' Guild pays for six Needle Wasps.",
                 goals=new[]{ Kill("wasp",6,"Defeat Needle Wasps") },
@@ -393,7 +408,8 @@ namespace RPG
 
         public static readonly Dictionary<string, NpcDef> Npcs = new[]
         {
-            N("edric","Old Edric","Old-M-001","The sea gives, the sea takes. Mostly it takes hats."),
+            N("lampwright","Oriel the Lampwright","Adult-F-005","The gulls have names. That one is Trouble. So is that one."),
+            N("edric","Old Edric","Old-M-001","There's a rowing boat by the steps. Take it out. The old lighthouse has been dark too long.","The sea gives, the sea takes. Mostly it takes hats."),
             new NpcDef{id="mayor",name="Harbourmaster Maren",sprite="Noble-F-02",lines=new[]{"Halewick stands because its people do."},afterQuest="m5",afterLines=new[]{"To the heroes of Port Halewick! Stay as long as you like."}},
             N("lyra","Lyra","Mage-F-01","I'm only allowed to practise near water now. Long story."),
             N("elise","Elise","Healer-F-01","Rest, water, and Moonherb. In that order."),

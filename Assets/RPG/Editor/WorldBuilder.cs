@@ -10,12 +10,12 @@ public static partial class WorldBuilder
     {
         Settings(); var sc = EditorSceneManager.OpenScene(Town);
         // Old dating-sim and prototype objects.
-        string[] dead = { "Dialogue", "Hearts", "Canvas", "EventSystem", "endTrigger", "goofyNPC", "waterGate", "Edge (1)", "Player", "Camera", "2dFollowCamera", "Footsteps", "OldManAudioSource", "backgroundMusic", "oldNPC", "RPG", "Button Holder" };
+        string[] dead = { "Dialogue", "Hearts", "Canvas", "EventSystem", "endTrigger", "goofyNPC", "waterGate", "Edge (1)", "Player", "Camera", "2dFollowCamera", "Footsteps", "OldManAudioSource", "backgroundMusic", "backgroundAmbience", "oldNPC", "RPG", "Button Holder" };
         foreach (var g in sc.GetRootGameObjects().Where(g => dead.Any(d => g.name.StartsWith(d))).ToList()) Object.DestroyImmediate(g);
         Begin("Port Halewick", "game", new Vector3(191.5f, 2.2f, 197)); var sun = Object.FindObjectsOfType<Light>().First(l => l.type == LightType.Directional); Atmosphere(sun, false);
         Ramp(new Vector3(194.9f, 4.18f, 188.8f), new Vector3(197.6f, 3.93f, 188.8f), 1.5f);
         var plane = GameObject.Find("Plane"); NavMesh.RemoveAllNavMeshData();
-        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Town.asset", new Bounds(new Vector3(222, 10, 150), new Vector3(200, 40, 262)), 1.05f, new[] { plane }); NavMesh.AddNavMeshData(zone.navMesh); Anchor(new Vector3(204, 4.2f, 165));
+        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Town.asset", new Bounds(new Vector3(222, 10, 172), new Vector3(200, 40, 306)), 1.05f, new[] { plane }, p => p.y < 48 && p.x < 282 || p.y < 34 && p.x < 298 || p.y < 22); NavMesh.AddNavMeshData(zone.navMesh); Anchor(new Vector3(204, 4.2f, 165));
         Player(new Vector3(191.5f, 2.2f, 197)); zone.defaultSpawn = Spot("StartSpawn", new Vector3(191.5f, 2.2f, 197)); Spot("InnSpawn", new Vector3(218, 4.2f, 163)); Spot("GateSpawn", new Vector3(300, 5, 154));
 
         void P(string id, float x, float z, float w) => Person(id, new Vector3(x, 4.2f, z), w);
@@ -31,7 +31,7 @@ public static partial class WorldBuilder
         Entrance("Guild", new Vector3(239.5f, 6.8f, 111.6f), "GuildDoor", "Enter the Hunters' Guild", "t_beasts"); Entrance("Bram", new Vector3(249.8f, 4.2f, 149.2f), "BramDoor", "Enter Bram's cottage", "fish"); Entrance("Kids", new Vector3(207.4f, 4.2f, 132.4f), "KidsDoor", "Enter Pip and Nell's house", "key");
         Gate("ToFarm", new Vector3(312, 11, 30), "Greenhollow", "TownRoad"); Spot("FarmSpawn", new Vector3(309, 12, 37)); var boat = new GameObject("Wren's boat"); boat.transform.SetParent(root); boat.transform.position = Snap(new Vector3(193, 2.2f, 200), "boat", .3f, 0); var sail = boat.AddComponent<Door>(); sail.scene = "Saltcove"; sail.spawn = "Pier"; sail.label = "Sail to Saltcove"; sail.needs = "m2"; sail.locked = "Captain Wren's boat won't sail until the forest road is open again."; Spot("BoatSpawn", new Vector3(191.5f, 2.2f, 198.5f)); Glow(boat.transform, new Color(.5f, .8f, 1), 5, 2);
         void B(string k, string s, float x, float z, float w) => Beast(k, s, new Vector3(x, 4.2f, z), w); B("cat", "cat_black", 199, 163, 7); B("cat", "cat_white", 254, 184, 6); B("cat", "cat_brown", 193, 190, 4); B("dog", "dog_brown", 209, 158, 10); B("dog", "dog_white", 198, 130, 9); B("chicken", "chicken", 252, 176, 4); B("chicken", "chicken", 254, 177, 4); B("chicken", "chicken", 205, 137, 4);
-        if (plane) plane.GetComponent<Renderer>().sharedMaterial = WaterMat("TownWater", new Color(.12f, .4f, .38f, .75f), new Color(.03f, .15f, .2f, .96f), 3.5f, .35f); Fireflies(new Vector3(305, 15, 90), new Vector3(60, 10, 120), 70); Lamps(); Dress(new Vector3(204, 4.2f, 165), new Vector4(160, 90, 300, 205), 230, true, 34); End(sc);
+        if (plane) plane.GetComponent<Renderer>().sharedMaterial = WaterMat("TownWater", new Color(.12f, .4f, .38f, .75f), new Color(.03f, .15f, .2f, .96f), 3.5f, .35f); Fireflies(new Vector3(305, 15, 90), new Vector3(60, 10, 120), 70); Isle(); Lamps(); Dress(new Vector3(204, 4.2f, 165), new Vector4(160, 90, 300, 205), 230, true, 34); Dress(IsleLand, new Vector4(160, 274, 206, 314), 22, true, 0); if (NavMesh.SamplePosition(new Vector3(308, 1.4f, 262), out var far, 6, NavMesh.AllAreas)) { Dress(far.position, new Vector4(272, 206, 322, 312), 44, false, 0); Debug.Log("[RPG] far shore joined to town: " + Zone.Reachable(far.position, new Vector3(204, 4.2f, 165))); } End(sc);
     }
 
     // ---------------------------------------------------------------- forest
@@ -83,7 +83,8 @@ public static partial class WorldBuilder
 
         Vector3 V(float x, float z) => new Vector3(x, Y(x, z), z);
         Begin("The Whisperwood", "Whisperwood", V(120, 276)); var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.SetParent(root); Atmosphere(sun, true); NavMesh.RemoveAllNavMeshData();
-        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Whisperwood.asset", new Bounds(new Vector3(W / 2f, 18, L / 2f), new Vector3(W - 6, 44, L - 6)), 3.65f); NavMesh.AddNavMeshData(zone.navMesh); Anchor(V(120, 272));
+        WorldBuilder.ter = ter; WorldBuilder.scenery = scenery; var wild = new Region { id = "Whisperwood", w = W, l = L, water = 3.4f, roads = new[] { Road, Side }, clear = Clear }; var turf = ter.terrainData.terrainLayers[Classify(ter.terrainData.terrainLayers).Item1]; Vector4 dye = turf.diffuseRemapMax; Skirt(wild, turf.diffuseTexture, new Color(dye.x, dye.y, dye.z).gamma, new[] { "Tree1", "Tree2", "Tree3" }); Furnish(wild);
+        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Whisperwood.asset", new Bounds(new Vector3(W / 2f, 18, L / 2f), new Vector3(W - 6, 44, L - 6)), 3.65f, null, Edge(wild)); NavMesh.AddNavMeshData(zone.navMesh); Anchor(V(120, 272));
         Player(V(120, 274)); zone.defaultSpawn = Spot("TownSpawn", V(120, 272)); Gate("ToTown", V(120, 284), "game", "GateSpawn");
         Encounters("Outer wood", new Vector3(120, 0, 230), new Vector3(240, 40, 72), 0); Encounters("Deep wood", new Vector3(120, 0, 135), new Vector3(240, 40, 118), 1); Encounters("Ruins", new Vector3(120, 0, 38), new Vector3(240, 40, 76), 2);
         int hn = 0; foreach (var h in new[] { new Vector2(110, 256), new Vector2(156, 224), new Vector2(134, 200), new Vector2(92, 196), new Vector2(118, 142) }) { var l = Loot("herb" + ++hn, "herb", 1, 0, V(h.x, h.y), "Flowers1C", .55f, "Pick Moonherb"); l.needsQuest = "s2"; Glow(l.transform, new Color(.35f, .6f, 1), 3, 4); }
