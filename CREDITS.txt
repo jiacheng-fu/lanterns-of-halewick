@@ -15,4 +15,25 @@ Monster sprites by Stephen Challener (Redshrike), hosted by OpenGameArt.org
   https://opengameart.org/content/6-more-rpg-enemies  (some edited from originals by Blarumyrran and LordNeo)
   Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: sheets separated into single sprites.
 
+More monster sprites, by Redshrike, MrBeast, Surt, Blarumyrran, Sharm and Zabin
+  https://opengameart.org/content/ice-golem-rpg-enemy-sprite
+  https://opengameart.org/content/more-rpg-enemies
+  https://opengameart.org/content/evil-pumpkin-halloween-ff6-ish-styled-enemy-or-other
+  https://opengameart.org/content/rpg-enemies-11-dragons
+  Licence: CC-BY 3.0. Changes: sheets separated, backgrounds removed, some recoloured.
+
+Farm animals: "LPC style farm animals" by Daniel Eddeland
+  https://opengameart.org/content/lpc-style-farm-animals
+  Licence: CC-BY 3.0. Changes: frames rearranged.
+
+Cats and dogs: "[LPC] Cats and Dogs" by bluecarrot16
+  https://opengameart.org/content/lpc-cats-and-dogs
+  Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: frames rearranged.
+
+Item and skill icons by Henrique Lazarini (7Soul1). CC0.
+Music by Juhani Junkala, cynicmusic, Zane Little Music and Brandon Morris. CC0.
+Sound effects by artisticdude, Kenney, TinyWorlds, RandomMind and Rango Mango. CC0.
+Fonts: Cinzel and Alegreya Sans. SIL Open Font License.
+
 CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/
+CC0: https://creativecommons.org/publicdomain/zero/1.0/

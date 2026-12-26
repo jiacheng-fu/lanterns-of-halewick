@@ -6,67 +6,66 @@ using UnityEngine;
 
 namespace RPG
 {
+    /// Pause menu, settings, shops and everything reached from them.
     public static class Menus
     {
-        static GameState S => Game.I.State;
-        static readonly Rect List = new Rect(460, 130, 660, 780), Side = new Rect(1140, 130, 640, 780);
+        static GameState S => Game.I.State; static readonly Rect Nav = new Rect(70, 150, 350, 640), List = new Rect(440, 150, 680, 790), Side = new Rect(1140, 150, 710, 790), Wide = new Rect(440, 150, 1410, 790);
+        static readonly (string name, string icon)[] Tabs = { ("Items", "t_items"), ("Equipment", "t_equip"), ("Skills", "t_skills"), ("Quests", "t_quests"), ("Bestiary", "t_beasts"), ("Controls", "t_map"), ("Settings", "t_settings"), ("Save", "t_save"), ("Quit to title", "t_title") };
+
+        // ---------------------------------------------------------------- frame shared by every page
+        static RectTransform Frame(string title, bool nav = true, int tab = -1)
+        {
+            var pg = UI.Page("Menu page"); UI.Backdrop(pg); UI.Title(pg, title, 52, new Rect(74, 58, 900, 72)); UI.Divider(pg, 70, 122, 900); if (!nav) return pg;
+            var h = UI.Label(pg, $"{Game.I.PlaceName}     {(Game.I.Zone && Game.I.Zone.outdoors ? DayNight.Clock : "Indoors")}", 26, new Rect(1100, 78, 750, 40), TextAlignmentOptions.TopRight, UI.Dim); var f = UI.Panel(pg, new Rect(70, 810, 350, 130)); UI.Picture(f, UI.Icon("gold"), new Rect(26, 22, 40, 40)); UI.Label(f, S.gold.ToString(), 32, new Rect(78, 20, 240, 44), TextAlignmentOptions.TopLeft, UI.Gold); UI.Label(f, $"Played {(int)(S.playTime / 3600)} h {(int)(S.playTime / 60) % 60:00} min", 24, new Rect(30, 74, 300, 36), TextAlignmentOptions.TopLeft, UI.Dim);
+            UI.Label(pg, "Enter  Choose        Esc  Back", 23, new Rect(74, 968, 900, 36), TextAlignmentOptions.TopLeft, UI.Dim); if (tab >= 0) { var n = UI.Panel(pg, Nav); for (int i = 0; i < Tabs.Length; i++) { if (i == tab) UI.Block(n, new Rect(18, 20 + i * 66, 314, 58), Color.white, "select"); UI.Picture(n, UI.Icon(Tabs[i].icon), new Rect(34, 28 + i * 66, 42, 42)).color = i == tab ? Color.white : new Color(1, 1, 1, .4f); UI.Label(n, Tabs[i].name, 28, new Rect(92, 30 + i * 66, 240, 44), TextAlignmentOptions.TopLeft, i == tab ? UI.Gold : UI.Dim); } }
+            return pg;
+        }
         static string Stats(ItemDef i)
         {
-            var p = new List<string>(); void A(string n, int v) { if (v != 0) p.Add($"{n} {(v > 0 ? "+" : "")}{v}"); }
-            if (i.kind != ItemKind.Consumable) { A("HP", i.hp); A("SP", i.sp); } A("Attack", i.atk); A("Magic", i.mag); A("Defence", i.def); A("Speed", i.spd);
-            if (i.onlyFor != null) p.Add("For " + GameData.Members[i.onlyFor].name); return string.Join("\n", p);
+            var p = new List<string>(); void A(string n, int v) { if (v != 0) p.Add($"{n}  <color=#9FE8A0>{(v > 0 ? "+" : "")}{v}</color>"); } if (i.kind != ItemKind.Consumable) { A("HP", i.hp); A("SP", i.sp); } A("Attack", i.atk); A("Magic", i.mag); A("Defence", i.def); A("Speed", i.spd); if (i.onlyFor != null) p.Add($"<color=#8FA3C8>Only for {GameData.Members[i.onlyFor].name}</color>"); return string.Join("\n", p);
+        }
+        class Info
+        {
+            public RectTransform box; UnityEngine.UI.Image icon; TMP_Text head, sub, text; public Info(Transform pg, Rect r) { box = UI.Panel(pg, r); var f = UI.Panel(box, new Rect(36, 36, 116, 116), true); icon = UI.Picture(f, null, new Rect(20, 20, 76, 76)); head = UI.Title(box, "", 34, new Rect(176, 44, r.width - 200, 54)); sub = UI.Label(box, "", 25, new Rect(178, 96, r.width - 200, 40), TextAlignmentOptions.TopLeft, UI.Dim); UI.Divider(box, 36, 172, r.width - 72); text = UI.Label(box, "", 28, new Rect(42, 206, r.width - 84, r.height - 230)); text.lineSpacing = 8; }
+            public void Show(string ic, string h, string s, string t) { icon.sprite = UI.Icon(ic); icon.enabled = icon.sprite; head.text = h; sub.text = s; text.text = t; }
         }
 
+        // ---------------------------------------------------------------- main
         public static IEnumerator Main()
         {
-            int at = 0;
+            int at = 0; Sound.Play("open", .7f);
             while (true)
             {
-                var pg = UI.Page("Party"); DrawParty(pg);
-                yield return UI.Choose(new[] { new Option("Items"), new Option("Equipment"), new Option("Skills"), new Option("Quests"), new Option("Save"), new Option("Quit to title"), new Option("Close") }, new Rect(140, 130, 300, 380), true, null, null, at);
-                Object.Destroy(pg.gameObject); at = Mathf.Max(0, UI.Choice);
-                switch (UI.Choice)
+                var pg = Frame("Party"); DrawParty(pg); var o = Tabs.Select(t => new Option(t.name, null, true, t.icon)).ToArray(); o[7].on = !Game.I.Fighting; yield return UI.Choose(o, Nav, true, null, null, at, pg); int pick = UI.Choice; if (pg) Object.Destroy(pg.gameObject); if (pick < 0) { Sound.Play("page", .5f); yield break; } at = pick; Sound.Play("page", .5f);
+                switch (pick)
                 {
-                    case 0: yield return Items(); break;
-                    case 1: yield return Equipment(); break;
-                    case 2: yield return Skills(); break;
-                    case 3: yield return Quests(); break;
-                    case 4: Game.I.Save(); UI.Toast("Game saved."); break;
-                    case 5:
-                        yield return UI.Choose(new[] { new Option("Keep playing"), new Option("Quit without saving") }, new Rect(710, 460, 500, 190), true, null, "Unsaved progress is lost.");
-                        if (UI.Choice == 1) { Game.I.ToTitle(); yield break; }
-                        break;
-                    default: yield break;
+                    case 0: yield return Items(); break; case 1: yield return Equipment(); break; case 2: yield return Skills(); break; case 3: yield return Quests(); break; case 4: yield return Bestiary(); break; case 5: yield return Controls(); break; case 6: yield return SettingsPage(true); break;
+                    case 7: Game.I.Save(); Sound.Play("quest", .7f); UI.Toast("Game saved", "t_save"); break;
+                    case 8: var q = UI.Page("Quit"); UI.Backdrop(q); yield return UI.Choose(new[] { new Option("Keep playing"), new Option("Save and quit", null, !Game.I.Fighting), new Option("Quit without saving") }, new Rect(660, 400, 600, 270), true, null, "Leave the game?", 0, q); int c = UI.Choice; Object.Destroy(q.gameObject); if (c == 1) Game.I.Save(); if (c >= 1) { Game.I.ToTitle(); yield break; } break;
                 }
             }
         }
         static void DrawParty(Transform pg)
         {
-            var b = UI.Panel(pg, new Rect(460, 130, 1320, 780)); int k = 0;
-            foreach (var m in S.party)
+            int k = 0; foreach (var m in S.party)
             {
-                float y = 20 + 186 * k++; UI.Picture(b, SpriteBank.Face(m.Def.sprite), new Rect(24, y, 150, 160));
-                UI.Label(b, $"{m.Def.name}  <size=26><color=#999>{m.Def.role}</color></size>", 38, new Rect(200, y, 600, 50), TextAlignmentOptions.TopLeft, UI.Gold);
-                UI.Label(b, $"Level {m.level}     Next level in {m.NextXp - m.xp} XP", 26, new Rect(200, y + 48, 700, 36));
-                UI.Label(b, $"HP {m.hp}/{m.MaxHp}", 26, new Rect(200, y + 86, 240, 34)); UI.Bar(b, new Rect(430, y + 94, 330, 16), (float)m.hp / m.MaxHp, new Color(.4f, .8f, .42f));
-                UI.Label(b, $"SP {m.sp}/{m.MaxSp}", 26, new Rect(200, y + 120, 240, 34)); UI.Bar(b, new Rect(430, y + 128, 330, 16), (float)m.sp / m.MaxSp, new Color(.4f, .62f, .95f));
-                UI.Label(b, $"Attack {m.Atk}\nMagic {m.Mag}\nDefence {m.Defense}\nSpeed {m.Spd}", 26, new Rect(850, y + 4, 400, 150));
+                var b = UI.Panel(pg, new Rect(440, 150 + 199 * k++, 1410, 190)); UI.Portrait(b, SpriteBank.Face(m.Def.sprite), new Rect(22, 18, 146, 154)); bool lead = m.id == S.leader; UI.Title(b, m.Def.name, 36, new Rect(196, 22, 400, 50)); UI.Label(b, m.Def.role + (lead ? "   <color=#FFD680>Leading</color>" : ""), 25, new Rect(198, 72, 400, 36), TextAlignmentOptions.TopLeft, UI.Dim); UI.Label(b, $"Level {m.level}", 27, new Rect(198, 108, 200, 38)); UI.Bar(b, new Rect(198, 150, 270, 12), (float)m.xp / m.NextXp, new Color(.8f, .65f, 1)); UI.Label(b, $"{m.NextXp - m.xp} XP to go", 21, new Rect(300, 114, 170, 32), TextAlignmentOptions.TopRight, UI.Dim);
+                UI.Label(b, "HP", 26, new Rect(520, 34, 60, 36), TextAlignmentOptions.TopLeft, UI.Dim); UI.Label(b, $"{m.hp} / {m.MaxHp}", 26, new Rect(620, 34, 260, 36), TextAlignmentOptions.TopRight); UI.Bar(b, new Rect(520, 70, 360, 20), (float)m.hp / m.MaxHp, new Color(.42f, .82f, .42f)); UI.Label(b, "SP", 26, new Rect(520, 102, 60, 36), TextAlignmentOptions.TopLeft, UI.Dim); UI.Label(b, $"{m.sp} / {m.MaxSp}", 26, new Rect(620, 102, 260, 36), TextAlignmentOptions.TopRight); UI.Bar(b, new Rect(520, 138, 360, 20), (float)m.sp / m.MaxSp, new Color(.4f, .62f, .97f));
+                var st = new[] { ("Attack", m.Atk), ("Magic", m.Mag), ("Defence", m.Defense), ("Speed", m.Spd) }; for (int i = 0; i < 4; i++) { UI.Label(b, st[i].Item1, 25, new Rect(930, 28 + i * 35, 140, 34), TextAlignmentOptions.TopLeft, UI.Dim); UI.Label(b, st[i].Item2.ToString(), 26, new Rect(1040, 27 + i * 35, 90, 34), TextAlignmentOptions.TopRight); }
+                var gear = new[] { m.weapon, m.armor, m.charm }; for (int i = 0; i < 3; i++) { var f = UI.Panel(b, new Rect(1168 + i * 76, 58, 70, 70), true); UI.Picture(f, UI.Icon(gear[i]), new Rect(12, 12, 46, 46)); }
             }
-            UI.Label(pg, $"{S.gold} gold", 32, new Rect(140, 530, 300, 50), TextAlignmentOptions.TopLeft, UI.Gold);
         }
         static IEnumerator PickMember(string title, System.Func<Member, bool> ok)
-        { yield return UI.Choose(S.party.Select(m => new Option(m.Def.name, $"HP {m.hp}/{m.MaxHp}", ok(m))).ToList(), new Rect(660, 380, 600, 300), true, null, title); }
+        { var pg = UI.Page("Who"); UI.Backdrop(pg, .4f); yield return UI.Choose(S.party.Select(m => new Option(m.Def.name, $"HP {m.hp}/{m.MaxHp}   SP {m.sp}/{m.MaxSp}", ok(m))).ToList(), new Rect(610, 360, 700, 330), true, null, title, 0, pg); if (pg) Object.Destroy(pg.gameObject); }
 
+        // ---------------------------------------------------------------- pages
         static IEnumerator Items()
         {
-            int at = 0;
-            while (true)
+            int at = 0; while (true)
             {
-                var st = S.items.OrderBy(i => GameData.Items[i.id].kind).ToList(); var pg = UI.Page("Info"); var side = UI.Panel(pg, Side); var info = UI.Label(side, "", 30, new Rect(30, 24, 580, 700));
-                yield return UI.Choose(st.Select(i => new Option(GameData.Items[i.id].name, "x" + i.count, GameData.Items[i.id].kind == ItemKind.Consumable)).ToList(), List, true,
-                    i => { var d = GameData.Items[st[i].id]; info.text = $"<color=#F2CC73>{d.name}</color>\n{d.kind}\n\n{d.desc}\n\n{Stats(d)}"; }, "Items", at);
-                Object.Destroy(pg.gameObject); if (UI.Choice < 0) yield break; at = UI.Choice; var id = st[at].id;
-                yield return PickMember("Use on whom?", m => GameState.CanUse(GameData.Items[id], m)); if (UI.Choice >= 0) S.Use(id, S.party[UI.Choice]);
+                var pg = Frame("Items", true, 0); var st = S.items.OrderBy(i => GameData.Items[i.id].kind).ThenBy(i => GameData.Items[i.id].name).ToList(); var info = new Info(pg, Side); if (st.Count == 0) info.Show(null, "", "", "");
+                yield return UI.Choose(st.Select(i => new Option(GameData.Items[i.id].name, "x" + i.count, GameData.Items[i.id].kind == ItemKind.Consumable, i.id)).ToList(), List, true, i => { var d = GameData.Items[st[i].id]; info.Show(d.id, d.name, d.kind == ItemKind.Key ? "Quest item" : d.kind.ToString(), $"{d.desc}\n\n{Stats(d)}" + (d.price > 0 ? $"\n\n<color=#8FA3C8>Sells for {SellPrice(d)} gold</color>" : "")); }, null, at, pg);
+                int pick = UI.Choice; if (pg) Object.Destroy(pg.gameObject); if (pick < 0) yield break; at = pick; var id = st[at].id; yield return PickMember("Use on whom?", m => GameState.CanUse(GameData.Items[id], m)); if (UI.Choice >= 0 && S.Use(id, S.party[UI.Choice])) Sound.Play("potion");
             }
         }
         static IEnumerator Equipment()
@@ -76,60 +75,74 @@ namespace RPG
                 yield return PickMember("Equip whom?", m => true); if (UI.Choice < 0) yield break; var who = S.party[UI.Choice]; int at = 0;
                 while (true)
                 {
-                    var pg = UI.Page("Info"); var side = UI.Panel(pg, Side); var info = UI.Label(side, "", 30, new Rect(30, 24, 580, 700));
-                    string N(string g) => string.IsNullOrEmpty(g) ? "None" : GameData.Items[g].name; string Now() => $"<color=#F2CC73>{who.Def.name}</color>\n\nHP {who.MaxHp}\nSP {who.MaxSp}\nAttack {who.Atk}\nMagic {who.Mag}\nDefence {who.Defense}\nSpeed {who.Spd}";
-                    yield return UI.Choose(new[] { new Option("Weapon", N(who.weapon)), new Option("Armour", N(who.armor)), new Option("Charm", N(who.charm)) }, List, true, _ => info.text = Now(), who.Def.name, at);
-                    if (UI.Choice < 0) { Object.Destroy(pg.gameObject); break; }
-                    at = UI.Choice; var kind = at == 0 ? ItemKind.Weapon : at == 1 ? ItemKind.Armor : ItemKind.Charm;
-                    var fit = S.items.Select(i => GameData.Items[i.id]).Where(i => i.kind == kind && GameState.CanEquip(who, i)).ToList();
-                    yield return UI.Choose(fit.Select(i => new Option(i.name)).ToList(), List, true, i => info.text = $"<color=#F2CC73>{fit[i].name}</color>\n{fit[i].desc}\n\n{Stats(fit[i])}\n\n{Now()}", kind.ToString());
-                    if (UI.Choice >= 0) S.Equip(who, fit[UI.Choice].id); Object.Destroy(pg.gameObject);
+                    string N(string g) => string.IsNullOrEmpty(g) ? "None" : GameData.Items[g].name; string Now() => $"HP  {who.MaxHp}\nSP  {who.MaxSp}\nAttack  {who.Atk}\nMagic  {who.Mag}\nDefence  {who.Defense}\nSpeed  {who.Spd}"; var worn = new[] { who.weapon, who.armor, who.charm };
+                    var pg = Frame(who.Def.name + "'s equipment", true, 1); var info = new Info(pg, Side); yield return UI.Choose(new[] { new Option("Weapon", N(who.weapon), true, who.weapon ?? "sword1"), new Option("Armour", N(who.armor), true, who.armor ?? "armor1"), new Option("Charm", N(who.charm), true, string.IsNullOrEmpty(who.charm) ? "charm1" : who.charm) }, List, true, i => info.Show(worn[i], N(worn[i]), "Worn now", (string.IsNullOrEmpty(worn[i]) ? "" : GameData.Items[worn[i]].desc + "\n\n") + Now()), null, at, pg);
+                    int slot = UI.Choice; if (pg) Object.Destroy(pg.gameObject); if (slot < 0) break; at = slot; var kind = slot == 0 ? ItemKind.Weapon : slot == 1 ? ItemKind.Armor : ItemKind.Charm; var fit = S.items.Select(i => GameData.Items[i.id]).Where(i => i.kind == kind && GameState.CanEquip(who, i)).ToList(); var old = string.IsNullOrEmpty(worn[slot]) ? new ItemDef() : GameData.Items[worn[slot]];
+                    string Diff(string n, int a, int b, int cur) => a == b ? $"{n}  {cur}" : $"{n}  {cur}  <color={(b > a ? "#9FE8A0" : "#F08A7A")}>{cur + b - a}</color>";
+                    pg = Frame("Choose " + (kind == ItemKind.Armor ? "armour" : kind.ToString().ToLower()), true, 1); info = new Info(pg, Side); if (fit.Count == 0) info.Show(null, "", "", "Buy more from the shops in town."); yield return UI.Choose(fit.Select(i => new Option(i.name, "x" + S.Count(i.id), true, i.id)).ToList(), List, true, i => { var d = fit[i]; info.Show(d.id, d.name, "In your bag", d.desc + "\n\n" + string.Join("\n", Diff("HP", old.hp, d.hp, who.MaxHp), Diff("SP", old.sp, d.sp, who.MaxSp), Diff("Attack", old.atk, d.atk, who.Atk), Diff("Magic", old.mag, d.mag, who.Mag), Diff("Defence", old.def, d.def, who.Defense), Diff("Speed", old.spd, d.spd, who.Spd))); }, null, 0, pg); if (UI.Choice >= 0 && S.Equip(who, fit[UI.Choice].id)) Sound.Play("equip"); if (pg) Object.Destroy(pg.gameObject);
                 }
             }
         }
         static IEnumerator Skills()
         {
-            yield return PickMember("Whose skills?", m => true); if (UI.Choice < 0) yield break; var who = S.party[UI.Choice]; var all = who.Def.skills.Select(s => GameData.Skills[s]).ToList();
-            var pg = UI.Page("Info"); var side = UI.Panel(pg, Side); var info = UI.Label(side, "", 30, new Rect(30, 24, 580, 700));
+            yield return PickMember("Whose skills?", m => true); if (UI.Choice < 0) yield break; var who = S.party[UI.Choice]; var all = who.Def.skills.Select(s => GameData.Skills[s]).ToList(); int at = 0; string[] keys = { "Q", "R", "F", "C" };
             while (true)
             {
-                yield return UI.Choose(all.Select(s => new Option(s.name, s.level <= who.level ? s.cost + " SP" : "Level " + s.level, s.heal && s.level <= who.level && who.sp >= s.cost && who.hp > 0)).ToList(), List, true,
-                    i => info.text = $"<color=#F2CC73>{all[i].name}</color>\n\n{all[i].desc}", who.Def.name);
-                if (UI.Choice < 0) break; var sk = all[UI.Choice]; int pow = Mathf.RoundToInt(who.Mag * sk.power + 14);
-                if (sk.target == Target.AllAllies) { who.sp -= sk.cost; foreach (var m in S.party.Where(m => m.hp > 0)) { m.hp += pow; m.Clamp(); } }
-                else { yield return PickMember("Heal whom?", m => m.hp > 0 && m.hp < m.MaxHp); if (UI.Choice >= 0) { who.sp -= sk.cost; var m = S.party[UI.Choice]; m.hp += pow; m.Clamp(); } }
-                GameState.Notify();
+                var pg = Frame(who.Def.name + "'s skills", true, 2); var info = new Info(pg, Side); yield return UI.Choose(all.Select(s => new Option(s.name, s.level <= who.level ? s.cost + " SP" : "Level " + s.level, s.heal && s.level <= who.level && who.sp >= s.cost && who.hp > 0, "s_" + s.id)).ToList(), List, true, i => info.Show("s_" + all[i].id, all[i].name, $"Press {keys[i]} in the field", all[i].desc + (all[i].heal || all[i].power == 0 ? "" : $"\n\nElement  {all[i].element}") + $"\nCost  {all[i].cost} SP\nCooldown  {Hero.CooldownLength(all[i]):0.#} seconds" + (all[i].level > who.level ? $"\n\n<color=#F0B06A>Learned at level {all[i].level}</color>" : all[i].heal ? "\n\n<color=#8FA3C8>Can also be used from this menu.</color>" : "")), null, at, pg);
+                Object.Destroy(pg.gameObject); if (UI.Choice < 0) break; at = UI.Choice; var sk = all[at]; int pow = Mathf.RoundToInt(who.Mag * sk.power + 14); if (sk.target == Target.AllAllies) { who.sp -= sk.cost; foreach (var m in S.party.Where(m => m.hp > 0)) { m.hp += pow; m.Clamp(); } Sound.Play("heal"); } else { yield return PickMember("Heal whom?", m => m.hp > 0 && m.hp < m.MaxHp); if (UI.Choice >= 0) { who.sp -= sk.cost; var m = S.party[UI.Choice]; m.hp += pow; m.Clamp(); Sound.Play("heal"); } } GameState.Notify();
             }
-            Object.Destroy(pg.gameObject);
         }
         static IEnumerator Quests()
         {
-            var qs = GameData.Quests.Where(q => S.Q(q.id) != null).OrderBy(q => S.Done(q.id)).ThenBy(q => !q.main).ToList();
-            var pg = UI.Page("Info"); var side = UI.Panel(pg, Side); var info = UI.Label(side, "", 30, new Rect(30, 24, 580, 700));
+            var qs = GameData.Quests.Where(q => S.Q(q.id) != null).OrderBy(q => S.Done(q.id)).ThenBy(q => !q.main).ToList(); var pg = Frame("Quests", true, 3); UI.Label(pg, $"{S.quests.Count(q => q.done)} of {GameData.Quests.Length} finished", 26, new Rect(1100, 114, 750, 34), TextAlignmentOptions.TopRight, UI.Dim); var info = new Info(pg, Side); if (qs.Count == 0) info.Show("t_quests", "No quests yet", "", "People with an ! over their head have something for you to do.");
             while (true)
             {
-                yield return UI.Choose(qs.Select(q => new Option(q.title, S.Done(q.id) ? "Done" : S.Ready(q) ? "Ready" : q.main ? "Story" : "")).ToList(), List, true, i =>
-                { var q = qs[i]; info.text = $"<color=#F2CC73>{q.title}</color>\n\n{q.summary}\n\n" + (S.Done(q.id) ? "Complete." : string.Join("\n", q.goals.Select((o, g) => $"{o.text}  {S.Progress(q, g)}/{o.count}")) + $"\n\nReward: {q.gold} gold, {q.xp} XP"); }, "Quests");
+                yield return UI.Choose(qs.Select(q => new Option(q.title, S.Done(q.id) ? "Done" : S.Ready(q) ? "Ready" : q.main ? "Story" : "", true, S.Done(q.id) ? "t_save" : "t_quests")).ToList(), List, true, i => { var q = qs[i]; info.Show("t_quests", q.title, (q.main ? "Main story" : "Side quest") + ", from " + GameData.Npcs[q.giver].name, q.summary + "\n\n" + (S.Done(q.id) ? "<color=#9FE8A0>Complete</color>" : string.Join("\n", q.goals.Select((o, g) => $"{o.text}   <color=#FFD680>{S.Progress(q, g)}/{o.count}</color>")) + (S.Ready(q) ? $"\n\n<color=#9FE8A0>Return to {GameData.Npcs[q.turnIn].name}</color>" : "") + $"\n\n<color=#8FA3C8>Reward  {q.gold} gold, {q.xp} XP{(q.items.Length > 0 ? ", " + string.Join(", ", q.items.GroupBy(x => x).Select(x => GameData.Items[x.Key].name + (x.Count() > 1 ? " x" + x.Count() : ""))) : "")}</color>")); }, null, 0, pg);
                 if (UI.Choice < 0) break;
             }
             Object.Destroy(pg.gameObject);
         }
+        static IEnumerator Bestiary()
+        {
+            var es = GameData.Enemies.Values.ToList(); var pg = Frame("Bestiary", true, 4); UI.Label(pg, $"{es.Count(e => S.Tally("kill_" + e.id) > 0)} of {es.Count} met", 26, new Rect(1100, 114, 750, 34), TextAlignmentOptions.TopRight, UI.Dim); var box = UI.Panel(pg, Side); var pic = UI.Picture(box, null, new Rect(130, 40, 450, 330)); var name = UI.Title(box, "", 36, new Rect(40, 392, 630, 52), TextAlignmentOptions.Center); UI.Divider(box, 40, 446, 630); var text = UI.Label(box, "", 27, new Rect(50, 480, 610, 280)); var w = Enumerable.Range(0, 5).Select(i => UI.Picture(box, null, new Rect(200 + i * 50, 476, 42, 42))).ToArray();
+            while (true)
+            {
+                yield return UI.Choose(es.Select(e => { int k = S.Tally("kill_" + e.id); return new Option(k > 0 ? e.name : "Unknown", k > 0 ? k.ToString() : "", true); }).ToList(), List, true, i => { var e = es[i]; bool met = S.Tally("kill_" + e.id) > 0; pic.sprite = SpriteBank.Monster(e.sprite); pic.enabled = pic.sprite; pic.color = met ? e.tint == default ? Color.white : e.tint : new Color(0, 0, 0, .8f); name.text = met ? e.name : "Not met yet"; for (int j = 0; j < 5; j++) { w[j].enabled = met && j < e.weak.Length; if (w[j].enabled) w[j].sprite = UI.Icon("e_" + e.weak[j]); } text.text = met ? $"Weak to\n\nHealth  {Rules.Health(e)}\nGuard  {e.shield}\nDrops  {(e.drop != null ? GameData.Items[e.drop].name : "Nothing")}{(e.place != null ? "\nFound in  " + e.place : "")}" : "Defeat one to learn about it."; }, null, 0, pg); if (UI.Choice < 0) break;
+            }
+            Object.Destroy(pg.gameObject);
+        }
+        static IEnumerator Controls()
+        {
+            var pg = Frame("Controls", true, 5); var b = UI.Panel(pg, Wide); var rows = new[] { ("Move", "W A S D"), ("Run", "Shift"), ("Attack", "Left click or J, hold to combo"), ("Dodge roll", "Space"), ("Skills", "Q   R   F   C"), ("Swap hero", "1   2   3   4"), ("Healing item", "H"), ("Talk, open, enter", "E"), ("Menu", "Tab or Esc") }; for (int i = 0; i < rows.Length; i++) { UI.Label(b, rows[i].Item1, 30, new Rect(60, 44 + i * 56, 400, 46), TextAlignmentOptions.TopLeft, UI.Gold); UI.Label(b, rows[i].Item2, 30, new Rect(470, 44 + i * 56, 850, 46)); }
+            UI.Divider(b, 50, 560, 1310); UI.Label(b, "Red shapes on the ground show where an attack will land. Roll out of them.\nHits an enemy is weak to chip its guard. At zero it breaks: it is stunned and takes far more damage.\nHitting enemies restores SP. Fallen friends get back up when the fight ends.", 28, new Rect(60, 592, 1290, 180)).lineSpacing = 10; yield return null; while (!UI.Cancel && !UI.Confirm) yield return null; Sound.Play("cancel", .7f); if (pg) Object.Destroy(pg.gameObject);
+        }
+        public static IEnumerator SettingsPage(bool inGame)
+        {
+            int at = 1; while (true)
+            {
+                var pg = Frame("Settings", inGame, inGame ? 6 : -1); var box = inGame ? Wide : new Rect(255, 150, 1410, 790); var o = new List<Option>(); var help = new List<string>();
+                foreach (var (title, rows) in Settings.Pages) { o.Add(new Option(title) { header = true }); help.Add(""); foreach (var e in rows) { var x = e; o.Add(new Option(x.name, x.Text) { adjust = d => { int span = x.max - x.min + 1; x.Value = x.max > 4 ? x.Value + d : x.min + (x.Value - x.min + d + span) % span; return x.Text; } }); help.Add(x.help); } }
+                o.Add(new Option("Restore defaults")); help.Add("Puts every setting back to how it started."); var b = UI.Panel(pg, box); var tip = UI.Label(b, "", 27, new Rect(900, 70, 450, 300)); tip.lineSpacing = 8; UI.Title(b, "About this setting", 26, new Rect(900, 28, 460, 40)); UI.Label(b, "Left and right change a value.", 23, new Rect(900, 720, 460, 36), TextAlignmentOptions.TopLeft, UI.Dim);
+                yield return UI.Choose(o, new Rect(box.x + 10, box.y + 6, 850, 780), true, i => { if (i < help.Count) tip.text = help[i]; }, null, at, pg, null, true); int c = UI.Choice; if (pg) Object.Destroy(pg.gameObject); PlayerPrefs.Save(); if (c < 0) yield break; at = c; Settings.Reset(); UI.Toast("Settings restored");
+            }
+        }
 
+        // ---------------------------------------------------------------- shops
         public static int SellPrice(ItemDef i) => i.price / 2;
         public static IEnumerator Shop(NpcDef n)
         {
-            while (true)
+            int mode = 0; while (true)
             {
-                yield return UI.Choose(new[] { new Option("Buy"), new Option("Sell"), new Option("Leave") }, new Rect(140, 130, 300, 190)); int mode = UI.Choice; if (mode != 0 && mode != 1) yield break; int at = 0;
+                var pick = UI.Page("Shop"); yield return UI.Choose(new[] { new Option("Buy", null, true, "gold"), new Option("Sell", null, true, "t_items"), new Option("Leave", null, true, "t_title") }, new Rect(1290, 480, 380, 196), true, null, null, mode, pick); mode = UI.Choice; if (pick) Object.Destroy(pick.gameObject); if (mode != 0 && mode != 1) yield break; int at = 0;
                 while (true)
                 {
-                    var stock = mode == 0 ? n.shop.Select(i => GameData.Items[i]).ToList() : S.items.Select(i => GameData.Items[i.id]).Where(i => i.kind != ItemKind.Key && i.price > 0).ToList();
-                    var pg = UI.Page("Info"); var side = UI.Panel(pg, Side); var info = UI.Label(side, "", 30, new Rect(30, 24, 580, 700));
-                    yield return UI.Choose(stock.Select(i => new Option(i.name, (mode == 0 ? i.price : SellPrice(i)).ToString(), mode == 1 || S.gold >= i.price)).ToList(), List, true,
-                        i => info.text = $"<color=#F2CC73>{stock[i].name}</color>\n\n{stock[i].desc}\n\n{Stats(stock[i])}\n\nYou own {S.Count(stock[i].id)}\nYour purse: {S.gold} gold", mode == 0 ? n.name : "Sell", at);
-                    Object.Destroy(pg.gameObject); if (UI.Choice < 0) break; at = UI.Choice; var it = stock[at];
-                    if (mode == 0) { if (S.gold >= it.price) { S.gold -= it.price; S.Add(it.id); UI.Toast("Bought " + it.name); } }
-                    else if (S.Remove(it.id)) { S.gold += SellPrice(it); UI.Toast("Sold " + it.name); }
+                    var stock = mode == 0 ? n.shop.Select(i => GameData.Items[i]).ToList() : S.items.Select(i => GameData.Items[i.id]).Where(i => i.kind != ItemKind.Key && i.price > 0).ToList(); var pg = UI.Page("Shop page"); UI.Backdrop(pg); UI.Title(pg, n.name, 48, new Rect(174, 58, 1100, 72)); UI.Divider(pg, 170, 122, 900); UI.Picture(pg, UI.Icon("gold"), new Rect(1500, 70, 44, 44)); UI.Label(pg, S.gold.ToString(), 36, new Rect(1556, 68, 220, 50), TextAlignmentOptions.TopLeft, UI.Gold); var info = new Info(pg, new Rect(1050, 150, 700, 790));
+                    yield return UI.Choose(stock.Select(i => new Option(i.name, (mode == 0 ? i.price : SellPrice(i)).ToString(), mode == 1 || S.gold >= i.price, i.id)).ToList(), new Rect(170, 150, 860, 790), true, i =>
+                    {
+                        var d = stock[i]; string cmp = ""; if (d.kind == ItemKind.Weapon || d.kind == ItemKind.Armor) foreach (var m in S.party.Where(m => GameState.CanEquip(m, d))) { var id = d.kind == ItemKind.Weapon ? m.weapon : m.armor; var w = string.IsNullOrEmpty(id) ? new ItemDef() : GameData.Items[id]; int v = d.atk + d.mag + d.def - w.atk - w.mag - w.def; cmp += $"\n{m.Def.name}  {(id == d.id ? "<color=#8FA3C8>wearing it</color>" : v > 0 ? $"<color=#9FE8A0>better by {v}</color>" : v < 0 ? $"<color=#F08A7A>worse by {-v}</color>" : "same")}"; }
+                        info.Show(d.id, d.name, $"You own {S.Count(d.id)}", $"{d.desc}\n\n{Stats(d)}\n{cmp}");
+                    }, null, at, pg);
+                    int c = UI.Choice; if (pg) Object.Destroy(pg.gameObject); if (c < 0) break; at = c; var it = stock[at]; if (mode == 0) { if (S.gold >= it.price) { S.gold -= it.price; S.Add(it.id); Sound.Play("buy"); UI.Toast("Bought " + it.name, it.id); } } else if (S.Remove(it.id)) { S.gold += SellPrice(it); Sound.Play("coin"); UI.Toast("Sold " + it.name, it.id); }
                 }
             }
         }

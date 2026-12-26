@@ -17,7 +17,7 @@ namespace RPG
 
         void Awake()
         {
-            agent = GetComponent<NavMeshAgent>(); agent.updateRotation = false; agent.speed = speed; agent.acceleration = 8; agent.stoppingDistance = .25f;
+            agent = GetComponent<NavMeshAgent>(); agent.updateRotation = false; agent.speed = speed; agent.acceleration = 8; agent.stoppingDistance = .25f; sprite.Glances = true;
             agent.avoidancePriority = Random.Range(30, 70);
             var g = new GameObject("Marker"); g.transform.SetParent(transform, false); g.transform.localPosition = Vector3.up * 2.05f;
             mark = g.AddComponent<TextMesh>(); mark.anchor = TextAnchor.LowerCenter; mark.characterSize = .09f; mark.fontSize = 110; mark.fontStyle = FontStyle.Bold;
@@ -38,7 +38,7 @@ namespace RPG
         }
         void Update()
         {
-            if (Camera.main) mark.transform.rotation = Camera.main.transform.rotation;
+            if (mark.gameObject.activeSelf == (Game.I && Game.I.InCutscene)) mark.gameObject.SetActive(!Game.I.InCutscene); if (Camera.main) mark.transform.rotation = Camera.main.transform.rotation;
             bool hold = talking || Game.I == null || Game.I.Busy; if (!agent.isOnNavMesh) return;
             agent.isStopped = hold; sprite.Velocity = hold ? Vector3.zero : agent.velocity; if (hold || wander <= 0) return;
             if (agent.pathPending) return;

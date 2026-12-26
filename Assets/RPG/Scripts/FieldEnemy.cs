@@ -1,0 +1,97 @@
+using System;
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.AI;
+using Random = UnityEngine.Random;
+
+namespace RPG
+{
+    /// Enemy that walks the map, chases, warns before it strikes and can have its guard broken.
+    public class FieldEnemy : MonoBehaviour
+    {
+        public EnemyDef def; public int hp, maxHp, shield; public float Radius { get; private set; } public float Tall { get; private set; } public bool Alive => hp > 0; public bool Broken => broken > 0; public bool Engaged { get; private set; }
+        public Action Died; public readonly System.Collections.Generic.HashSet<Element> known = new System.Collections.Generic.HashSet<Element>(); public bool Boss => def.boss;
+        NavMeshAgent agent; SpriteRenderer sr; Bounds? home; Vector3 spot, spriteHome; float broken, wait, flash, bob, baseScale, stagger; bool acting, fury, summoned; Coroutine act; static Material mat; int turn;
+
+        public void Init(EnemyDef d, Bounds? area)
+        {
+            def = d; home = area; hp = maxHp = Rules.Health(d); shield = d.shield; Tall = d.height; Radius = Mathf.Clamp(Tall * .3f, .35f, 1.5f); spot = transform.position; agent = gameObject.AddComponent<NavMeshAgent>(); agent.radius = Mathf.Min(Radius, .8f); agent.height = 1.7f; agent.updateRotation = false; agent.speed = 1.5f; agent.acceleration = 30; agent.avoidancePriority = d.boss ? 10 : Random.Range(40, 60); agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance;
+            var g = new GameObject("Sprite", typeof(SpriteRenderer)); g.transform.SetParent(transform, false); sr = g.GetComponent<SpriteRenderer>(); sr.sprite = SpriteBank.Monster(d.sprite); if (!mat) mat = new Material(Shader.Find("RPG/SpriteLit")); sr.sharedMaterial = mat; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; sr.receiveShadows = true; if (d.tint != default) sr.color = d.tint;
+            baseScale = Tall / (sr.sprite.rect.height / SpriteBank.PixelsPerUnit); g.transform.localScale = Vector3.one * baseScale; spriteHome = Vector3.up * (d.flies ? .7f : 0); wait = Random.Range(0, 2f);
+        }
+        float Speed => (2.1f + def.spd * .13f) * (fury ? 1.3f : 1) * (def.boss ? .95f : 1); bool Ranged => def.mag > def.atk; static IEnumerator Wait(float t) { while (t > 0) { if (!Combat.Paused) t -= Time.deltaTime; yield return null; } }
+
+        void Update()
+        {
+            if (def == null) return; var cam = Camera.main; if (cam) sr.transform.rotation = Quaternion.Euler(0, cam.transform.eulerAngles.y, 0); bool pause = Combat.Paused; if (!agent.isOnNavMesh) return; if (pause || !Alive) { agent.isStopped = true; return; }
+            float dt = Time.deltaTime; bob += dt * (agent.velocity.magnitude * 1.6f + 1.5f); flash -= dt; stagger -= dt; sr.transform.localPosition = spriteHome + Vector3.up * (def.flies ? Mathf.Sin(bob * 1.6f) * .16f : Mathf.Abs(Mathf.Sin(bob * 1.8f)) * (agent.velocity.magnitude > .3f ? .12f : 0)); float squash = 1 + Mathf.Sin(bob * 1.8f) * .025f; if (!acting) sr.transform.localScale = new Vector3(baseScale / squash, baseScale * squash, baseScale);
+            var normal = def.tint == default ? Color.white : def.tint; sr.color = flash > 0 ? new Color(2.2f, 2.2f, 2.2f) : Broken ? normal * new Color(.6f, .68f, 1.05f) : fury ? Color.Lerp(normal, new Color(1.3f, .6f, .5f), .35f + .2f * Mathf.Sin(Time.time * 8)) : normal;
+            if (Broken) { broken -= dt; agent.isStopped = true; if (Random.value < dt * 9) Sparks.Emit(transform.position + Vector3.up * (Tall + .1f) + Random.insideUnitSphere * .5f, new Color(1, .9f, .4f), 1, .5f, .16f); if (broken <= 0) { shield = def.shield; wait = .5f; } return; }
+            if (acting || stagger > 0) { agent.isStopped = true; return; }
+            var hero = Combat.NearestHero(transform.position); float dist = hero ? Combat.Flat(hero.transform.position - transform.position).magnitude : 999; float sight = Boss ? 40 : Engaged ? 17 : 8.5f; bool outside = home.HasValue && !home.Value.Contains(new Vector3(transform.position.x, home.Value.center.y, transform.position.z)) && dist > 5;
+            if (!Engaged && dist < sight && !outside && Mathf.Abs(hero.transform.position.y - transform.position.y) < 5) { Engaged = true; wait = Random.Range(.3f, .8f); if (!Boss) { CombatHud.Say(transform.position + Vector3.up * Tall, "!", new Color(1, .5f, .3f)); Sound.Play(def.voice, .5f, .15f); foreach (var f in Combat.Foes) if (f && f != this && !f.Engaged && Vector3.Distance(f.transform.position, transform.position) < 6) f.Engaged = true; } }
+            if (Engaged && (dist > sight + 3 || outside && !Boss)) { Engaged = false; wait = 0; }
+            agent.isStopped = false; wait -= dt;
+            if (!Engaged) { agent.speed = 1.3f; if (agent.velocity.sqrMagnitude > .05f) Turn(agent.velocity); if (wait > 0) return; wait = Random.Range(2.5f, 6); var c = Random.insideUnitCircle * 6; if (hp < maxHp) hp = Mathf.Min(maxHp, hp + maxHp / 5); if (NavMesh.SamplePosition(spot + new Vector3(c.x, 0, c.y), out var h, 2, NavMesh.AllAreas)) agent.SetDestination(h.position); return; }
+            Turn(hero.transform.position - transform.position); float reach = Ranged ? 8.5f : Radius + 1.5f; agent.speed = Speed; var to = Combat.Flat(hero.transform.position - transform.position).normalized;
+            if (dist > reach) agent.SetDestination(hero.transform.position - to * reach * .75f); else if (Ranged && dist < 4 && !Boss) agent.SetDestination(transform.position - to * 3); else agent.ResetPath();
+            bool turnFree = Boss || Combat.Foes.Count(f => f && f.acting) < 2; if (wait <= 0 && turnFree && dist < (Boss ? 13 : reach + .8f)) act = StartCoroutine(Boss ? BossMove(hero) : Move(hero));
+        }
+        void Turn(Vector3 d) { var cam = Camera.main; if (cam && Mathf.Abs(Vector3.Dot(d.normalized, cam.transform.right)) > .15f) sr.flipX = Vector3.Dot(d, cam.transform.right) < 0 != def.facesLeft; }
+
+        // ---------------------------------------------------------------- attacks
+        IEnumerator Windup(float t) { for (float e = 0; e < t;) { if (!Combat.Paused) e += Time.deltaTime; float k = e / t; sr.transform.localScale = new Vector3(baseScale * (1 + .12f * k), baseScale * (1 - .1f * k), baseScale); yield return null; } sr.transform.localScale = Vector3.one * baseScale; }
+        void Land(GroundMark m, float power) { foreach (var h in Combat.Heroes.ToList()) if (h && h.Alive && m.Covers(h.transform.position)) h.Hurt(Rules.FoeHit(def, h.M, power, Combat.I.DefenceUp), transform.position); }
+        void Shoot(Vector3 dir, float power, Color c, float speed = 8.5f) { var from = transform.position; Projectile.Fire(transform.position + dir.normalized * Radius, dir, speed, 16, .42f, c, false, false, null, h => h.Hurt(Rules.FoeHit(def, h.M, power, Combat.I.DefenceUp), from)); }   // the shot may land after its owner has fallen
+        IEnumerator Dash(Vector3 dir, float len, float time) { for (float t = 0; t < time;) { if (!Combat.Paused) { t += Time.deltaTime; if (agent.isOnNavMesh) agent.Move(dir * len / time * Time.deltaTime); } yield return null; } }
+
+        IEnumerator Move(Hero hero)
+        {
+            acting = true; agent.ResetPath(); var d = Combat.Flat(hero.transform.position - transform.position).normalized; bool sp = def.special != null && Random.value < .3f; var shot = def.shot == default ? new Color(.7f, .4f, 1) : def.shot; if (sp) CombatHud.Say(transform.position + Vector3.up * Tall, def.special, new Color(1, .8f, .6f));
+            if (sp && def.specialAll) { var at = Ranged ? hero.transform.position : transform.position; GroundMark m = null; m = GroundMark.Circle(at, 2.8f, 1, this, () => { Land(m, def.specialPower); Combat.Burst(m.At + Vector3.up * .4f, shot, 24, 4, .3f); Sound.Play("magic", .5f); }); yield return Windup(1); }
+            else if (Ranged) { yield return Windup(.6f); if (hero) d = Combat.Flat(hero.transform.position - transform.position).normalized; Sound.Play("magic", .5f); int n = sp ? 3 : 1; for (int i = 0; i < n; i++) Shoot(Quaternion.Euler(0, (i - (n - 1) / 2f) * 22, 0) * d, sp ? def.specialPower * .8f : 1, shot); }
+            else { float len = sp ? 5.5f : Radius + 2, w = sp ? 1.6f : 1.5f, t = sp ? .8f : .55f; GroundMark m = null; m = GroundMark.Line(transform.position, d, len, w, t, this, () => { Land(m, sp ? def.specialPower : 1); Sound.Any("swing", 3, .5f); }); yield return Windup(t); yield return Dash(d, len * .55f, .14f); }
+            yield return Wait(.25f); acting = false; wait = Random.Range(1f, 2f) * (Settings.Challenge.Value == 2 ? .7f : 1);
+        }
+        IEnumerator BossMove(Hero hero)
+        {
+            acting = true; agent.ResetPath(); fury = hp < maxHp * .35f; float q = fury ? .75f : 1; var shot = def.shot == default ? new Color(1, .35f, .3f) : def.shot; turn++;
+            if (fury && !summoned && def.summon != null) { summoned = true; CombatHud.Say(transform.position + Vector3.up * Tall, "Calls for help!", new Color(1, .7f, .4f)); Sound.Play(def.voice, 1); yield return Windup(.8f); for (int i = 0; i < 2; i++) { var a = Combat.Spawn(def.summon, transform.position + Quaternion.Euler(0, i * 180, 0) * Vector3.right * 4, null); if (a) a.Engaged = true; } acting = false; wait = 1; yield break; }
+            var d = Combat.Flat(hero.transform.position - transform.position).normalized; float dist = Combat.Flat(hero.transform.position - transform.position).magnitude; int k = turn % 4 == 0 ? 0 : Random.Range(1, 5); if (k == 1 && dist > 5.5f) k = Ranged ? 2 : 3;
+            switch (k)
+            {
+                case 0:   // signature: a storm of falling marks
+                    CombatHud.Say(transform.position + Vector3.up * Tall, def.special, new Color(1, .8f, .5f)); Sound.Play("spell", .8f); int n = fury ? 9 : 6; for (int i = 0; i < n; i++) { var aim = Combat.NearestHero(transform.position); if (!aim) break; var at = aim.transform.position + (i % 3 == 0 ? Vector3.zero : new Vector3(Random.Range(-4.5f, 4.5f), 0, Random.Range(-4.5f, 4.5f))); if (NavMesh.SamplePosition(at, out var nh, 2, NavMesh.AllAreas)) at = nh.position; GroundMark m = null; m = GroundMark.Circle(at, 1.9f, 1.05f * q, this, () => { Land(m, def.specialPower); Combat.Burst(m.At + Vector3.up * .5f, shot, 26, 6, .32f); CameraRig.Kick(.2f); Sound.Any("hit", 3, .5f); }); yield return Windup(.24f * q); } yield return Wait(1f * q); break;
+                case 1:   // ground slam around itself
+                    { GroundMark m = null; float r = Radius + 3.2f; m = GroundMark.Circle(transform.position, r, 1 * q, this, () => { Land(m, 1.2f); for (int i = 0; i < 20; i++) Sparks.Emit(m.At + Quaternion.Euler(0, i * 18, 0) * Vector3.forward * r * .8f + Vector3.up * .3f, new Color(.85f, .7f, .5f), 2, 4, .3f); CameraRig.Kick(.5f); Sound.Play("m_giant", .6f); }); yield return Windup(1 * q); break; }
+                case 2:   // fan of shots
+                    yield return Windup(.6f * q); for (int w = 0; w < (fury ? 3 : 2); w++) { if (hero) d = Combat.Flat(hero.transform.position - transform.position).normalized; for (int i = -2; i <= 2; i++) Shoot(Quaternion.Euler(0, i * 17 + w * 8, 0) * d, .75f, shot, 8); Sound.Play("magic", .6f); yield return Wait(.45f * q); } break;
+                case 3:   // charge
+                    { float len = Mathf.Clamp(dist + 3, 6, 12); GroundMark m = null; m = GroundMark.Line(transform.position, d, len, Radius * 2 + .6f, .85f * q, this, () => { Land(m, 1.25f); CameraRig.Kick(.3f); }); yield return Windup(.85f * q); Sound.Play(def.voice, .8f); yield return Dash(d, len * .8f, .28f); break; }
+                default:  // quick double swipe
+                    for (int i = 0; i < 2; i++) { hero = Combat.NearestHero(transform.position); if (!hero) break; d = Combat.Flat(hero.transform.position - transform.position).normalized; GroundMark m = null; m = GroundMark.Line(transform.position, d, Radius + 3.4f, 2.6f, .5f * q, this, () => { Land(m, .9f); Sound.Any("swing", 3, .6f); }); yield return Windup(.5f * q); yield return Dash(d, 1.6f, .12f); } break;
+            }
+            yield return Wait(.35f); acting = false; wait = Random.Range(.7f, 1.5f) * q;
+        }
+
+        // ---------------------------------------------------------------- taking damage
+        public void Hit(int n, Element el, bool weak, Vector3 push, bool heavy, Hero by)
+        {
+            if (!Alive) return; Engaged = true; hp = Mathf.Max(0, hp - n); flash = .07f; if (weak) known.Add(el); CombatHud.Number(transform.position + Vector3.up * (Tall * .75f + .3f), n, Broken ? new Color(1, .75f, .3f) : weak ? UI.Gold : Color.white, (weak || Broken ? 1.25f : 1) * (by && by.Leader ? 1 : .75f)); Sound.Any("hit", 3, by && by.Leader ? .55f : .3f); Combat.Burst(transform.position + Vector3.up * Tall * .5f, Hero.Tint(el), heavy ? 14 : 7, heavy ? 6 : 4, .16f);
+            if (weak && !Broken && shield > 0 && --shield == 0) Break(); if (agent.isOnNavMesh && !Boss) agent.Move(push * (Broken ? 1.4f : 1)); if (!Boss && heavy && !acting) stagger = .3f; if (heavy && by && by.Leader) { Combat.I.HitStop(.05f); CameraRig.Kick(.12f); }
+            if (!Alive) Die();
+        }
+        void Break() { broken = Boss ? 5 : 4; if (act != null) StopCoroutine(act); acting = false; sr.transform.localScale = Vector3.one * baseScale; Sound.Play("break", 1); CombatHud.Say(transform.position + Vector3.up * (Tall + .4f), "BREAK!", new Color(1, .85f, .3f), 1.6f); Combat.Burst(transform.position + Vector3.up * Tall * .6f, new Color(.6f, .8f, 1), 34, 7, .24f); Combat.I.HitStop(.12f); CameraRig.Kick(.35f); }
+        void Die()
+        {
+            StopAllCoroutines(); acting = false; Combat.I.Kills++; var s = Game.I.State; s.gold += def.gold; s.Count("kill_" + def.id, 1); Sound.Play(def.voice, .5f, .1f); Sound.Play("coin", .35f); CombatHud.Say(transform.position + Vector3.up * .8f, $"+{def.xp} XP  +{def.gold} gold", new Color(.75f, .9f, 1), .9f); Combat.Burst(transform.position + Vector3.up * Tall * .5f, new Color(.75f, .6f, 1), Boss ? 90 : 26, Boss ? 9 : 5, .26f);
+            foreach (var m in s.party) { int up = m.GainXp(def.xp); if (up > 0) { Sound.Play("levelup", .8f); UI.Toast($"{m.Def.name} reached level {m.level}", "t_skills"); foreach (var k in m.Def.skills.Select(x => GameData.Skills[x]).Where(k => k.level > m.level - up && k.level <= m.level)) UI.Toast($"{m.Def.name} learned {k.name}", "s_" + k.id); } }
+            s.Advance(Goal.Kill, def.id); if (def.drop != null && Random.value <= def.dropChance) { s.Add(def.drop); UI.Toast("Found " + GameData.Items[def.drop].name, def.drop); }
+            if (Boss) { Combat.I.HitStop(.35f); CameraRig.Kick(.8f); foreach (var f in Combat.Foes.ToList()) if (f && f != this && f.Alive && Vector3.Distance(f.transform.position, transform.position) < 30) f.Fade(); } Died?.Invoke(); GameState.Notify(); Fade();
+        }
+        public void Fade() { hp = 0; StopAllCoroutines(); StartCoroutine(Vanish()); }
+        IEnumerator Vanish() { float len = Boss ? 1.4f : .4f; for (float t = 0; t < len; t += Time.deltaTime) { float k = t / len; sr.color = new Color(1.6f, 1.2f, 1.8f); sr.transform.localScale = new Vector3(baseScale * (1 - k), baseScale * (1 + k * .4f), 1); if (Boss && Random.value < .4f) Combat.Burst(transform.position + Vector3.up * Random.Range(0, Tall), new Color(1, .8f, .5f), 6, 5, .25f); yield return null; } Destroy(gameObject); }
+        void OnDestroy() => Combat.Foes.Remove(this);
+    }
+}

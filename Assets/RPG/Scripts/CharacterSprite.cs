@@ -8,18 +8,20 @@ namespace RPG
     public class CharacterSprite : MonoBehaviour
     {
         public string sheet = "Fighter-M-01"; public Material material;
-        public Vector3 Velocity { get; set; }
-        SpriteRenderer sr; string loaded; float clock; int row = 2;
+        public Vector3 Velocity { get; set; } public bool Lying, Glances; [System.NonSerialized] public Vector2 Shape = Vector2.one;
+        public void Reload() { if (!sr) sr = GetComponent<SpriteRenderer>(); Apply(1); }
+        SpriteRenderer sr; string loaded; float clock, idle, phase, glance; int row = 2, home = 2;
         static readonly int[] cycle = { 0, 1, 2, 1 };
 
-        void OnEnable() { sr = GetComponent<SpriteRenderer>(); sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; sr.receiveShadows = true; loaded = null; Apply(1); }
+        void OnEnable() { sr = GetComponent<SpriteRenderer>(); sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; sr.receiveShadows = true; loaded = null; phase = Random.value * 6; glance = Random.Range(2f, 7f); Apply(1); }
         void Apply(int frame)
         {
-            if (material != null && sr.sharedMaterial != material) sr.sharedMaterial = material;
+            if (!sr) return; if (material != null && sr.sharedMaterial != material) sr.sharedMaterial = material;
             sr.sprite = SpriteBank.Walk(sheet)[row * 3 + frame]; loaded = sheet;
         }
         public void Face(Vector3 dir)
         {
+            idle = 0;
             var cam = Camera.main; if (cam == null || dir.sqrMagnitude < 1e-4f) return;
             float x = Vector3.Dot(dir, cam.transform.right);
             var f = cam.transform.forward; f.y = 0; float y = Vector3.Dot(dir, f.normalized);
@@ -27,11 +29,24 @@ namespace RPG
         }
         void LateUpdate()
         {
-            var cam = Camera.main; if (cam != null) transform.rotation = Quaternion.Euler(0, cam.transform.eulerAngles.y, 0);
+            var cam = Camera.main; if (cam != null) transform.rotation = Quaternion.Euler(0, cam.transform.eulerAngles.y, Lying ? 90 : 0);
             if (!Application.isPlaying) { if (loaded != sheet) Apply(1); return; }
             float speed = new Vector2(Velocity.x, Velocity.z).magnitude;
-            if (speed > .15f) { Face(Velocity); clock += Time.deltaTime * Mathf.Clamp(speed * 1.7f, 4, 13); Apply(cycle[(int)clock % 4]); }
-            else { clock = 0; Apply(1); }
+            if (speed > .15f) { idle = 0; Face(Velocity); clock += Time.deltaTime * Mathf.Clamp(speed * 1.7f, 4, 13); Apply(cycle[(int)clock % 4]); }
+            else { clock = 0; Rest(); }
+            float puff = speed > .15f || Lying ? 0 : (Mathf.Sin((Time.time + phase) * 2.7f) + .35f * Mathf.Sin((Time.time + phase) * 1.1f)) * .024f;   // breathing
+            transform.localScale = new Vector3(Shape.x * (1 - puff * .6f), Shape.y * (1 + puff), 1);
+        }
+        /// Standing still: breathe, and townspeople look about or shift their weight now and then.
+        void Rest()
+        {
+            if (idle == 0) home = row; idle += Time.deltaTime; int frame = 1; if (Glances && !Lying && !(Game.I && Game.I.Busy))
+            {
+                float t = idle % (glance + 2.4f) - glance; if (t < 0) { if (row != home && t > -glance + .1f) row = home; }
+                else if (phase > 3) row = t < 1.1f ? (home + 1) % 4 : t < 2.1f ? (home + 3) % 4 : home;   // look one way, then the other
+                else frame = t < .35f ? 0 : t < .7f ? 1 : t < 1.05f ? 2 : 1;                               // shuffle the feet
+            }
+            Apply(frame);
         }
     }
 }

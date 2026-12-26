@@ -1,16 +1,22 @@
 # Financial Quest
 
-An Octopath-inspired 2.5D RPG made in Unity: pixel-art characters in a lit 3D world, turn-based battles, and a harbour town with trouble in its woods.
+An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a lit 3D world, real-time fights, and a harbour town with trouble in its woods.
 
-![Port Halewick market](Assets/RPG/Resources/title.jpg)
+![The harbour at dusk](docs/harbour-dusk.jpg)
+
+| Midday in town | Night |
+| --- | --- |
+| ![Market square by day](docs/town-day.jpg) | ![Market square by night](docs/town-night.jpg) |
 
 ## What's in it
 
-- Turn-based battles with elemental weaknesses, shields to break and Boost points to spend
-- A main story, side quests and party members who join along the way
-- Shops, equipment, inventory, an inn, and saving
-- A town and a forest, both walkable without clipping into houses or water
-- Automated play tests that walk the maps, finish the story and simulate battle balance
+- Real-time combat: attack, dodge, four skills per hero, elemental weaknesses, guards to break, and swapping between party members mid-fight
+- Five outdoor areas (harbour town, forest, farm valley, coast, snowy peak) and ten interiors
+- A main story and side quests, with party members who join along the way
+- A day and night cycle, weather, animals, and townsfolk who wander and look around
+- Miniature-style picture: long lens, depth blur, sunbeams, drifting cloud and leaf shadows, lamp halos
+- Shops, equipment, bestiary, settings and saving
+- Automated play tests that walk every map, finish the story and measure fight balance
 
 ## What's not in it
 
@@ -29,8 +35,9 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | Path | Contents |
 | --- | --- |
 | `Assets/RPG/Scripts` | The game. `GameData.cs` holds every item, enemy, skill, quest and character |
-| `Assets/RPG/Editor/WorldBuilder.cs` | Generates the maps, lighting, people and walkable areas |
-| `Assets/RPG/Editor/PlayTest.cs` | Automated play tests and the battle simulator |
+| `Assets/RPG/Editor/WorldBuilder.cs` | Generates the town, forest, lighting, people and walkable areas |
+| `Assets/RPG/Editor/Wild.cs`, `Interiors.cs`, `Dress.cs` | Generate the other areas, the rooms, and the flowers, market goods and bunting |
+| `Assets/RPG/Editor/PlayTest.cs` | Automated play tests |
 
 ## Credits
 

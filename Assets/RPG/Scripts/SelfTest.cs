@@ -16,9 +16,9 @@ namespace RPG
         }
         IEnumerator Start()
         {
-            Application.logMessageReceived += (m, s, t) => { if (t == LogType.Exception || t == LogType.Error) errors++; };
+            AudioListener.volume = 0; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Exception || t == LogType.Error) errors++; };
             yield return new WaitForSecondsRealtime(2); Shot("exe_title.png"); Game.I.State = GameState.NewGame(); Game.I.CloseAll();
-            foreach (var z in new[] { "game", "Whisperwood" })
+            foreach (var z in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Interiors" })
             {
                 Game.I.Travel(z, null); yield return new WaitForSecondsRealtime(8);
                 Debug.Log($"[RPG] build zone {z}: loaded={Game.I.InWorld} onPath={PlayerController.I && PlayerController.I.Agent.isOnNavMesh}"); Shot("exe_" + z + ".png");

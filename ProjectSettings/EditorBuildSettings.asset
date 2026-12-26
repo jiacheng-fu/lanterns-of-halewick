@@ -14,4 +14,16 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Whisperwood.unity
     guid: aa3a9148c30dd2744b55ee3d7ac8c378
+  - enabled: 1
+    path: Assets/Scenes/Greenhollow.unity
+    guid: a6ad14f46bddcf74095681f9fc9e14fb
+  - enabled: 1
+    path: Assets/Scenes/Saltcove.unity
+    guid: 5d8a8577b4a85464db9a765323ae557e
+  - enabled: 1
+    path: Assets/Scenes/Frostpeak.unity
+    guid: 36186730fbb819d48b5b9cf8969fbdb5
+  - enabled: 1
+    path: Assets/Scenes/Interiors.unity
+    guid: 99a8926acbfb503478ba02990427f039
   m_configObjects: {}

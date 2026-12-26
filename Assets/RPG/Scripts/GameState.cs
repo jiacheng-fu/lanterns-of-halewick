@@ -12,7 +12,7 @@ namespace RPG
     [Serializable]
     public class Member
     {
-        public string id; public int level = 1, xp, hp, sp; public string weapon, armor, charm;
+        public string id; public int level = 1, xp, hp, sp; [NonSerialized] public float spart; public string weapon, armor, charm;
         public MemberDef Def => GameData.Members[id];
         IEnumerable<ItemDef> Gear() => new[] { weapon, armor, charm }.Where(g => !string.IsNullOrEmpty(g)).Select(g => GameData.Items[g]);
         int Stat(int b, float g, Func<ItemDef, int> f) => b + Mathf.RoundToInt(g * (level - 1)) + Gear().Sum(f);
@@ -50,12 +50,17 @@ namespace RPG
     [Serializable]
     public class GameState
     {
-        public int gold = 100; public float playTime;
+        public int gold = 100; public float playTime, hour = 16.5f; public string leader = "rowan"; public List<ItemStack> counts = new List<ItemStack>();
+        /// Tallies such as defeated enemies.
+        public void Count(string key, int add) { var c = counts.FirstOrDefault(i => i.id == key); if (c == null) counts.Add(new ItemStack { id = key, count = add }); else c.count += add; }
+        public int Tally(string key) => counts.FirstOrDefault(i => i.id == key)?.count ?? 0; public int Total(string start) => counts.Where(i => i.id.StartsWith(start)).Sum(i => i.count);
+        /// After a few wins the party remembers an enemy's weaknesses.
+        public bool Knows(string foe) => Tally("kill_" + foe) >= 3;
         public List<Member> party = new List<Member>();
         public List<ItemStack> items = new List<ItemStack>();
         public List<QuestState> quests = new List<QuestState>();
         public List<string> flags = new List<string>();
-        public string zone = "Town"; public Vector3 pos; public bool hasPos;
+        public string zone = "game"; public Vector3 pos; public bool hasPos;
 
         public static event Action Changed;
         public static void Notify() => Changed?.Invoke();
@@ -116,8 +121,8 @@ namespace RPG
         public QuestState Q(string id) => quests.FirstOrDefault(q => q.id == id);
         public bool Done(string id) => Q(id)?.done ?? false;
         public bool Active(string id) { var q = Q(id); return q != null && !q.done; }
-        public bool Available(QuestDef q) => Q(q.id) == null && (q.requires == null || Done(q.requires));
-        public void Accept(QuestDef q) { if (Q(q.id) == null) { quests.Add(new QuestState { id = q.id, progress = new int[q.goals.Length] }); Notify(); } }
+        public bool Available(QuestDef q) => Q(q.id) == null && (q.requires == null || Done(q.requires)) && (q.also == null || Done(q.also));
+        public void Accept(QuestDef q) { if (Q(q.id) == null) { quests.Add(new QuestState { id = q.id, progress = new int[q.goals.Length] }); if (q.start != null) Add(q.start); Notify(); } }
 
         public int Progress(QuestDef q, int g)
         {

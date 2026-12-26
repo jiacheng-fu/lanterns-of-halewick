@@ -1,16 +1,12 @@
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
 
 namespace RPG
 {
-    /// One per playable scene: the baked walkable area, spawn points and danger level.
+    /// One per playable scene: the baked walkable area, spawn point, music and name.
     public class Zone : MonoBehaviour
     {
-        public string id = "Town", title = "Port Halewick"; public NavMeshData navMesh;
-        public Transform defaultSpawn; public AudioClip music;
+        public string id = "game", title = "Port Halewick", track = "town", ambience; public bool outdoors = true; public NavMeshData navMesh; public Transform defaultSpawn;
         NavMeshDataInstance inst;
         void OnEnable() { if (navMesh != null) inst = NavMesh.AddNavMeshData(navMesh); }
         void OnDisable() { inst.Remove(); }

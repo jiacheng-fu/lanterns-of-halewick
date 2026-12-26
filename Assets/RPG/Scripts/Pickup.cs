@@ -22,7 +22,7 @@ namespace RPG
             var s = Game.I.State; s.SetFlag(flag); var m = new List<string>();
             if (!string.IsNullOrEmpty(item)) { s.Add(item, count); m.Add($"Found {GameData.Items[item].name}{(count > 1 ? " x" + count : "")}!"); }
             if (gold > 0) { s.gold += gold; m.Add($"Found {gold} gold!"); }
-            GameState.Notify(); foreach (var t in m) UI.Toast(t);
+            GameState.Notify(); Sound.Play(gold > 0 ? "coin" : "open", .8f); foreach (var t in m) UI.Toast(t, item);
         }
     }
 }

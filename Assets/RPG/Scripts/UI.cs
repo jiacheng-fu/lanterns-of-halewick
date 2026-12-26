@@ -9,132 +9,170 @@ using UnityEngine.UI;
 
 namespace RPG
 {
-    public class Option { public string text, right; public bool on = true; public Option(string t, string r = null, bool on = true) { text = t; right = r; this.on = on; } }
+    public class Option
+    {
+        public string text, right, icon; public bool on = true, header; public Func<int, string> adjust;   // adjust: left/right changes a value and returns the new text
+        public Option(string t, string r = null, bool on = true, string icon = null) { text = t; right = r; this.on = on; this.icon = icon; }
+    }
 
-    /// Small code-built UI kit shared by dialogue, menus, shops and battle.
+    /// Code-built UI kit shared by dialogue, menus, shops and battle.
     public static class UI
     {
-        public static readonly Color Ink = new Color(.055f, .07f, .12f, 1), Gold = new Color(.95f, .8f, .45f), Cream = new Color(.96f, .93f, .85f), Dim = new Color(.6f, .6f, .62f);
-        public static RectTransform Root, Hud; public static int Choice; public static bool TestConfirm; public static int TestPick = -1;
-        static int used = -1; static TMP_Text toast; static readonly Queue<string> toasts = new Queue<string>(); static float toastT;
-        static TMP_Text place, tracker, prompt, purse; static CanvasGroup fade; static GameObject trackBack;
-        static GameObject Tint(Transform p, Rect a) { var r = Node("Tint", p); Put(r, a); r.gameObject.AddComponent<Image>().color = new Color(.03f, .04f, .08f, .5f); return r.gameObject; }
+        public static readonly Color Ink = new Color(.055f, .07f, .12f, 1), Gold = new Color(1, .84f, .5f), Cream = new Color(.97f, .94f, .87f), Dim = new Color(.56f, .57f, .64f);
+        public static RectTransform Root, Hud, Top; public static int Choice; public static bool TestConfirm; public static int TestPick = -1;
+        static int used = -1; static readonly Queue<(string text, string icon)> toasts = new Queue<(string, string)>(); static float toastT;
+        static TMP_Text place, clock, tracker, trackHead, prompt, purse, toast; static CanvasGroup fade, toastBox; static Image toastIcon; static RectTransform trackBack, promptBack, toastRect; static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>(); static TMP_FontAsset body, head;
 
+        // ---------------------------------------------------------------- input
         static bool Take(bool p) { if (!p || used == Time.frameCount) return false; used = Time.frameCount; return true; }
         static bool Down(params KeyCode[] k) => k.Any(Input.GetKeyDown);
-        public static bool Confirm { get { if (TestConfirm && used != Time.frameCount) { TestConfirm = false; return Take(true); } return Take(Down(KeyCode.E, KeyCode.Return, KeyCode.Space, KeyCode.Z)); } }
-        public static bool Cancel => Take(Down(KeyCode.Escape, KeyCode.X, KeyCode.Backspace) || Input.GetMouseButtonDown(1));
-        public static bool MenuKey => Take(Down(KeyCode.Tab, KeyCode.Escape, KeyCode.I));
+        public static bool Confirm { get { if (TestConfirm && used != Time.frameCount) { TestConfirm = false; return Take(true); } return Take(Down(KeyCode.E, KeyCode.Return, KeyCode.Space, KeyCode.Z, KeyCode.JoystickButton0)); } }
+        public static bool Cancel => Take(Down(KeyCode.Escape, KeyCode.X, KeyCode.Backspace, KeyCode.JoystickButton1) || Input.GetMouseButtonDown(1));
+        public static bool MenuKey => Take(Down(KeyCode.Tab, KeyCode.Escape, KeyCode.I, KeyCode.JoystickButton7));
 
-        public static void Build(Transform parent)
-        {
-            var g = new GameObject("RPG UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); g.transform.SetParent(parent);
-            var c = g.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 50;
-            var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = .5f;
-            var hud = Node("HUD", g.transform); Stretch(hud); Hud = hud; var root = Node("Windows", g.transform); Stretch(root); Root = root;
-            Tint(hud, new Rect(20, 14, 470, 104)); trackBack = Tint(hud, new Rect(1380, 14, 520, 112)); Tint(hud, new Rect(20, 1022, 620, 46));
-            place = Label(hud, "", 34, new Rect(40, 24, 700, 50), TextAlignmentOptions.TopLeft, Gold);
-            purse = Label(hud, "", 26, new Rect(40, 70, 700, 40), TextAlignmentOptions.TopLeft);
-            tracker = Label(hud, "", 25, new Rect(1360, 26, 520, 260), TextAlignmentOptions.TopRight);
-            prompt = Label(hud, "", 30, new Rect(560, 900, 800, 50), TextAlignmentOptions.Center);
-            foreach (var t in new[] { place, purse, tracker, prompt }) Shadow(t);
-            var help = Label(hud, "WASD Move   Shift Run   E Interact   Tab Menu", 21, new Rect(40, 1032, 900, 36), TextAlignmentOptions.BottomLeft, new Color(1, 1, 1, .65f)); Shadow(help);
-            var tr = Node("Toast", g.transform); Stretch(tr); toast = Label(tr, "", 32, new Rect(460, 56, 1000, 60), TextAlignmentOptions.Center, Gold); Shadow(toast);
-            var f = Node("Fade", g.transform); Stretch(f); f.gameObject.AddComponent<Image>().color = Color.black; fade = f.gameObject.AddComponent<CanvasGroup>(); fade.alpha = 0; fade.blocksRaycasts = false;
-            if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(parent);
-        }
+        // ---------------------------------------------------------------- art
+        public static TMP_FontAsset Body => body ? body : body = Font("AlegreyaSans-Medium"); public static TMP_FontAsset Head => head ? head : head = Font("Cinzel");
+        static TMP_FontAsset Font(string n) { var f = Resources.Load<Font>("Fonts/" + n); if (!f) return TMP_Settings.defaultFontAsset; var a = TMP_FontAsset.CreateFontAsset(f, 72, 8, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024); a.name = n; if (TMP_Settings.defaultFontAsset) a.fallbackFontAssetTable = new List<TMP_FontAsset> { TMP_Settings.defaultFontAsset }; return a; }
+        public static Sprite Skin(string n, float border = 0)
+        { if (art.TryGetValue(n, out var s) && s) return s; var t = Resources.Load<Texture2D>("UI/" + n); if (!t) return null; return art[n] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one / 2, 100, 0, SpriteMeshType.FullRect, Vector4.one * border); }
+        public static Sprite Icon(string n)
+        { if (string.IsNullOrEmpty(n)) return null; string k = "icon/" + n; if (art.TryGetValue(k, out var s) && s) return s; var t = Resources.Load<Texture2D>("Icons/" + n); if (!t) return null; return art[k] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one / 2, 100, 0, SpriteMeshType.FullRect); }
+
+        // ---------------------------------------------------------------- building blocks
         public static RectTransform Node(string n, Transform p) { var g = new GameObject(n, typeof(RectTransform)); g.transform.SetParent(p, false); return (RectTransform)g.transform; }
         public static void Stretch(RectTransform r) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }
         /// Places by top-left pixel rect on a 1920x1080 layout.
         public static void Put(RectTransform r, Rect a) { r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(a.x, -a.y); r.sizeDelta = a.size; }
         /// A centred 1920x1080 page, so windows stay on screen at any aspect ratio.
         public static RectTransform Page(string n) { var r = Node(n, Root); r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f); r.sizeDelta = new Vector2(1920, 1080); return r; }
-        public static RectTransform Panel(Transform p, Rect a, Color? c = null)
+        /// Darkens the world behind a full-screen menu.
+        public static void Backdrop(Transform page, float a = .62f)
         {
-            var b = Node("Panel", p); Put(b, a); b.gameObject.AddComponent<Image>().color = new Color(.72f, .56f, .3f, .95f);
-            var i = Node("Fill", b); Stretch(i); i.offsetMin = new Vector2(3, 3); i.offsetMax = new Vector2(-3, -3); i.gameObject.AddComponent<Image>().color = c ?? Ink; return i;
+            var d = Node("Dim", page); d.anchorMin = d.anchorMax = new Vector2(.5f, .5f); d.sizeDelta = new Vector2(4200, 1500); var i = d.gameObject.AddComponent<Image>(); i.color = new Color(.02f, .025f, .06f, a); i.raycastTarget = false;
+            var v = Node("Vignette", page); v.anchorMin = v.anchorMax = new Vector2(.5f, .5f); v.sizeDelta = new Vector2(2560, 1300); var j = v.gameObject.AddComponent<Image>(); j.sprite = Skin("vignette"); j.raycastTarget = false;
         }
+        public static RectTransform Panel(Transform p, Rect a, bool light = false)
+        {
+            var b = Node("Panel", p); Put(b, a); var im = b.gameObject.AddComponent<Image>(); im.sprite = Skin(light ? "panel_light" : "panel", 22); im.type = Image.Type.Sliced; if (!im.sprite) im.color = Ink;
+            var i = Node("Fill", b); Stretch(i); return i;
+        }
+        public static Image Block(Transform p, Rect a, Color c, string skin = null, float border = 0) { var r = Node("Block", p); Put(r, a); var i = r.gameObject.AddComponent<Image>(); i.color = c; i.raycastTarget = false; if (skin != null) { i.sprite = Skin(skin, border); if (border > 0) i.type = Image.Type.Sliced; } return i; }
         public static TMP_Text Label(Transform p, string s, float size, Rect a, TextAlignmentOptions al = TextAlignmentOptions.TopLeft, Color? c = null)
         {
-            var r = Node("Text", p); Put(r, a); var t = r.gameObject.AddComponent<TextMeshProUGUI>();
-            t.text = s; t.fontSize = size; t.alignment = al; t.color = c ?? Cream; t.raycastTarget = false; return t;
+            var r = Node("Text", p); Put(r, a); var t = r.gameObject.AddComponent<TextMeshProUGUI>(); t.font = Body; t.text = s; t.fontSize = size * 1.08f; t.alignment = al; t.color = c ?? Cream; t.raycastTarget = false; return t;
         }
-        static void Shadow(TMP_Text t) { var m = t.fontMaterial; m.EnableKeyword("UNDERLAY_ON"); m.SetColor("_UnderlayColor", new Color(0, 0, 0, .85f)); m.SetFloat("_UnderlayOffsetX", .6f); m.SetFloat("_UnderlayOffsetY", -.6f); m.SetFloat("_UnderlayDilate", .3f); }
-        public static Image Picture(Transform p, Sprite s, Rect a)
-        { var r = Node("Image", p); Put(r, a); var i = r.gameObject.AddComponent<Image>(); i.sprite = s; i.preserveAspect = true; i.raycastTarget = false; i.enabled = s != null; return i; }
+        public static TMP_Text Title(Transform p, string s, float size, Rect a, TextAlignmentOptions al = TextAlignmentOptions.TopLeft, Color? c = null) { var t = Label(p, s, size * .92f, a, al, c ?? Gold); t.font = Head; return t; }
+        public static void Shadow(TMP_Text t) { var m = t.fontMaterial; m.EnableKeyword("UNDERLAY_ON"); m.SetColor("_UnderlayColor", new Color(0, 0, 0, .85f)); m.SetFloat("_UnderlayOffsetX", .5f); m.SetFloat("_UnderlayOffsetY", -.5f); m.SetFloat("_UnderlayDilate", .25f); m.SetFloat("_UnderlaySoftness", .2f); }
+        public static void Divider(Transform p, float x, float y, float w) => Block(p, new Rect(x, y, w, 18), Color.white, "divider");
+        public static Image Picture(Transform p, Sprite s, Rect a) { var r = Node("Image", p); Put(r, a); var i = r.gameObject.AddComponent<Image>(); i.sprite = s; i.preserveAspect = true; i.raycastTarget = false; i.enabled = s != null; return i; }
+        /// Portrait in a small gold frame.
+        public static void Portrait(Transform p, Sprite s, Rect a) { var f = Panel(p, a, true); Picture(f, s, new Rect(10, 10, a.width - 20, a.height - 20)); }
         public static Image Bar(Transform p, Rect a, float v, Color c)
         {
-            var b = Node("Bar", p); Put(b, a); b.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .6f);
-            var f = Node("Fill", b); Stretch(f); f.anchorMax = new Vector2(Mathf.Clamp01(v), 1); var i = f.gameObject.AddComponent<Image>(); i.color = c; return i;
+            var b = Node("Bar", p); Put(b, a); var bi = b.gameObject.AddComponent<Image>(); bi.color = new Color(0, 0, 0, .65f); float e = Mathf.Min(10, a.height / 2); bi.sprite = Skin("bar", 12); bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 12 / e;
+            var f = Node("Fill", b); Stretch(f); f.offsetMin = new Vector2(2, 2); f.offsetMax = new Vector2(-2, -2); var h = Node("Level", f); Stretch(h); h.anchorMax = new Vector2(Mathf.Clamp01(v), 1); var i = h.gameObject.AddComponent<Image>(); i.color = c; return i;
         }
         public static void SetBar(Image i, float v) => i.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(v), 1);
-        public static void Toast(string s) => toasts.Enqueue(s);
-        public static void ClearToasts() { toasts.Clear(); toastT = 0; }
+        public static void Toast(string s, string icon = null) => toasts.Enqueue((s, icon));
+        public static void ClearToasts() { toasts.Clear(); toastT = 0; if (toastBox) toastBox.alpha = 0; }
 
+        // ---------------------------------------------------------------- HUD
+        public static void Build(Transform parent)
+        {
+            var g = new GameObject("RPG UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); g.transform.SetParent(parent);
+            var c = g.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 50;
+            var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = .5f;
+            var hud = Node("HUD", g.transform); Stretch(hud); Hud = hud; var root = Node("Windows", g.transform); Stretch(root); Root = root;
+            Block(hud, new Rect(0, 0, 620, 130), new Color(.02f, .03f, .07f, .72f), "fade_right");
+            place = Title(hud, "", 38, new Rect(40, 20, 700, 52)); clock = Label(hud, "", 24, new Rect(40, 74, 300, 36), TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .85f)); Picture(hud, Icon("gold"), new Rect(168, 72, 34, 34)); purse = Label(hud, "", 26, new Rect(208, 72, 300, 40)); foreach (var t in new[] { place, clock, purse }) Shadow(t);
+            trackBack = Panel(hud, new Rect(0, 0, 460, 110)); trackBack = (RectTransform)trackBack.parent; trackBack.anchorMin = trackBack.anchorMax = trackBack.pivot = Vector2.one; trackBack.anchoredPosition = new Vector2(-28, -24); trackBack.GetComponent<Image>().color = new Color(1, 1, 1, .86f);
+            trackHead = Title(trackBack, "", 25, new Rect(26, 18, 410, 36)); tracker = Label(trackBack, "", 24, new Rect(26, 52, 410, 240));
+            promptBack = (RectTransform)Panel(hud, new Rect(0, 0, 420, 62)).parent; promptBack.anchorMin = promptBack.anchorMax = new Vector2(.5f, 0); promptBack.pivot = new Vector2(.5f, 0); promptBack.anchoredPosition = new Vector2(0, 96); prompt = Label(promptBack, "", 28, new Rect(0, 12, 420, 40), TextAlignmentOptions.Center);
+            var help = Label(hud, "WASD Move    Shift Run    Click Attack    Space Dodge    E Interact    Tab Menu", 21, new Rect(0, 0, 900, 34), TextAlignmentOptions.BottomLeft, new Color(1, 1, 1, .62f)); Shadow(help); help.rectTransform.anchorMin = help.rectTransform.anchorMax = help.rectTransform.pivot = Vector2.zero; help.rectTransform.anchoredPosition = new Vector2(40, 22);
+            Top = Node("Overlay", g.transform); Stretch(Top);
+            toastRect = (RectTransform)Panel(g.transform, new Rect(0, 0, 640, 74), true).parent; toastRect.name = "Toast"; toastRect.anchorMin = toastRect.anchorMax = toastRect.pivot = new Vector2(.5f, 1); toastBox = toastRect.gameObject.AddComponent<CanvasGroup>(); toastBox.alpha = 0; toastBox.blocksRaycasts = false; toastIcon = Picture(toastRect, null, new Rect(24, 15, 44, 44)); toast = Label(toastRect, "", 28, new Rect(20, 17, 600, 44), TextAlignmentOptions.Center, Gold);
+            var f = Node("Fade", g.transform); Stretch(f); f.gameObject.AddComponent<Image>().color = Color.black; fade = f.gameObject.AddComponent<CanvasGroup>(); fade.alpha = 0; fade.blocksRaycasts = false;
+            if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(parent);
+        }
+        static string Goals(GameState s, QuestDef q) => s.Ready(q) ? $"Return to {GameData.Npcs[q.turnIn].name}" : string.Join("\n", q.goals.Select((o, i) => o.text + (o.count > 1 ? $"  <color=#FFD680>{s.Progress(q, i)}/{o.count}</color>" : "")));
         public static void Tick()
         {
-            toastT -= Time.unscaledDeltaTime;
-            if (toastT <= 0) { if (toasts.Count > 0 && !Game.I.Fighting) { toast.text = toasts.Dequeue(); toastT = 2.1f; } else toast.text = ""; }
-            toast.alpha = Mathf.Clamp01(toastT * 2);
-            var g = Game.I; bool show = g.InWorld && !g.Busy; if (Hud.gameObject.activeSelf != show) Hud.gameObject.SetActive(show); if (!show) return;
-            var s = g.State; var z = g.Zone; place.text = z ? z.title : ""; purse.text = $"{s.gold} gold";
-            var f = PlayerController.I ? PlayerController.I.Focus : null; prompt.text = f != null ? $"<color=#F2CC73>[E]</color> {f.Prompt}" : "";
-            var q = s.Tracked(); if (q == null) { var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); tracker.text = n != null ? $"<color=#F2CC73>{n.title}</color>\nSpeak with {GameData.Npcs[n.giver].name}" : ""; }
-            else tracker.text = $"<color=#F2CC73>{q.title}</color>\n" + (s.Ready(q) ? $"Return to {GameData.Npcs[q.turnIn].name}" : string.Join("\n", q.goals.Select((o, i) => o.text + (o.count > 1 ? $"  {s.Progress(q, i)}/{o.count}" : ""))));
-            trackBack.SetActive(tracker.text.Length > 0);
+            var g = Game.I; toastT -= Time.unscaledDeltaTime;
+            if (toastT <= 0) { if (toasts.Count > 0 && !g.InCutscene) { var n = toasts.Dequeue(); toast.text = n.text; toastIcon.sprite = Icon(n.icon); toastIcon.enabled = toastIcon.sprite; toastRect.sizeDelta = new Vector2(Mathf.Max(420, toast.preferredWidth + (toastIcon.enabled ? 170 : 90)), 74); toast.rectTransform.sizeDelta = new Vector2(toastRect.sizeDelta.x - 40, 44); toastT = 2.4f; } else toastBox.alpha = 0; }
+            if (toastT > 0) { float k = Mathf.Min((2.4f - toastT) * 5, toastT * 3); toastBox.alpha = Mathf.Clamp01(k); toastRect.anchoredPosition = new Vector2(0, Mathf.Lerp(60, -34, Mathf.SmoothStep(0, 1, k))); }
+            bool show = g.InWorld && !g.Busy && !g.InCutscene; if (Hud.gameObject.activeSelf != show) Hud.gameObject.SetActive(show); if (!show) return;
+            var s = g.State; var z = g.Zone; place.text = z ? g.PlaceName : ""; purse.text = s.gold.ToString(); clock.text = z && z.outdoors ? DayNight.Clock : "Indoors";
+            var f = PlayerController.I ? PlayerController.I.Focus : null; promptBack.gameObject.SetActive(f != null); if (f != null) { prompt.text = $"<color=#FFD680>E</color>   {f.Prompt}"; float w = prompt.preferredWidth + 80; promptBack.sizeDelta = new Vector2(w, 62); prompt.rectTransform.sizeDelta = new Vector2(w, 40); }
+            var q = s.Tracked(); string h = "", b = ""; if (q != null) { h = q.title; b = Goals(s, q); } else { var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); if (n != null) { h = n.title; b = "Speak with " + GameData.Npcs[n.giver].name; } }
+            if (trackBack.gameObject.activeSelf != h.Length > 0) trackBack.gameObject.SetActive(h.Length > 0); if (h.Length > 0 && (trackHead.text != h || tracker.text != b)) { trackHead.text = h; tracker.text = b; trackBack.sizeDelta = new Vector2(460, 78 + tracker.GetPreferredValues(b, 410, 0).y); }
         }
 
         public static IEnumerator Fade(float to, float t = .35f)
         { float a = fade.alpha; for (float e = 0; e < t; e += Time.unscaledDeltaTime) { fade.alpha = Mathf.Lerp(a, to, e / t); yield return null; } fade.alpha = to; }
 
+        // ---------------------------------------------------------------- dialogue
         /// Dialogue box with typewriter text. Any line can be skipped with confirm or a click.
         public static IEnumerator Say(string who, Sprite face, IEnumerable<string> lines)
         {
-            var pg = Page("Dialogue"); var box = Panel(pg, new Rect(230, 770, 1460, 250));
-            float x = 40; if (face != null) { Picture(box, face, new Rect(28, 24, 180, 196)); x = 240; }
-            if (!string.IsNullOrEmpty(who)) Label(box, who, 34, new Rect(x, 18, 900, 46), TextAlignmentOptions.TopLeft, Gold);
-            var t = Label(box, "", 34, new Rect(x, 68, 1410 - x, 160)); var more = Label(box, "[E]", 24, new Rect(1370, 200, 70, 34), TextAlignmentOptions.Right, Gold);
+            var pg = Page("Dialogue"); Block(pg, new Rect(-600, 640, 3120, 480), new Color(0, 0, 0, .55f), "fade_down").transform.localScale = new Vector3(1, 1, 1); var frame = Panel(pg, new Rect(250, 770, 1420, 250)); var box = (RectTransform)frame.parent; bool named = !string.IsNullOrEmpty(who);
+            float x = 60; if (face != null) { Portrait(pg, face, new Rect(280, 730, 210, 240)); x = 270; }
+            if (named) { var tag = Panel(pg, new Rect(250 + x - 20, 734, 0, 68), true); var n = Title(tag, who, 32, new Rect(30, 12, 800, 48)); ((RectTransform)tag.parent).sizeDelta = new Vector2(n.preferredWidth + 60, 68); }
+            var t = Label(frame, "", 34, new Rect(x, named ? 56 : 44, 1360 - x, 170)); t.lineSpacing = 6; var more = Picture(frame, Skin("cursor"), new Rect(1364, 196, 28, 28)); more.transform.localEulerAngles = new Vector3(0, 0, -90); var home = more.rectTransform.anchoredPosition;
+            for (float e = 0; e < .12f; e += Time.unscaledDeltaTime) { box.localScale = new Vector3(1, Mathf.Lerp(.7f, 1, e / .12f), 1); yield return null; } box.localScale = Vector3.one;
             foreach (var l in lines)
             {
-                t.text = l; t.maxVisibleCharacters = 0; more.enabled = false; yield return null; float n = 0;
-                while (n < l.Length) { n += Time.unscaledDeltaTime * 55; t.maxVisibleCharacters = (int)n; if (Confirm || Take(Input.GetMouseButtonDown(0))) break; yield return null; }
+                t.text = l; t.maxVisibleCharacters = 0; more.enabled = false; yield return null; float n = 0, tick = 0;
+                while (n < l.Length) { float d = Time.unscaledDeltaTime * Settings.CharsPerSecond; n += d; tick += d; if (tick > 5) { tick = 0; Sound.Play("move", .12f, .2f); } t.maxVisibleCharacters = (int)n; if (Confirm || Take(Input.GetMouseButtonDown(0))) break; yield return null; }
                 t.maxVisibleCharacters = 99999; more.enabled = true; yield return null;
-                while (!(Confirm || Take(Input.GetMouseButtonDown(0)))) yield return null;
+                while (!(Confirm || Take(Input.GetMouseButtonDown(0)))) { more.rectTransform.anchoredPosition = home + Vector2.up * Mathf.Sin(Time.unscaledTime * 6) * 4; yield return null; }
+                Sound.Play("move", .4f);
             }
             UnityEngine.Object.Destroy(pg.gameObject);
         }
 
-        /// List picker for keyboard and mouse. Result is in UI.Choice, or -1 when cancelled.
-        public static IEnumerator Choose(IList<Option> o, Rect a, bool cancel = true, Action<int> hover = null, string title = null, int start = 0, Transform parent = null, Func<bool> extra = null)
+        // ---------------------------------------------------------------- list picker
+        class Row { public RectTransform r; public Image bg, icon, cursor; public TMP_Text l, v; }
+        /// List picker for keyboard, gamepad and mouse. Result is in UI.Choice, or -1 when cancelled.
+        public static IEnumerator Choose(IList<Option> o, Rect a, bool cancel = true, Action<int> hover = null, string title = null, int start = 0, Transform parent = null, Func<bool> extra = null, bool bare = false)
         {
-            const float H = 50; Choice = -1; var pg = parent == null ? Page("Menu") : Node("Menu", parent); if (parent != null) Stretch(pg);
-            var box = Panel(pg, a); float top = title != null ? 62 : 14; if (title != null) Label(box, title, 32, new Rect(24, 12, a.width - 48, 44), TextAlignmentOptions.TopLeft, Gold);
-            int rows = Mathf.Max(1, Mathf.FloorToInt((a.height - top - 16) / H)), at = Mathf.Clamp(start, 0, Mathf.Max(0, o.Count - 1)), off = 0, shown = -1; float rep = 0;
-            var L = new List<(Image bg, TMP_Text l, TMP_Text r)>();
+            const float H = 52; Choice = -1; var pg = parent == null ? Page("Menu") : Node("Menu", parent); if (parent != null) Stretch(pg);
+            RectTransform box; if (bare) { box = Node("List", pg); Put(box, a); } else box = Panel(pg, a); float top = title != null ? 82 : 20; if (title != null) { Title(box, title, 32, new Rect(34, 22, a.width - 68, 48)); Divider(box, 30, 64, a.width - 60); }
+            int rows = Mathf.Max(1, Mathf.FloorToInt((a.height - top - 16) / H)), at = Mathf.Clamp(start, 0, Mathf.Max(0, o.Count - 1)), off = 0, shown = -1; float rep = 0, side = 0; bool icons = o.Any(p => p.icon != null);
+            while (o.Count > 0 && o[at].header && at < o.Count - 1) at++;
+            var L = new List<Row>(); float tx = icons ? 74 : 34;
             for (int i = 0; i < Mathf.Min(rows, o.Count); i++)
             {
-                var r = Node("Row", box); Put(r, new Rect(12, top + i * H, a.width - 30, H - 4)); var bg = r.gameObject.AddComponent<Image>();
-                L.Add((bg, Label(r, "", 28, new Rect(18, 5, a.width - 60, 38)), Label(r, "", 28, new Rect(18, 5, a.width - 66, 38), TextAlignmentOptions.TopRight, Gold)));
+                var r = Node("Row", box); Put(r, new Rect(18, top + i * H, a.width - 36, H - 4)); var w = new Row { r = r, bg = r.gameObject.AddComponent<Image>() }; w.bg.sprite = Skin("select", 0); w.icon = Picture(r, null, new Rect(30, 5, 38, 38)); w.cursor = Picture(r, Skin("cursor"), new Rect(2, 12, 24, 24));
+                w.l = Label(r, "", 28, new Rect(tx, 6, a.width - 80, 40)); w.v = Label(r, "", 27, new Rect(18, 6, a.width - 74, 40), TextAlignmentOptions.TopRight, Gold); L.Add(w);
             }
-            if (o.Count == 0) Label(box, "Nothing here.", 28, new Rect(30, top + 5, a.width - 60, 40), TextAlignmentOptions.TopLeft, Dim);
-            yield return null; var mouse = Input.mousePosition;
+            if (o.Count == 0) Label(box, "Nothing here yet.", 28, new Rect(44, top + 8, a.width - 80, 40), TextAlignmentOptions.TopLeft, Dim);
+            if (o.Count > rows) Label(box, "Scroll for more", 19, new Rect(20, a.height - 34, a.width - 60, 26), TextAlignmentOptions.TopRight, Dim);
+            yield return null; if (!pg) { Choice = -1; yield break; } var mouse = Input.mousePosition;
             while (true)
             {
                 if (extra != null && extra()) { Choice = -2; break; } if (TestPick >= 0) { at = Mathf.Min(TestPick, o.Count - 1); TestPick = -1; TestConfirm = true; }
-                float v = Input.GetAxisRaw("Vertical"); int step = 0;
-                if (Mathf.Abs(v) < .3f) rep = 0; else { if (rep <= 0) { step = v > 0 ? -1 : 1; rep = rep == 0 ? .32f : .1f; } rep -= Time.unscaledDeltaTime; if (rep == 0) rep = -.001f; }
-                if (step != 0 && o.Count > 0) at = (at + step + o.Count) % o.Count;
+                float v = Input.GetAxisRaw("Vertical"); int step = 0; if (Mathf.Abs(v) < .3f) rep = 0; else { if (rep <= 0) { step = v > 0 ? -1 : 1; rep = rep == 0 ? .32f : .1f; } rep -= Time.unscaledDeltaTime; if (rep == 0) rep = -.001f; }
+                if (step != 0 && o.Count > 0) for (int k = 0; k < o.Count; k++) { at = (at + step + o.Count) % o.Count; if (!o[at].header) break; }
                 bool over = false;
-                for (int i = 0; i < L.Count; i++) if (RectTransformUtility.RectangleContainsScreenPoint(L[i].bg.rectTransform, Input.mousePosition)) { over = true; if (Input.mousePosition != mouse || Input.GetMouseButtonDown(0)) at = off + i; }
-                mouse = Input.mousePosition; if (Input.mouseScrollDelta.y != 0 && o.Count > 0) at = Mathf.Clamp(at - (int)Mathf.Sign(Input.mouseScrollDelta.y), 0, o.Count - 1);
-                off = Mathf.Clamp(off, Mathf.Max(0, at - rows + 1), at);
-                for (int i = 0; i < L.Count; i++) { var p = o[off + i]; bool sel = off + i == at; L[i].bg.color = sel ? new Color(.95f, .8f, .45f, .22f) : Color.clear; L[i].l.text = p.text; L[i].r.text = p.right ?? ""; L[i].l.color = !p.on ? Dim : sel ? Gold : Cream; }
-                if (shown != at) { shown = at; if (o.Count > 0) hover?.Invoke(at); }
-                if (o.Count > 0 && o[at].on && (Confirm || over && Take(Input.GetMouseButtonDown(0)))) { Choice = at; break; }
-                if (cancel && Cancel) { Choice = -1; break; }
-                yield return null;
+                for (int i = 0; i < L.Count; i++) if (RectTransformUtility.RectangleContainsScreenPoint(L[i].r, Input.mousePosition) && !o[off + i].header) { over = true; if (Input.mousePosition != mouse || Input.GetMouseButtonDown(0)) at = off + i; }
+                mouse = Input.mousePosition; if (Input.mouseScrollDelta.y != 0 && o.Count > 0) { int n = Mathf.Clamp(at - (int)Mathf.Sign(Input.mouseScrollDelta.y), 0, o.Count - 1); if (!o[n].header) at = n; }
+                off = Mathf.Clamp(off, Mathf.Max(0, at - rows + 1), at); if (off == 1 && at == 1 && o[0].header) off = 0;
+                for (int i = 0; i < L.Count; i++)
+                {
+                    var p = o[off + i]; bool sel = off + i == at && !p.header; var w = L[i]; w.bg.color = sel ? Color.white : Color.clear; w.cursor.enabled = sel; if (sel) w.cursor.rectTransform.anchoredPosition = new Vector2(2 + Mathf.Sin(Time.unscaledTime * 7) * 3, -12);
+                    w.l.text = p.text; w.v.text = p.adjust != null && sel ? $"<color=#FFD680><   </color>{p.right}<color=#FFD680>   ></color>" : p.right ?? ""; w.l.color = p.header ? Gold : !p.on ? Dim : sel ? Color.white : Cream; w.icon.sprite = Icon(p.icon); w.icon.enabled = w.icon.sprite; w.icon.color = p.on ? Color.white : new Color(1, 1, 1, .45f);
+                }
+                if (shown != at) { if (shown >= 0) Sound.Play("move", .5f); shown = at; if (o.Count > 0) hover?.Invoke(at); }
+                if (o.Count > 0 && o[at].adjust != null)
+                {
+                    float x = Input.GetAxisRaw("Horizontal"); int d = 0; if (Mathf.Abs(x) < .3f) side = 0; else { if (side <= 0) { d = x > 0 ? 1 : -1; side = side == 0 ? .3f : .09f; } side -= Time.unscaledDeltaTime; if (side == 0) side = -.001f; }
+                    if (Confirm || over && Take(Input.GetMouseButtonDown(0))) d = 1; if (d != 0) { o[at].right = o[at].adjust(d); Sound.Play("move", .6f); }
+                }
+                else if (o.Count > 0 && o[at].on && !o[at].header && (Confirm || over && Take(Input.GetMouseButtonDown(0)))) { Choice = at; Sound.Play("confirm", .7f); break; }
+                if (cancel && Cancel) { Choice = -1; Sound.Play("cancel", .7f); break; }
+                yield return null; if (!pg) { Choice = -1; yield break; }   // the window was closed from outside
             }
-            UnityEngine.Object.Destroy(pg.gameObject);
+            if (pg) UnityEngine.Object.Destroy(pg.gameObject);
         }
     }
 }
