@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Power: 1.7
+    - _Vanish: 0
     m_Colors:
     - _Day: {r: 0.15999997, g: 0.23999995, b: 0.29999998, a: 1}
     - _Glow: {r: 1, g: 0.62, b: 0.25999996, a: 1}

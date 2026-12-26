@@ -200,6 +200,7 @@ public static partial class WorldBuilder
         EditorUtility.SetDirty(pr); var v = new GameObject("Look").AddComponent<PostProcessVolume>(); v.transform.SetParent(root); v.isGlobal = true; v.sharedProfile = pr;
     }
 
+    public static void Settlements() { BuildFarm(); BuildCoast(); BuildPeak(); }
     public static void All() { BuildTown(); BuildWood(); BuildFarm(); BuildCoast(); BuildPeak(); BuildInside(); BuildTitle(); }
     public static void BuildExe()
     {

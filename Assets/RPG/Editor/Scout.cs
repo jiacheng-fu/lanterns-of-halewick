@@ -5,7 +5,7 @@ public static class Scout
     public static void At(string file, Vector3 p)
     {
         var c = Camera.main; var r = c.GetComponent<CameraRig>(); var q = Quaternion.Euler(r.pitch, r.yaw, 0); GameObject.Find("Player").transform.position = p; c.transform.SetPositionAndRotation(p + Vector3.up * r.height - q * Vector3.forward * r.distance * CameraRig.Lens(c), q); foreach (var s in Object.FindObjectsOfType<SpriteRenderer>()) if (s.GetComponentInParent<IconSprite>() == null) s.transform.rotation = Quaternion.Euler(0, r.yaw, 0);
-        var hide = CameraRig.Blockers(p, c).Distinct().ToList(); foreach (var b in hide) b.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; Survey.Shot(c, file, 1280, 720); foreach (var b in hide) b.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        var hide = Veil.Blockers(p, c).Distinct().ToList(); foreach (var b in hide) b.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; Survey.Shot(c, file, 1280, 720); foreach (var b in hide) b.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
     }
     public static void Open(string s) { EditorSceneManager.OpenScene("Assets/Scenes/" + s + ".unity"); NavMesh.RemoveAllNavMeshData(); var z = Object.FindObjectOfType<Zone>(); if (z && z.navMesh) NavMesh.AddNavMeshData(z.navMesh); Physics.SyncTransforms(); }
     public static void Rooms() { WorldBuilder.BuildInside(); Open("Interiors"); foreach (var p in Object.FindObjectsOfType<Place>()) At($"in_{Mathf.RoundToInt(p.transform.position.x / 60)}.jpg", p.transform.position); }
