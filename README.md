@@ -42,6 +42,10 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | `Assets/RPG/Editor/Village.cs` | Builds the village houses from kit parts, and places the villages |
 | `Assets/RPG/Editor/PlayTest.cs` | Automated play tests |
 
+## History
+
+The game began in August 2023 as **Project Horizon**, a narrative exploration game. Its systems were reworked at TAMUhack 2025 ([team archive](https://github.com/jiacheng-fu/financial-quest-prototype)), and the project was then rebuilt as this RPG. The original scripts are in [docs/project-horizon](docs/project-horizon).
+
 ## Credits
 
 Art and audio credits and licences are in [CREDITS.txt](CREDITS.txt).
