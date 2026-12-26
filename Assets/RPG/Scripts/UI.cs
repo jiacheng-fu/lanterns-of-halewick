@@ -21,13 +21,14 @@ namespace RPG
         public static readonly Color Ink = new Color(.055f, .07f, .12f, 1), Gold = new Color(1, .84f, .5f), Cream = new Color(.97f, .94f, .87f), Dim = new Color(.56f, .57f, .64f);
         public static RectTransform Root, Hud, Top; public static int Choice; public static bool TestConfirm; public static int TestPick = -1;
         static int used = -1; static readonly Queue<(string text, string icon)> toasts = new Queue<(string, string)>(); static float toastT;
-        static TMP_Text place, clock, tracker, trackHead, prompt, purse, toast; static CanvasGroup fade, toastBox; static Image toastIcon; static RectTransform trackBack, promptBack, toastRect; static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>(); static TMP_FontAsset body, head;
+        static TMP_Text saved, place, clock, tracker, trackHead, prompt, purse, toast; static CanvasGroup fade, toastBox; static Image toastIcon; static RectTransform trackBack, promptBack, toastRect; static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>(); static TMP_FontAsset body, head;
 
         // ---------------------------------------------------------------- input
         static bool Take(bool p) { if (!p || used == Time.frameCount) return false; used = Time.frameCount; return true; }
         static bool Down(params KeyCode[] k) => k.Any(Input.GetKeyDown);
         public static bool Confirm { get { if (TestConfirm && used != Time.frameCount) { TestConfirm = false; return Take(true); } return Take(Down(KeyCode.E, KeyCode.Return, KeyCode.Space, KeyCode.Z, KeyCode.JoystickButton0)); } }
         public static bool Cancel => Take(Down(KeyCode.Escape, KeyCode.X, KeyCode.Backspace, KeyCode.JoystickButton1) || Input.GetMouseButtonDown(1));
+        public static bool MapKey => Take(Down(KeyCode.M, KeyCode.JoystickButton6));
         public static bool MenuKey => Take(Down(KeyCode.Tab, KeyCode.Escape, KeyCode.I, KeyCode.JoystickButton7));
 
         // ---------------------------------------------------------------- art
@@ -84,26 +85,30 @@ namespace RPG
             var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = .5f;
             var hud = Node("HUD", g.transform); Stretch(hud); Hud = hud; var root = Node("Windows", g.transform); Stretch(root); Root = root;
             Block(hud, new Rect(0, 0, 620, 130), new Color(.02f, .03f, .07f, .72f), "fade_right");
-            place = Title(hud, "", 38, new Rect(40, 20, 700, 52)); clock = Label(hud, "", 24, new Rect(40, 74, 300, 36), TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .85f)); Picture(hud, Icon("gold"), new Rect(168, 72, 34, 34)); purse = Label(hud, "", 26, new Rect(208, 72, 300, 40)); foreach (var t in new[] { place, clock, purse }) Shadow(t);
+            place = Title(hud, "", 38, new Rect(40, 20, 700, 52)); clock = Label(hud, "", 24, new Rect(40, 74, 300, 36), TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .85f)); Picture(hud, Icon("gold"), new Rect(168, 72, 34, 34)); purse = Label(hud, "", 26, new Rect(208, 72, 300, 40)); saved = Label(hud, "Saved", 22, new Rect(320, 76, 120, 34)); saved.alpha = 0; foreach (var t in new[] { place, clock, purse, saved }) Shadow(t);
+            MapView.Build(hud);
             trackBack = Panel(hud, new Rect(0, 0, 460, 110)); trackBack = (RectTransform)trackBack.parent; trackBack.anchorMin = trackBack.anchorMax = trackBack.pivot = Vector2.one; trackBack.anchoredPosition = new Vector2(-28, -24); trackBack.GetComponent<Image>().color = new Color(1, 1, 1, .86f);
             trackHead = Title(trackBack, "", 25, new Rect(26, 18, 410, 36)); tracker = Label(trackBack, "", 24, new Rect(26, 52, 410, 240));
             promptBack = (RectTransform)Panel(hud, new Rect(0, 0, 420, 62)).parent; promptBack.anchorMin = promptBack.anchorMax = new Vector2(.5f, 0); promptBack.pivot = new Vector2(.5f, 0); promptBack.anchoredPosition = new Vector2(0, 96); prompt = Label(promptBack, "", 28, new Rect(0, 12, 420, 40), TextAlignmentOptions.Center);
-            var help = Label(hud, "WASD Move    Shift Run    Click Attack    Space Dodge    E Interact    Tab Menu", 21, new Rect(0, 0, 900, 34), TextAlignmentOptions.BottomLeft, new Color(1, 1, 1, .62f)); Shadow(help); help.rectTransform.anchorMin = help.rectTransform.anchorMax = help.rectTransform.pivot = Vector2.zero; help.rectTransform.anchoredPosition = new Vector2(40, 22);
+            var help = Label(hud, "WASD Move    Shift Run    Click Attack    Space Dodge    E Interact    M Map    Tab Menu", 21, new Rect(0, 0, 900, 34), TextAlignmentOptions.BottomLeft, new Color(1, 1, 1, .62f)); Shadow(help); help.rectTransform.anchorMin = help.rectTransform.anchorMax = help.rectTransform.pivot = Vector2.zero; help.rectTransform.anchoredPosition = new Vector2(40, 22);
             Top = Node("Overlay", g.transform); Stretch(Top);
             toastRect = (RectTransform)Panel(g.transform, new Rect(0, 0, 640, 74), true).parent; toastRect.name = "Toast"; toastRect.anchorMin = toastRect.anchorMax = toastRect.pivot = new Vector2(.5f, 1); toastBox = toastRect.gameObject.AddComponent<CanvasGroup>(); toastBox.alpha = 0; toastBox.blocksRaycasts = false; toastIcon = Picture(toastRect, null, new Rect(24, 15, 44, 44)); toast = Label(toastRect, "", 28, new Rect(20, 17, 600, 44), TextAlignmentOptions.Center, Gold);
             var f = Node("Fade", g.transform); Stretch(f); f.gameObject.AddComponent<Image>().color = Color.black; fade = f.gameObject.AddComponent<CanvasGroup>(); fade.alpha = 0; fade.blocksRaycasts = false;
             if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(parent);
         }
         static string Goals(GameState s, QuestDef q) => s.Ready(q) ? $"Return to {GameData.Npcs[q.turnIn].name}" : string.Join("\n", q.goals.Select((o, i) => o.text + (o.count > 1 ? $"  <color=#FFD680>{s.Progress(q, i)}/{o.count}</color>" : "")));
+        /// What to do next in the followed quest, or who starts the next part of the story.
+        public static string Objective(out string title)
+        { var s = Game.I.State; var q = s.Tracked(); title = ""; if (q != null) { title = q.title; return Goals(s, q); } var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); if (n == null) return ""; title = n.title; return "Speak with " + GameData.Npcs[n.giver].name; }
         public static void Tick()
         {
             var g = Game.I; toastT -= Time.unscaledDeltaTime;
             if (toastT <= 0) { if (toasts.Count > 0 && !g.InCutscene) { var n = toasts.Dequeue(); toast.text = n.text; toastIcon.sprite = Icon(n.icon); toastIcon.enabled = toastIcon.sprite; toastRect.sizeDelta = new Vector2(Mathf.Max(420, toast.preferredWidth + (toastIcon.enabled ? 170 : 90)), 74); toast.rectTransform.sizeDelta = new Vector2(toastRect.sizeDelta.x - 40, 44); toastT = 2.4f; } else toastBox.alpha = 0; }
             if (toastT > 0) { float k = Mathf.Min((2.4f - toastT) * 5, toastT * 3); toastBox.alpha = Mathf.Clamp01(k); toastRect.anchoredPosition = new Vector2(0, Mathf.Lerp(60, -34, Mathf.SmoothStep(0, 1, k))); }
             bool show = g.InWorld && !g.Busy && !g.InCutscene; if (Hud.gameObject.activeSelf != show) Hud.gameObject.SetActive(show); if (!show) return;
-            var s = g.State; var z = g.Zone; place.text = z ? g.PlaceName : ""; purse.text = s.gold.ToString(); clock.text = z && z.outdoors ? DayNight.Clock : "Indoors";
+            var s = g.State; var z = g.Zone; place.text = z ? g.PlaceName : ""; purse.text = s.gold.ToString(); clock.text = z && z.outdoors ? DayNight.Clock : "Indoors"; float ago = Time.unscaledTime - Game.SavedAt; saved.alpha = ago < 2.5f ? Mathf.Clamp01((2.5f - ago) * 2) * .8f : 0;
             var f = PlayerController.I ? PlayerController.I.Focus : null; promptBack.gameObject.SetActive(f != null); if (f != null) { prompt.text = $"<color=#FFD680>E</color>   {f.Prompt}"; float w = prompt.preferredWidth + 80; promptBack.sizeDelta = new Vector2(w, 62); prompt.rectTransform.sizeDelta = new Vector2(w, 40); }
-            var q = s.Tracked(); string h = "", b = ""; if (q != null) { h = q.title; b = Goals(s, q); } else { var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); if (n != null) { h = n.title; b = "Speak with " + GameData.Npcs[n.giver].name; } }
+            MapView.Tick(); trackBack.anchoredPosition = new Vector2(-28, -24 - MapView.Bottom); string b = Objective(out string h); if (h.Length > 0 && (Guide.Hint.Length > 0 || Guide.Target.HasValue)) b += $"\n<color=#9FD8FF>{(Guide.Hint.Length > 0 ? Guide.Hint + (Guide.Target.HasValue ? "   " : "") : "")}{(Guide.Target.HasValue ? Mathf.Max(1, Mathf.RoundToInt(Guide.Length / 5) * 5) + " m" : "")}</color>";
             if (trackBack.gameObject.activeSelf != h.Length > 0) trackBack.gameObject.SetActive(h.Length > 0); if (h.Length > 0 && (trackHead.text != h || tracker.text != b)) { trackHead.text = h; tracker.text = b; trackBack.sizeDelta = new Vector2(460, 78 + tracker.GetPreferredValues(b, 410, 0).y); }
         }
 

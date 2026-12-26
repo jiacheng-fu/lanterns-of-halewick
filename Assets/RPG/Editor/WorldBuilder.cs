@@ -6,6 +6,30 @@ public static partial class WorldBuilder
     const string Town = "Assets/Scenes/game.unity", Wood = "Assets/Scenes/Whisperwood.unity", Menu = "Assets/Scenes/MainMenu.unity", Pack = "Assets/Top-Down city/Prefabs/";
     static Transform root; static Vector3 anchor; static readonly List<Vector3> used = new List<Vector3>(); static Material spriteMat; static Zone zone;
 
+    /// The steps of the small bridges and wooden stairs rise at 45 degrees, so the town allows a little more than that.
+    public static NavMeshData BakeTown(GameObject plane)
+    {
+        // one barrel and one fence panel shut the crane dock off from the street
+        foreach (var g in Object.FindObjectsOfType<Transform>().Where(g => g.name == "Barrel1" && (g.position - new Vector3(246.9f, 4.1f, 133.7f)).magnitude < 1.5f || g.name == "Fence1" && (g.position - new Vector3(248.7f, 4.2f, 135.8f)).magnitude < 1.6f).ToList()) { Debug.Log("[RPG] cleared " + g.name + g.position); g.gameObject.SetActive(false); }
+        NavMeshData Bake() => NavBake.Bake("Assets/RPG/Nav/Town.asset", new Bounds(new Vector3(222, 10, 172), new Vector3(200, 40, 306)), 1.05f, new[] { plane }, p => p.y < 48 && p.x < 282 || p.y < 34 && p.x < 298 || p.y < 22, 47); var d = Bake(); var inst = NavMesh.AddNavMeshData(d); int n = 0;
+        // the top step of each dock ends at a hole in the quay's collision: lay a hidden plank across to the nearest walkable ground
+        var town = new Vector3(204, 4.2f, 165); NavMesh.SamplePosition(town, out var t, 5, NavMesh.AllAreas); int mask = ~(1 << 2 | 1 << 4);
+        bool Clear(Vector3 a, Vector3 b) { for (float e = 0; e <= 1; e += .1f) { var m = Vector3.Lerp(a, b, e); if (Physics.CheckCapsule(m + Vector3.up * .75f, m + Vector3.up * 1.5f, .25f, mask, QueryTriggerInteraction.Ignore)) return false; } return true; }
+        void Join(string what, IEnumerable<Vector3> tops)
+        {
+            var from = new List<Vector3>(); foreach (var p in tops) if (NavMesh.SamplePosition(p, out var a, 1.4f, NavMesh.AllAreas)) { if (Zone.Reachable(t.position, a.position)) return; from.Add(a.position); }
+            for (float r = .5f; r < 6; r += .25f) foreach (var a in from) for (int k = 0; k < 32; k++)
+                {
+                    var q = a + Quaternion.Euler(0, k * 11.25f, 0) * Vector3.forward * r; if (!NavMesh.SamplePosition(q, out var b, 1.1f, NavMesh.AllAreas) || new Vector2(b.position.x - q.x, b.position.z - q.z).magnitude > .4f || !Clear(a, b.position) || !Zone.Reachable(t.position, b.position)) continue;
+                    var way = (b.position - a).normalized * .5f; Ramp(a - way * .2f, b.position + way, 1.5f); n++; Debug.Log($"[RPG] plank for the {what}: {a} to {b.position}"); return;
+                }
+            var near = from.SelectMany(a => Enumerable.Range(0, 32 * 24).Select(i => (a, q: a + Quaternion.Euler(0, i % 32 * 11.25f, 0) * Vector3.forward * (.5f + i / 32 * .25f)))).Where(p => NavMesh.SamplePosition(p.q, out var h, 1.1f, NavMesh.AllAreas) && Zone.Reachable(t.position, h.position)).OrderBy(p => (p.a - p.q).sqrMagnitude).FirstOrDefault();
+            Debug.Log($"[RPG] FAIL no way onto the {what}, {from.Count} starts, nearest {near.a} to {near.q}: " + string.Join(" | ", Physics.OverlapCapsule(near.a + Vector3.up, near.q + Vector3.up, .3f, mask, QueryTriggerInteraction.Ignore).Select(c => (c.transform.parent ? c.transform.parent.name + "/" : "") + c.name + c.bounds.center)));
+        }
+        foreach (var (what, x, y, z) in new[] { ("canal dock", 186.5f, 4.2f, 176.3f), ("south dock", 221.5f, 4.3f, 200.4f), ("crane dock", 243.6f, 4.1f, 134.2f), ("market dock", 257.5f, 4.1f, 175.7f), ("stone dock", 258.5f, 4.1f, 198), ("bridge pier", 247.1f, 4.2f, 160.4f), ("fish pier", 245.6f, 4.2f, 188.4f), ("tower steps", 175.2f, 6.4f, 156) }) Join(what, new[] { new Vector3(x, y, z) });
+        inst.Remove(); return n > 0 ? Bake() : d;
+    }
+
     [MenuItem("RPG/Rebuild town (relight, repopulate, repath)")] public static void BuildTown()
     {
         Settings(); var sc = EditorSceneManager.OpenScene(Town);
@@ -15,7 +39,7 @@ public static partial class WorldBuilder
         Begin("Port Halewick", "game", new Vector3(191.5f, 2.2f, 197)); var sun = Object.FindObjectsOfType<Light>().First(l => l.type == LightType.Directional); Atmosphere(sun, false);
         Ramp(new Vector3(194.9f, 4.18f, 188.8f), new Vector3(197.6f, 3.93f, 188.8f), 1.5f);
         var plane = GameObject.Find("Plane"); NavMesh.RemoveAllNavMeshData();
-        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Town.asset", new Bounds(new Vector3(222, 10, 172), new Vector3(200, 40, 306)), 1.05f, new[] { plane }, p => p.y < 48 && p.x < 282 || p.y < 34 && p.x < 298 || p.y < 22); NavMesh.AddNavMeshData(zone.navMesh); Anchor(new Vector3(204, 4.2f, 165));
+        zone.navMesh = BakeTown(plane); NavMesh.AddNavMeshData(zone.navMesh); Anchor(new Vector3(204, 4.2f, 165));
         Player(new Vector3(191.5f, 2.2f, 197)); zone.defaultSpawn = Spot("StartSpawn", new Vector3(191.5f, 2.2f, 197)); Spot("InnSpawn", new Vector3(218, 4.2f, 163)); Spot("GateSpawn", new Vector3(300, 5, 154));
 
         void P(string id, float x, float z, float w) => Person(id, new Vector3(x, 4.2f, z), w);
@@ -117,7 +141,7 @@ public static partial class WorldBuilder
         if (s.path == Town) return; string p = $"Assets/RPG/World/{s.name}Meshes.asset"; AssetDatabase.DeleteAsset(p); var box = ScriptableObject.CreateInstance<MeshBox>(); AssetDatabase.CreateAsset(box, p);
         foreach (var f in s.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).Where(f => f.sharedMesh && !EditorUtility.IsPersistent(f.sharedMesh))) { f.sharedMesh.hideFlags = HideFlags.None; MeshUtility.SetMeshCompression(f.sharedMesh, ModelImporterMeshCompression.Off); AssetDatabase.AddObjectToAsset(f.sharedMesh, box); }
     }
-    static void End(Scene s) { Box(s); EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
+    static void End(Scene s) { Box(s); if (s.path != Menu && zone && zone.outdoors) Shapes(); EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
 
     /// Nearest open point that can be walked to from the middle of the zone.
     static Vector3 Snap(Vector3 want, string who, float clear = .55f, float gap = 1.4f)
@@ -158,6 +182,19 @@ public static partial class WorldBuilder
     static Portal Gate(string n, Vector3 at, string scene, string spawn) { var g = new GameObject(n); g.transform.SetParent(root); g.transform.position = Snap(at, n, .3f, 0); used.RemoveAt(used.Count - 1); var p = g.AddComponent<Portal>(); p.scene = scene; p.spawn = spawn; Glow(g.transform, new Color(1, .85f, .5f), 6, 3); return p; }
     static void Encounters(string n, Vector3 at, Vector3 size, int tier) { var g = new GameObject("Encounters " + n); g.transform.SetParent(root); g.transform.position = at; var e = g.AddComponent<EncounterArea>(); e.size = size; e.tier = tier; }
     static void Glow(Transform t, Color c, float range, float power) { var l = new GameObject("Glow").AddComponent<Light>(); l.transform.SetParent(t, false); l.transform.localPosition = Vector3.up * 1.2f; l.type = LightType.Point; l.color = c; l.range = range; l.intensity = power; l.lightmapBakeType = LightmapBakeType.Realtime; }
+    /// Gives the camera the drawn shape of everything tall enough to hide the player. Must come after the walkable area is baked.
+    static void Shapes()
+    {
+        foreach (var o in Object.FindObjectsOfType<VeilShape>()) Object.DestroyImmediate(o.gameObject); var old = GameObject.Find("Veil shapes"); if (old) Object.DestroyImmediate(old);
+        var set = new GameObject("Veil shapes").transform; var rpg = GameObject.Find("RPG"); if (rpg) set.SetParent(rpg.transform); int n = 0; var low = new HashSet<Renderer>(Object.FindObjectsOfType<LODGroup>().SelectMany(g => g.GetLODs().Skip(1).SelectMany(l => l.renderers)));
+        foreach (var r in Object.FindObjectsOfType<MeshRenderer>())
+        {
+            var f = r.GetComponent<MeshFilter>(); var m = r.sharedMaterial; if (!r.enabled || !f || !f.sharedMesh || !m || low.Contains(r) || m.renderQueue >= 2900 || r.bounds.size.y < 1.7f || r.GetComponentInParent<Boat>() || m.shader.name.Contains("Cutout")) continue;
+            var g = new GameObject("Shape") { layer = 2, isStatic = false }; g.transform.SetParent(set); g.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); g.transform.localScale = r.transform.lossyScale; g.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; g.AddComponent<VeilShape>().owner = r.transform; n++;
+        }
+        Debug.Log($"[RPG] {n} shapes for the camera");
+    }
+    public static void AllShapes() { foreach (var p in new[] { Town, Wood, "Assets/Scenes/Greenhollow.unity", "Assets/Scenes/Saltcove.unity", "Assets/Scenes/Frostpeak.unity" }) { var sc = EditorSceneManager.OpenScene(p); Shapes(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveScene(sc); } }
     static void Ramp(Vector3 a, Vector3 b, float w) { var g = new GameObject("Hidden ramp"); g.transform.SetParent(root); var d = b - a; g.transform.SetPositionAndRotation((a + b) / 2, Quaternion.LookRotation(d)); var c = g.AddComponent<BoxCollider>(); c.size = new Vector3(w, .1f, d.magnitude + .3f); g.layer = 2; }
     static void Lamps()
     {   // every street lamp and brazier actually gives light

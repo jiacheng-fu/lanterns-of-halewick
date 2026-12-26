@@ -2,7 +2,7 @@ using System.Collections.Generic; using System.IO; using System.Linq; using Unit
 /// Builds the walkable area for a scene from its colliders. Water is always off limits.
 public static class NavBake
 {
-    public static NavMeshData Bake(string asset, Bounds area, float waterTop, IEnumerable<GameObject> skip = null, System.Func<Vector2, bool> off = null)
+    public static NavMeshData Bake(string asset, Bounds area, float waterTop, IEnumerable<GameObject> skip = null, System.Func<Vector2, bool> off = null, float slope = 42)
     {
         Physics.SyncTransforms(); var src = new List<NavMeshBuildSource>();
         var marks = (skip ?? new GameObject[0]).Where(g => g).Select(g => new NavMeshBuildMarkup { root = g.transform, ignoreFromBuild = true }).ToList();
@@ -13,7 +13,7 @@ public static class NavBake
         {   // places outside the designed area, as one long block per run
             float from = float.NaN; for (float x = area.min.x; x <= area.max.x + 3; x += 3) { bool bad = x < area.max.x && off(new Vector2(x + 1.5f, z + 1.5f)); if (bad && float.IsNaN(from)) from = x; if (!bad && !float.IsNaN(from)) { src.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(x - from, 400, 3), transform = Matrix4x4.Translate(new Vector3((from + x) / 2, 0, z + 1.5f)) }); from = float.NaN; } }
         }
-        var s = NavMesh.GetSettingsByID(0); s.agentRadius = .38f; s.agentHeight = 1.7f; s.agentClimb = .62f; s.agentSlope = 42; s.overrideVoxelSize = true; s.voxelSize = .11f; s.minRegionArea = 6;
+        var s = NavMesh.GetSettingsByID(0); s.agentRadius = .38f; s.agentHeight = 1.7f; s.agentClimb = .62f; s.agentSlope = slope; s.overrideVoxelSize = true; s.voxelSize = .11f; s.minRegionArea = 6;
         var d = NavMeshBuilder.BuildNavMeshData(s, src, area, Vector3.zero, Quaternion.identity); d.name = Path.GetFileNameWithoutExtension(asset);
         AssetDatabase.DeleteAsset(asset); AssetDatabase.CreateAsset(d, asset); AssetDatabase.SaveAssets(); return d;
     }

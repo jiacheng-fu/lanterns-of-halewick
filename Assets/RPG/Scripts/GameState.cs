@@ -161,9 +161,10 @@ namespace RPG
             Notify(); return log;
         }
 
+        public string follow;   // the quest picked in the menu; otherwise the story comes first
         public QuestDef Tracked()
         {
-            var active = GameData.Quests.Where(q => Active(q.id)).ToList();
+            var active = GameData.Quests.Where(q => Active(q.id)).ToList(); var pick = active.FirstOrDefault(q => q.id == follow); if (pick != null) return pick;
             return active.FirstOrDefault(q => q.main) ?? active.FirstOrDefault();
         }
         public bool Flag(string f) => flags.Contains(f);

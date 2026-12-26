@@ -17,7 +17,7 @@ namespace RPG
         void Awake()
         {
             if (I != null && I != this) { Destroy(gameObject); return; }
-            I = this; State = GameState.NewGame(); gameObject.AddComponent<Sound>(); gameObject.AddComponent<Combat>(); UI.Build(transform); gameObject.AddComponent<CombatHud>(); SceneManager.sceneLoaded += OnScene;
+            I = this; State = GameState.NewGame(); gameObject.AddComponent<Sound>(); gameObject.AddComponent<Combat>(); UI.Build(transform); gameObject.AddComponent<CombatHud>(); gameObject.AddComponent<Guide>(); SceneManager.sceneLoaded += OnScene;
         }
         void Start() => Settings.Apply();
         void OnDestroy() { if (I == this) { SceneManager.sceneLoaded -= OnScene; I = null; } }
@@ -32,10 +32,22 @@ namespace RPG
             {
                 placed = true; var at = Zone.defaultSpawn ? Zone.defaultSpawn.position : PlayerController.I.transform.position;
                 if (State.hasPos) { at = State.pos; State.hasPos = false; } else if (!string.IsNullOrEmpty(spawn)) { var g = GameObject.Find(spawn); if (g) at = g.transform.position; }
-                spawn = null; PlayerController.I.Party(); PlayerController.I.Warp(at); GameState.Notify();
+                spawn = null; PlayerController.I.Party(); PlayerController.I.Warp(at); GameState.Notify(); autoAt = Mathf.Min(autoAt, 1.5f);
             }
             if (InWorld) State.playTime += Time.unscaledDeltaTime; UI.Tick(); if (InWorld && !Fighting) { var p = PlayerController.I ? Place.At(PlayerController.I.transform.position) : null; if (p && !string.IsNullOrEmpty(p.track)) Zone.track = p.track; }
-            if (InWorld && !Busy && !InCutscene && UI.MenuKey) Run(Menus.Main());
+            AutoSave();
+            if (InWorld && !Busy && !InCutscene && UI.MenuKey) Run(Menus.Main()); else if (InWorld && !Busy && !InCutscene && !Fighting && UI.MapKey) Run(MapView.Full());
+        }
+
+        /// Tests and the build check run without a window and must never touch the player's save, unless they ask to.
+        public static bool TestAuto; float autoAt = 120; string mark; public static float SavedAt = -99;
+        /// Saves by itself, but only in a quiet moment: never in a fight, a conversation, a cutscene or out on the water.
+        void AutoSave()
+        {
+            if (!InWorld || !placed || Settings.Auto.Value == 0 || !TestAuto && (Application.isEditor || Application.isBatchMode)) return; autoAt -= Time.unscaledDeltaTime; if (autoAt > 0 && Time.frameCount % 30 != 0) return;
+            string now = string.Join(",", State.quests.ConvertAll(q => q.id + q.done)) + State.party.Count; if (now != mark) { if (mark != null) autoAt = Mathf.Min(autoAt, 1); mark = now; }
+            if (autoAt > 0 || Busy || InCutscene || Fighting || Boat.Current || !PlayerController.I || !PlayerController.I.Hero || !PlayerController.I.Hero.Alive) return;
+            autoAt = 120; try { Save(); SavedAt = Time.unscaledTime; } catch (System.Exception e) { Debug.LogWarning("Autosave failed: " + e.Message); }
         }
 
         /// Runs an event (dialogue, menu, cutscene) while the world is paused for the player.
@@ -51,7 +63,7 @@ namespace RPG
             State.gold -= State.gold / 5; foreach (var m in State.party) m.Restore(); State.hour = 8; yield return TravelTo("Interiors", "InnBed");
             yield return UI.Say(null, null, new[] { "You wake at the inn. Someone carried you back, and your purse is a little lighter." });
         }
-        public void NewGame() { State = GameState.NewGame(); Run(Opening()); }
+        public void NewGame() { mark = null; State = GameState.NewGame(); Run(Opening()); }
         IEnumerator Opening()
         {
             yield return UI.Fade(1, .6f); Sound.Music(null); yield return Cutscene.Pages("They say every road ends at the sea.", "Yours ended on a creaking boat, with a worn sword, a hundred gold and no plan at all.", "Port Halewick was hiring."); yield return TravelTo(FirstScene, null);

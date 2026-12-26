@@ -14,6 +14,8 @@ namespace RPG
         public string Prompt => Sailing ? "Go ashore" : "Take the boat"; public bool Usable => Game.I != null && (!Sailing || canLand) && !Game.I.Fighting;
         public Vector3 Position => Sailing ? transform.position + Vector3.forward * 2.8f : P ? Vector3.MoveTowards(Flat(transform.position, P.transform.position.y), P.transform.position, 3.2f) : transform.position;
         static Vector3 Flat(Vector3 v, float y) => new Vector3(v.x, y, v.z);
+        /// Where to stand to climb in.
+        public Vector3 Shore(Vector3 from) => (transform.position - isle).sqrMagnitude < (transform.position - dock).sqrMagnitude ? isleLand : dockLand;
         void OnEnable() => PlayerController.Interactables.Add(this); void OnDisable() { PlayerController.Interactables.Remove(this); if (Current == this) Current = null; }
         void Start()
         {
