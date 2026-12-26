@@ -105,7 +105,7 @@ public static partial class WorldBuilder
     // ---------------------------------------------------------------- shared parts
     static void Settings()
     {
-        Directory.CreateDirectory("Assets/RPG/Nav"); PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.productName = "Financial Quest";
+        Directory.CreateDirectory("Assets/RPG/Nav"); PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.productName = "Lanterns of Halewick";
         for (int q = 0; q < QualitySettings.names.Length; q++) { QualitySettings.SetQualityLevel(q); QualitySettings.shadowDistance = 60; QualitySettings.shadowResolution = ShadowResolution.VeryHigh; QualitySettings.shadowCascades = 4; QualitySettings.shadows = ShadowQuality.All; QualitySettings.pixelLightCount = 4; QualitySettings.vSyncCount = 1; }
         const string m = "Assets/RPG/World/SpriteLit.mat"; Directory.CreateDirectory("Assets/RPG/World"); AssetDatabase.Refresh(); spriteMat = AssetDatabase.LoadAssetAtPath<Material>(m); if (!spriteMat) { spriteMat = new Material(Shader.Find("RPG/SpriteLit")); AssetDatabase.CreateAsset(spriteMat, m); }
     }
@@ -204,7 +204,7 @@ public static partial class WorldBuilder
     public static void BuildExe()
     {
         if (!File.Exists("Assets/RPG/Resources/TextShadow.mat")) { var m = new Material(TMPro.TMP_Settings.defaultFontAsset.material); m.EnableKeyword("UNDERLAY_ON"); AssetDatabase.CreateAsset(m, "Assets/RPG/Resources/TextShadow.mat"); AssetDatabase.SaveAssets(); }
-        Directory.CreateDirectory("../Builds/Financial Quest"); File.Copy("CREDITS.txt", "../Builds/Financial Quest/CREDITS.txt", true); var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(), locationPathName = "../Builds/Financial Quest/Financial Quest.exe", target = BuildTarget.StandaloneWindows64 });
+        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RPG/World/icon.png") }); Directory.CreateDirectory("../Builds/Lanterns of Halewick"); File.Copy("CREDITS.txt", "../Builds/Lanterns of Halewick/CREDITS.txt", true); var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(), locationPathName = "../Builds/Lanterns of Halewick/Lanterns of Halewick.exe", target = BuildTarget.StandaloneWindows64 });
         Debug.Log($"[RPG] build {r.summary.result} {r.summary.totalSize / 1048576} MB, {r.summary.totalErrors} errors"); if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
     }
 }

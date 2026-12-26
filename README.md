@@ -1,4 +1,4 @@
-# Financial Quest
+# Lanterns of Halewick
 
 An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a lit 3D world, real-time fights, and a harbour town with trouble in its woods.
 

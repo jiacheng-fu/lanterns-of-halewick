@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace RPG
 {
-    /// Checks a finished build: "Financial Quest.exe" -batchmode -selftest FOLDER. Does nothing in normal play.
+    /// Checks a finished build: "Lanterns of Halewick.exe" -batchmode -selftest FOLDER. Does nothing in normal play.
     public class SelfTest : MonoBehaviour
     {
         static string folder; int errors;
