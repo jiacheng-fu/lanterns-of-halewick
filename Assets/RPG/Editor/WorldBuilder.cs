@@ -111,7 +111,13 @@ public static partial class WorldBuilder
     }
     static void Begin(string title, string id, Vector3 at) { used.Clear(); root = new GameObject("RPG").transform; zone = root.gameObject.AddComponent<Zone>(); zone.id = id; zone.title = title; zone.track = id == "game" ? "town" : "wood"; zone.ambience = id == "game" || id == "Saltcove" ? "waves" : "forest"; }
     static void Anchor(Vector3 p) { if (!NavMesh.SamplePosition(p, out var h, 8, NavMesh.AllAreas)) throw new System.Exception("No walkable ground at " + p); anchor = h.position; }
-    static void End(Scene s) { EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
+    /// Moves the generated meshes out of the scene file.
+    static void Box(Scene s)
+    {
+        if (s.path == Town) return; string p = $"Assets/RPG/World/{s.name}Meshes.asset"; AssetDatabase.DeleteAsset(p); var box = ScriptableObject.CreateInstance<MeshBox>(); AssetDatabase.CreateAsset(box, p);
+        foreach (var f in s.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).Where(f => f.sharedMesh && !EditorUtility.IsPersistent(f.sharedMesh))) { f.sharedMesh.hideFlags = HideFlags.None; MeshUtility.SetMeshCompression(f.sharedMesh, ModelImporterMeshCompression.Off); AssetDatabase.AddObjectToAsset(f.sharedMesh, box); }
+    }
+    static void End(Scene s) { Box(s); EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
 
     /// Nearest open point that can be walked to from the middle of the zone.
     static Vector3 Snap(Vector3 want, string who, float clear = .55f, float gap = 1.4f)

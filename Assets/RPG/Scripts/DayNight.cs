@@ -38,7 +38,7 @@ namespace RPG
             Color A(Color c) => c * air * amb + c * (.12f * amb); RenderSettings.ambientSkyColor = A(sky); RenderSettings.ambientEquatorColor = A(mid); RenderSettings.ambientGroundColor = A(low); RenderSettings.fogColor = fog * air * Mathf.Lerp(.55f, 1, amb);
             if (box) { if (box.HasProperty("_Tint")) box.SetColor("_Tint", boxC * Color.Lerp(Color.white, air, .8f)); if (box.HasProperty("_Exposure")) box.SetFloat("_Exposure", boxE * Mathf.Lerp(.05f, 1, 1 - Mathf.InverseLerp(.95f, .4f, air.r))); }
             float lamp = Mathf.Lerp(a.lamp, b.lamp, t); for (int k = 0; k < lit.Length; k++) if (lit[k]) lit[k].intensity = glow[k] * lamp * (1 + .06f * Mathf.Sin(Time.time * 7 + k * 1.7f));
-            bool dark = h < 5.6f || h > 19.6f; foreach (var p in night) { var e = p.emission; if (e.enabled != dark) e.enabled = dark; }
+            Shader.SetGlobalFloat("_Night", Mathf.InverseLerp(.7f, 2, lamp)); bool dark = h < 5.6f || h > 19.6f; foreach (var p in night) { var e = p.emission; if (e.enabled != dark) e.enabled = dark; }
         }
     }
 }

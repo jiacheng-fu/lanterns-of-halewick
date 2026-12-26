@@ -73,9 +73,9 @@ public static partial class WorldBuilder
     static readonly Dictionary<string, (int n, Vector3[] avoid, string[] kinds)> Plan = new Dictionary<string, (int, Vector3[], string[])>
     {
         { "Whisperwood", (62, new[] { new Vector3(70, 158, 17), new Vector3(120, 38, 24), new Vector3(190, 128, 11), new Vector3(120, 276, 6) }, new[] { "log", "toadstools", "rocks", "berries", "stones", "rocks", "log", "camp", "berries" }) },
-        { "Greenhollow", (58, new[] { new Vector3(188, 44, 15), new Vector3(56, 86, 11), new Vector3(110, 238, 6) }, new[] { "hay", "fruit", "patch", "hive", "fruit", "scarecrow", "rocks", "hay", "berries", "camp" }) },
-        { "Saltcove", (92, new[] { new Vector3(122, 36, 16), new Vector3(134, 204, 6), new Vector3(158, 158, 9) }, new[] { "palm", "parasol", "palm", "castle", "wreck", "palm", "crates", "palm", "nets", "rocks", "camp", "palm" }) },
-        { "Frostpeak", (112, new[] { new Vector3(146, 94, 16), new Vector3(110, 34, 24), new Vector3(116, 172, 11), new Vector3(110, 256, 6) }, new[] { "drift", "crystals", "rocks", "drift", "snowman", "stones", "log", "camp", "crystals", "rocks" }) },
+        { "Greenhollow", (58, new[] { new Vector3(188, 44, 15), new Vector3(56, 86, 11), new Vector3(112, 212, 42) }, new[] { "hay", "fruit", "patch", "hive", "fruit", "scarecrow", "rocks", "hay", "berries", "camp" }) },
+        { "Saltcove", (92, new[] { new Vector3(122, 36, 16), new Vector3(134, 204, 6), new Vector3(104, 203, 40), new Vector3(158, 158, 9) }, new[] { "palm", "parasol", "palm", "castle", "wreck", "palm", "crates", "palm", "nets", "rocks", "camp", "palm" }) },
+        { "Frostpeak", (112, new[] { new Vector3(146, 94, 16), new Vector3(110, 34, 24), new Vector3(116, 172, 11), new Vector3(108, 236, 42) }, new[] { "drift", "crystals", "rocks", "drift", "snowman", "stones", "log", "camp", "crystals", "rocks" }) },
     };
     static void Furnish(Region r) { var p = Plan[r.id]; Pieces(r, p.n, p.avoid, p.kinds); Cover(r, r.id == "Frostpeak" ? 900 : 640); }
 }

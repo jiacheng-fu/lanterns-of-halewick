@@ -30,6 +30,10 @@ Cats and dogs: "[LPC] Cats and Dogs" by bluecarrot16
   https://opengameart.org/content/lpc-cats-and-dogs
   Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: frames rearranged.
 
+Village houses: "Medieval Village MegaKit" (Standard) by Quaternius
+  https://opengameart.org/content/medieval-village-megakit
+  Licence: CC0. Changes: textures recoloured for each village.
+
 Item and skill icons by Henrique Lazarini (7Soul1). CC0.
 Music by Juhani Junkala, cynicmusic, Zane Little Music and Brandon Morris. CC0.
 Sound effects by artisticdude, Kenney, TinyWorlds, RandomMind and Rango Mango. CC0.
