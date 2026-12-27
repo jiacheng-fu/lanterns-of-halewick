@@ -39,6 +39,7 @@ namespace RPG
         static bool Down(params KeyCode[] k) => k.Any(Input.GetKeyDown);
         public static bool Confirm { get { if (TestConfirm && used != Time.frameCount) { TestConfirm = false; return Take(true); } return Take(Down(KeyCode.E, KeyCode.Return, KeyCode.Space, KeyCode.Z, KeyCode.JoystickButton0)); } }
         public static bool Cancel => Take(Down(KeyCode.Escape, KeyCode.X, KeyCode.Backspace, KeyCode.JoystickButton1) || Input.GetMouseButtonDown(1));
+        public static int Page2 => Take(Down(KeyCode.Q, KeyCode.JoystickButton4)) ? -1 : Take(Down(KeyCode.R, KeyCode.JoystickButton5)) ? 1 : 0; public static bool TakeBack => Take(Down(KeyCode.T, KeyCode.Delete, KeyCode.JoystickButton3)); public static bool Click => Take(Input.GetMouseButtonDown(0));
         public static bool MapKey => Take(Down(KeyCode.M, KeyCode.JoystickButton6));
         public static bool GuideKey => Take(Down(KeyCode.G, KeyCode.JoystickButton8));
         /// True while the player is using a controller, so hints name the right buttons.

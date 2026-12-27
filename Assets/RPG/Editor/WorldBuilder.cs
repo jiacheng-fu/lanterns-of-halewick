@@ -266,7 +266,7 @@ public static partial class WorldBuilder
     {
         string to = System.Environment.GetEnvironmentVariable("RPG_BUILD") ?? "../Builds/Lanterns of Halewick";
         if (!File.Exists("Assets/RPG/Resources/TextShadow.mat")) { var m = new Material(TMPro.TMP_Settings.defaultFontAsset.material); m.EnableKeyword("UNDERLAY_ON"); AssetDatabase.CreateAsset(m, "Assets/RPG/Resources/TextShadow.mat"); AssetDatabase.SaveAssets(); }
-        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RPG/World/icon.png") }); Directory.CreateDirectory(to); File.Copy("CREDITS.txt", to + "/CREDITS.txt", true); var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(), locationPathName = to + "/Lanterns of Halewick.exe", target = BuildTarget.StandaloneWindows64 });
+        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/RPG/World/icon.png") }); Directory.CreateDirectory(to); File.Copy("CREDITS.txt", to + "/CREDITS.txt", true); File.Copy("HOW TO PLAY.txt", to + "/HOW TO PLAY.txt", true); var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = EditorBuildSettings.scenes.Select(s => s.path).ToArray(), locationPathName = to + "/Lanterns of Halewick.exe", target = BuildTarget.StandaloneWindows64 });
         Debug.Log($"[RPG] build {r.summary.result} {r.summary.totalSize / 1048576} MB, {r.summary.totalErrors} errors"); if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(3);
     }
 }

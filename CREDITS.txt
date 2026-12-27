@@ -1,4 +1,10 @@
-LANTERNS OF HALEWICK - ART AND AUDIO CREDITS
+LANTERNS OF HALEWICK
+
+A game by Brian Fu
+  Created, designed and directed by Brian Fu
+
+
+ART AND AUDIO CREDITS
 
 Purchased on the Unity Asset Store
   Top-Down City, by Manufactura K4

@@ -20,7 +20,8 @@ namespace RPG
     {
         public string id, name, desc; public int cost, level; public float power;
         public Element element; public Target target; public bool heal, magic; public int hits = 1;
-        public float buffAtk, buffDef;         // buffs last three turns
+        public float buffAtk, buffDef;         // buffs last 14 seconds
+        public bool art; public float wait; public string icon;   // abilities from the talent paths
     }
 
     public class MemberDef
@@ -138,7 +139,7 @@ namespace RPG
         {
             Hit("cross","Cross Slash",1,6,.85f,Element.Sword,false,Target.Enemy,"Two sword strikes on one foe.",2),
             Hit("sweep","Harbour Sweep",3,9,1.1f,Element.Sword,false,Target.AllEnemies,"Sword attack on all foes."),
-            new SkillDef{id="rally",name="Rally",level=5,cost=8,target=Target.AllAllies,buffAtk=.3f,desc="Raises the party's damage for 3 turns."},
+            new SkillDef{id="rally",name="Rally",level=5,cost=8,target=Target.AllAllies,buffAtk=.3f,desc="Everyone does 30% more damage for 14 seconds."},
             Hit("tide","Breaking Tide",8,18,.8f,Element.Sword,false,Target.Enemy,"Four sword strikes on one foe.",4),
             Hit("fire","Fireball",1,7,1.5f,Element.Fire,true,Target.Enemy,"Fire damage to one foe."),
             Hit("ice","Icicle",2,7,1.5f,Element.Ice,true,Target.Enemy,"Ice damage to one foe."),
@@ -150,7 +151,7 @@ namespace RPG
             Hit("snipe","True Aim",7,16,3.4f,Element.Bow,false,Target.Enemy,"One devastating arrow."),
             new SkillDef{id="heal",name="Mend",level=1,cost=6,power=1.9f,heal=true,magic=true,target=Target.Ally,desc="Heals one ally."},
             Hit("holy","Luminance",1,7,1.4f,Element.Light,true,Target.Enemy,"Light damage to one foe."),
-            new SkillDef{id="ward",name="Lantern Ward",level=4,cost=9,target=Target.AllAllies,buffDef=.35f,desc="Party takes less damage for 3 turns."},
+            new SkillDef{id="ward",name="Lantern Ward",level=4,cost=9,target=Target.AllAllies,buffDef=.35f,desc="Everyone takes 35% less damage for 14 seconds."},
             new SkillDef{id="healall",name="Mending Light",level=6,cost=15,power=1.4f,heal=true,magic=true,target=Target.AllAllies,desc="Heals the whole party."},
         }.ToDictionary(s => s.id);
 
@@ -262,7 +263,7 @@ namespace RPG
             new QuestDef{ id="m2", main=true, requires="m1", title="Trouble in the Whisperwood", giver="mayor", turnIn="mayor", gold=180, xp=120, items=new[]{"hipotion"},
                 summary="Goblins are raiding the forest road. Thin them out, then report to Maren.",
                 goals=new[]{ Kill("goblin",4,"Defeat Goblin Raiders") },
-                offer=new[]{"Our forest road is closed. Goblins, bold ones, hitting every cart in the Whisperwood.","Take the town gate into the forest and drive off four of the raiders.","And don't go alone. Lyra the mage has been itching for an excuse."},
+                offer=new[]{"Our forest road is closed. Goblins, bold ones, hitting every cart in the Whisperwood.","Take the town gate into the forest and drive off four of the raiders.","And don't go alone. Lyra the mage has been itching for an excuse, if she hasn't found you already."},
                 progress=new[]{"The Whisperwood is through the town gate. Watch for the raiders deeper in."},
                 complete=new[]{"Four fewer. The carts are moving again.","But the survivors talk of a warlord. Goblins don't organise. Someone is feeding them orders."} },
             new QuestDef{ id="m3", main=true, requires="m2", title="The Warlord's Banner", giver="mayor", turnIn="mayor", gold=350, xp=220, items=new[]{"charm2"},
@@ -274,15 +275,15 @@ namespace RPG
             new QuestDef{ id="m4", main=true, requires="m3", title="The Robed Shadow", giver="mayor", turnIn="mayor", gold=900, xp=1100, items=new[]{"revive","revive"},
                 summary="The Crimson Rite gathers in the ruins beyond the forest. Stop Morwen the Red.",
                 goals=new[]{ Kill("witch",1,"Defeat Morwen the Red") },
-                offer=new[]{"The Crimson Rite. They tried to wake something under these hills in my grandmother's day.","Their leader, Morwen, is in the old ruins past the goblin camp. Stop her before she finishes."},
+                offer=new[]{"The Crimson Rite. They tried to wake something under these hills in my grandmother's day.","She used to say the lanterns stopped them. The lighthouse, the great one in the square, every old light on this coast. Somebody put them there to keep a thing asleep.","I thought it was a story to make us trim the wicks. But the lights have been failing for two years now, one after another, and that isn't bad luck.","The Rite's leader, Morwen, is in the old ruins past the goblin camp. Stop her before she finishes."},
                 progress=new[]{"The ruins lie at the far end of the Whisperwood. Be careful."},
                 complete=new[]{"Morwen is gone? Then why is that sigil still beating?","Oh no. She wasn't leading the rite. She was the last offering."} },
             new QuestDef{ id="m5", main=true, requires="m4", title="The Red Harvest", giver="mayor", turnIn="mayor", gold=2000, xp=1000,
                 summary="Azhural has woken in the ruins. Everything ends here.",
                 goals=new[]{ Kill("demon",1,"Defeat Azhural, the Red Harvest") },
-                offer=new[]{"It's awake. Azhural, the Red Harvest. The ground is shaking all the way to the docks.","There's no army coming. There's you. Whatever you need from this town, take it."},
+                offer=new[]{"It's awake. Azhural, the Red Harvest. The ground is shaking all the way to the docks.","I've told everyone who can hold a match to light something and keep it lit. It won't put that thing back to sleep, but it might make it slow.","There's no army coming. There's you. Whatever you need from this town, take it."},
                 progress=new[]{"It waits in the ruins. Go when you're ready, and come back to us."},
-                complete=new[]{"The tremors stopped. I watched the sky turn blue again from the pier.","Port Halewick will remember you, every one of you. Now sit down. Drinks are on the harbour, forever."} },
+                complete=new[]{"The tremors stopped. I watched the sky clear from the end of the pier.","The lanterns are all still burning. Nobody wants to be the first to put one out.","Port Halewick will remember you, every one of you. Now sit down. Drinks are on the harbour, forever."} },
 
             new QuestDef{ id="s1", title="A Spark of Trouble", giver="lyra", turnIn="lyra", recruit="lyra", gold=40, xp=40,
                 summary="Lyra will join you if you can prove yourself against the forest's slimes.",
@@ -341,7 +342,7 @@ namespace RPG
             new QuestDef{ id="e3", requires="m1", title="Lantern Moths", giver="ivo", turnIn="ivo", gold=150, xp=140, items=new[]{"ether","tonic"},
                 summary="Ivo the lantern-maker needs four Lantern Moths. They rest at old places outside the walls of Halewick.",
                 goals=new[]{ Get("moth",4,"Catch Lantern Moths outside the walls") },
-                offer=new[]{"See the big lantern in the square? My grandfather built it. No oil in it, never was. It's moths.","They leave in autumn and somebody has to ask them back. They like old stones, high places and quiet water.","Four would do it. Cup your hands. They don't mind, they're very polite."},
+                offer=new[]{"See the big lantern in the square? My grandfather built it, around one much older. No oil in it, never was. It's moths.","They leave in autumn and somebody has to ask them back. They like old stones, high places and quiet water.","Four would do it. Cup your hands. They don't mind, they're very polite."},
                 progress=new[]{"Try the standing stones, the watchtower, the old chapel, and the cove to the south."},
                 complete=new[]{"Oh, there you are, you beauties. Yes. In you go.","Come by the square tonight and look up. That's you, that is. That light's yours."} },
             new QuestDef{ id="g1", title="The Wandering Flock", giver="farmer", turnIn="farmer", gold=110, xp=110, items=new[]{"bread","bread"},
@@ -427,7 +428,7 @@ namespace RPG
                 goals=new[]{ Kill("reddrake",1,"Defeat Skarn, the Pass Warden") },
                 offer=new[]{"There's a drake above us. Red as a forge. Skarn, the old folk call him.","He isn't guarding treasure. He's guarding a door. I'd like to know what's behind it before he dies of age."},
                 progress=new[]{"The high pass, where the snow turns to ash."},
-                complete=new[]{"So he's gone. Then listen, because I only want to say this once.","He kept something asleep up there. If you ever finish your business with that Red Harvest, come and see me."} },
+                complete=new[]{"So he's gone. Then listen, because I only want to say this once.","He kept something asleep up there. When your business with that Red Harvest is over, come and see me."} },
             new QuestDef{ id="f4", requires="f3", also="m5", title="The Last Winter", giver="hermit", turnIn="hermit", gold=8000, xp=4000, items=new[]{"elixir","elixir","elixir"},
                 summary="Vharoth has woken on the summit. This is the hardest fight in the land.",
                 goals=new[]{ Kill("dragon",1,"Defeat Vharoth, the Last Winter") },
@@ -487,7 +488,7 @@ namespace RPG
                 goals=new[]{ Get("lens",3,"Find lens shards out at sea") },
                 offer=new[]{"You rowed? Nobody rows out here. Nobody has rowed out here in two years.","I'm mending the light. I've got oil, wick and patience. What I haven't got is a lens. It went out of the window in a storm, in three pieces.","They'll have snagged on the driftwood barrels. You can see the glass shine. You've got a boat, so..."},
                 progress=new[]{"Look for barrels with a blue glint. One north toward the harbour, two out past the rocks."},
-                complete=new[]{"Hold it up. No, higher. Oh, that's lovely. That's all three.","Come back after dark and look up. You did that."} },
+                complete=new[]{"Hold it up. No, higher. Oh, that's lovely. That's all three.","My old master used to say this coast was built lights first and houses after. He never would tell me why.","Come back after dark and look up. You did that."} },
             new QuestDef{ id="i2", requires="i1", title="What the Light Kept Away", giver="lampwright", turnIn="lampwright", gold=600, xp=420, items=new[]{"elixir","charm5"},
                 summary="The lamp is burning again, and something has walked up out of the sea to put it out.",
                 goals=new[]{ Kill("drowned",1,"Defeat the Drowned Captain") },
@@ -563,7 +564,7 @@ namespace RPG
             N("reedcutter","Wick the Reed Cutter","Adult-M-007","A roof lasts thirty years. So I've cut every roof here once, and I'm about to start again."),
             Shop("fensmith","Tamsin Tinker","Fighter-F-01",new[]{"sword3","staff3","bow3","mace3","armor3","charm2","charm3"},"I don't have a forge. I have a hammer and I shout. Real metal comes by boat."),
             N("fenweaver","Old Nettie","Old-F-001","Baskets, mats, eel traps, cradles. It's all the same knot. Don't tell the ones with cradles."),
-            N("boatwright","Corin the Boatwright","Adult-M-008","Every boat wants to be a tree again. My job is to talk it out of that."),
+            N("boatwright","Osgar the Boatwright","Adult-M-008","Every boat wants to be a tree again. My job is to talk it out of that."),
             N("mossgirl","Ivy","Child-F-002","You feed the moss in the jar one drop a day. If you talk to it, it glows more. I tell it secrets."),
             N("kidfen1","Tad","Child-M-001","If you fall in, you have to buy everyone a bun. I owe forty-one buns."),
             N("kidfen2","Minnow","Child-F-001","That heron is a hundred. He's called Your Worship."),
@@ -596,7 +597,7 @@ namespace RPG
             N("nettle1","Hob of Nettlecombe","Adult-M-002","My grandfather built this house from the stones in that field. There are still stones in that field."),
             N("nettle2","Bryony","Adult-F-006","We could move to Applewick. Then we'd have neighbours. So."),
             N("nettlekid","Little Rue","Child-F-002","I've named all the sheep. They're all called Gerald."),
-            N("rest1","Old Merrin","Old-M-002","Saltcove's too busy for me. They have a street now."),
+            N("rest1","Old Jago","Old-M-002","Saltcove's too busy for me. They have a street now."),
             N("rest2","Tegen","Adult-F-005","If you find a pearl out there, put it to your ear. Nothing happens, but you'll look very wise."),
             N("restkid","Pasco","Child-M-002","I nearly caught a crab. It nearly caught me."),
             N("pick1","Foreman Brannoc","Adult-M-008","Iron on the left, coal on the right, and you leave the blue stuff alone. The blue stuff hums."),
@@ -635,7 +636,7 @@ namespace RPG
             N("hunter","Old Hunter Garrick","Fighter-F-02","Every beast has something it hates. Find it, and hit it with that."),
             N("grandma","Nan Tilly","Old-F-001","Pip! Nell! Boots off in the house!"),
             // people who sit in taverns and shops
-            N("gull1","Old Tam","Old-M-002","This stool has been mine since the old mayor's day. The dent is me."), N("gull2","Weary Singer","Dancer-F-01","Three encores last night. One of them was for the gull."), N("forge1","Greta's Apprentice","Child-M-002","I'm allowed to hold the tongs now. Not near anything hot. But I hold them."), N("arm1","Nervous Recruit","Adult-M-006","Do I look taller in this? The last one made me look like a kettle."), N("chapel1","Quiet Widow","Old-F-001","I light one for the boats. Then one more, for whoever forgot to."),
+            N("gull1","Old Rafe","Old-M-002","This stool has been mine since the old mayor's day. The dent is me."), N("gull2","Weary Singer","Dancer-F-01","Three encores last night. One of them was for the gull."), N("forge1","Greta's Apprentice","Child-M-002","I'm allowed to hold the tongs now. Not near anything hot. But I hold them."), N("arm1","Nervous Recruit","Adult-M-006","Do I look taller in this? The last one made me look like a kettle."), N("chapel1","Quiet Widow","Old-F-001","I light one for the boats. Then one more, for whoever forgot to."),
             N("guild1","Hunter Sela","Ranger-F-01","Rule one: if it glows red, be somewhere else. There is no rule two."), N("guild2","Hunter Bodd","Fighter-M-02","I've mapped every wolf den in the hills. They keep moving. Rude."), N("farm1","Hungry Farmhand","Adult-M-001","One more slice, then the east field. I said that two slices ago."),
             N("apple2","Orchard Hand","Adult-M-008","Up a ladder since dawn. The ground feels strange. Very flat."), N("apple3","Card Player","Adult-F-006","He says he's bluffing. That's the bluff."), N("cod2","Net Mender","Adult-F-005","A good net is mostly holes. So is a good story."), N("cod3","Off-duty Sailor","Pirate-F-01","I can still feel the floor moving. It isn't, is it?"),
             N("mitten2","Snowed-in Pedlar","Adult-M-003","The pass opens tomorrow. It has opened tomorrow for nine days."), N("mitten3","Ice Cutter","Adult-F-001","Sit by the fire long enough and you remember you have toes."), N("half2","Barley Farmer","Old-M-001","Good year for barley. Bad year for conversation about anything else."), N("half3","Road Mender","Adult-M-002","I fix the road, the carts break it, the carts pay me. It's a system."),
@@ -687,12 +688,12 @@ namespace RPG
             N("appleguest","Travelling Cook","Adult-F-003","I came to learn the secret of the apple bread. It's apples. I feel so foolish."),
             N("nerys","Nerys","Adult-F-005","The houses are white so the boats can find us. The roofs are blue so the gulls can't."),
             N("netmaker","Netmaker","Adult-F-002","A net is just a lot of holes that agree with each other."),
-            Shop("fishwife","Morwenna","Adult-F-004",new[]{"stew","potion","hipotion","ether","tonic","revive"},"Fresh today. Well. Fresh to you."),
+            Shop("fishwife","Loveday","Adult-F-004",new[]{"stew","potion","hipotion","ether","tonic","revive"},"Fresh today. Well. Fresh to you."),
             N("oldsalt","Old Salt","Old-M-001","I retired from the sea. It keeps visiting."),
             N("diver","Diver","Pirate-F-01","There's a bell on the bottom of the bay. Some nights it rings."),
             N("saltgirl","Limpet","Child-F-001","That's not my real name. My real name is Lady Limpet."),
             N("painter","House Painter","Adult-M-004","White, white, white, and then on Fridays, white."),
-            new NpcDef{id="codhost",name="Jory the Innkeeper",sprite="Adult-M-007",inn=true,lines=new[]{"You'll fall asleep to the waves. You'll wake up to the gulls. Twenty gold."}},
+            new NpcDef{id="codhost",name="Perran the Innkeeper",sprite="Adult-M-007",inn=true,lines=new[]{"You'll fall asleep to the waves. You'll wake up to the gulls. Twenty gold."}},
             N("codguest","Shipwrecked Poet","Bard-M-01","I have rhymed 'sea' with 'sea' eleven times. I am very close to something."),
             N("sigrun","Sigrun, Keeper of the Fire","Fighter-F-02","The first fire in Cinderhearth was lit two hundred years ago. It has never gone out. We take turns."),
             N("chopper","Woodchopper","Adult-M-006","Chop wood, carry wood, stack wood, count wood. Swear. Chop wood."),

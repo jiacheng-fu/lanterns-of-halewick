@@ -18,7 +18,7 @@ namespace RPG
             if (boss && boss.Alive && p && Vector3.Distance(p.transform.position, transform.position) > 45) { foreach (var f in Combat.Foes.ToList()) if (f) Destroy(f.gameObject); boss = null; Refresh(); }   // ran away: the boss waits again
         }
         public void Interact() => Game.I.Run(Go());
-        IEnumerator Go() { yield return UI.Say(speaker, null, taunt); Begin(); }
+        IEnumerator Go() { yield return UI.Say(speaker, null, taunt); yield return Conversation.Voices(quest, true); Begin(); }
         public void Begin()
         {
             foreach (var f in Combat.Foes.ToList()) if (f) Destroy(f.gameObject); int n = 0;

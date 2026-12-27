@@ -56,6 +56,10 @@ namespace RPG
             if (trait == "Swift") c.spd = e.spd + 8; if (trait == "Stoneclad") c.def = Mathf.RoundToInt(e.def * 1.5f + 2); c.tint = (e.tint == default ? Color.white : e.tint) * TraitColor(trait); return c;
         }
 
+        /// One old beast in each kind of country, met by chance and not soon again.
+        public static readonly (string foe, string trait, string name, int level, float tough)[] Legends = { ("slime", "Splitting", "The Duke of Puddles", 3, 9), ("spider", "Swift", "Long Agnes", 5, 22), ("skeleton", "Bloodfed", "Sir Nobody", 8, 10), ("jack", "Ember", "The Harvest King", 6, 30), ("octo", "Storm", "Nine Arms", 8, 18), ("icegolem", "Stoneclad", "The Hill That Walks", 12, 9), ("scorpion", "Bloodfed", "The Amber Queen", 10, 14), ("bogman", "Storm", "Drowned Jack", 9, 12) };
+        public static EnemyDef Legend(int tier) { var l = Legends[tier]; var e = Champion(Fit(l.foe, tier), l.trait, l.name, l.tough); e.height = Mathf.Min(4.2f, e.height * 1.3f); e.shield += 2; e.xp *= 2; e.gold *= 2; return e; }
+
         /// Seen only after dark, by kind of country.
         public static readonly string[][][] Nights =
         {

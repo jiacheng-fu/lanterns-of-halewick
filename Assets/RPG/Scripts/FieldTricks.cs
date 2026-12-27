@@ -100,7 +100,7 @@ namespace RPG
         void Update()
         {
             if (Combat.Paused) return; float dt = Time.deltaTime; left -= dt; if (left <= 0) { Destroy(gameObject); return; } disc.material.color = new Color(base0.r, base0.g, base0.b, base0.a * Mathf.Clamp01(left)); if (Random.value < dt * 16) { var o = Random.insideUnitCircle * radius * .9f; Sparks.Emit(transform.position + new Vector3(o.x, .15f, o.y), c, 1, 1.1f, .2f, .7f); }
-            if ((tick -= dt) > 0) return; tick = .7f; foreach (var a in Combat.Heroes.ToList()) if (a && a.Alive && a.Leader && Combat.Flat(a.transform.position - transform.position).magnitude < radius) a.Hurt(Rules.FoeHit(by, a.M, power, Combat.I.Shelter), transform.position);
+            if ((tick -= dt) > 0) return; tick = .7f; foreach (var a in Combat.Heroes.ToList()) if (a && a.Alive && a.Leader && Combat.Flat(a.transform.position - transform.position).magnitude < radius) a.Hurt(Rules.FoeHit(by, a.M, power, Combat.I.Shelter), transform.position, true);
         }
     }
 }

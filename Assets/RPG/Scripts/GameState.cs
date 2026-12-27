@@ -10,14 +10,14 @@ namespace RPG
     [Serializable] public class QuestState { public string id; public int[] progress; public bool done; }
 
     [Serializable]
-    public class Member
+    public partial class Member
     {
         public string id; public int level = 1, xp, hp, sp; [NonSerialized] public float spart; public string weapon, armor, charm;
         public MemberDef Def => GameData.Members[id];
         IEnumerable<ItemDef> Gear() => new[] { weapon, armor, charm }.Where(g => !string.IsNullOrEmpty(g)).Select(g => GameData.Items[g]);
-        int Stat(int b, float g, Func<ItemDef, int> f) => b + Mathf.RoundToInt(g * (level - 1)) + Gear().Sum(f);
-        public int MaxHp => Stat(Def.hp, Def.gHp, i => i.hp);
-        public int MaxSp => Stat(Def.sp, Def.gSp, i => i.sp);
+        int Stat(int b, float g, Func<ItemDef, int> f, string perk = null) { int v = b + Mathf.RoundToInt(g * (level - 1)) + Gear().Sum(f); return perk == null ? v : Mathf.RoundToInt(v * (1 + Perk(perk))); }
+        public int MaxHp => Stat(Def.hp, Def.gHp, i => i.hp, "hp");
+        public int MaxSp => Stat(Def.sp, Def.gSp, i => i.sp, "sp");
         public int Atk => Stat(Def.atk, Def.gAtk, i => i.atk);
         public int Mag => Stat(Def.mag, Def.gMag, i => i.mag);
         public int Defense => Stat(Def.def, Def.gDef, i => i.def);
@@ -167,7 +167,7 @@ namespace RPG
             log.Add($"Quest complete: {q.title}");
             log.Add($"Received {q.gold} gold and {q.xp} XP.");
             foreach (var i in q.items) { Add(i); log.Add($"Received {GameData.Items[i].name}."); }
-            foreach (var m in party) if (m.GainXp(q.xp) > 0) log.Add($"{m.Def.name} reached level {m.level}!");
+            foreach (var m in party) if (m.GainXp(q.xp) > 0) log.Add($"{m.Def.name} reached level {m.level}! There is a talent point to spend.");
             if (q.recruit != null && party.All(m => m.id != q.recruit))
             {
                 party.Add(Member.Create(q.recruit, party[0].level));

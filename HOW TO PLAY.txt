@@ -1,0 +1,34 @@
+LANTERNS OF HALEWICK
+A game by Brian Fu
+
+Run "Lanterns of Halewick.exe". Windows may warn you that the publisher is unknown:
+choose "More info", then "Run anyway".
+
+                    Keyboard and mouse        Controller
+Move                W A S D                   Left stick
+Run                 Shift                     RB
+Attack              Left click or J           X
+Dodge               Space                     B
+Talk, use, open     E                         A or Y
+Skills              Q  R  F  C                Hold LB, then X  Y  B  A
+Path ability        V                         Hold LB, press the right stick
+Heal                H                         LB + RB
+Change hero         1  2  3  4                Press the right stick
+Show the way        G                         Press the left stick
+Map                 M                         Back
+Menu                Tab                       Start
+
+FIGHTING
+- Red shapes on the ground show where a blow will land. Move out, or dodge through it.
+- Dodge at the last moment for a perfect dodge, then strike: a counter hits harder and wears down any guard.
+- Hit a foe with what it is weak to until its guard breaks. Then use everything you have.
+- Every level gives a talent point. Spend them in the menu, under Talents. Each hero has three paths of upgrades,
+  and every path ends in a new ability. Points can be taken back and spent again at any time.
+- Too hard, or too easy? Change the difficulty in Settings.
+
+GOOD TO KNOW
+- The game saves by itself every few minutes and after quests. You can also save from the menu or rest at an inn.
+- Notice boards have paid work. Shrines, campfires and meals help for a while.
+- Your saved game is in %USERPROFILE%\AppData\LocalLow\DefaultCompany\Lanterns of Halewick
+
+Art, music and font credits are in CREDITS.txt.

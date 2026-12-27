@@ -23,7 +23,7 @@ namespace RPG
             if (chest) foreach (var r in chest.GetComponentsInChildren<Renderer>()) r.enabled = at == At.Won || Fresh; if (soul) soul.GetComponent<Renderer>().enabled = Fresh || Open || at == At.Won; if (flame) flame.enabled = trial || kind != "trial" && Waiting;
         }
         static Vector3 Ground(Vector3 p) => NavMesh.SamplePosition(p, out var h, 3, NavMesh.AllAreas) ? h.position : p;
-        FieldEnemy Put(EnemyDef e, Vector3 p, bool roam = true) { var f = Combat.Spawn(e, Ground(p), new Bounds(transform.position, new Vector3(roam ? 34 : 22, 400, roam ? 34 : 22))); if (f) foes.Add(f); return f; }
+        FieldEnemy Put(EnemyDef e, Vector3 p, bool roam = true) { var f = Combat.Spawn(e, Ground(p), new Bounds(transform.position, new Vector3(roam ? 34 : 22, 400, roam ? 34 : 22))); if (f) { foes.Add(f); f.Post = transform.position; if (kind == "trial") { f.Sworn = true; f.Rouse(); } } return f; }
         public static string Trait(string id) => GameData.Traits[Mathf.Abs(id.GetHashCode() % 997 + (int)(Game.I.State.age / 40)) % GameData.Traits.Length];
         void Fill()
         {

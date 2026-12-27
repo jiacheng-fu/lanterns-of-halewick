@@ -12,7 +12,7 @@ namespace RPG
         IEnumerator Start()
         {
             UI.ClearToasts(); Sound.Music("title"); Sound.Ambience("waves"); var pg = UI.Page("Title"); var shade = UI.Block(pg, new Rect(-700, -300, 1900, 1700), new Color(.02f, .03f, .08f, .88f), "fade_right"); var v = UI.Block(pg, new Rect(-320, -110, 2560, 1300), new Color(1, 1, 1, .7f), "vignette");
-            var t = Resources.Load<Texture2D>("logo"); Image logo = null; if (t) logo = UI.Picture(pg, Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one / 2), new Rect(130, 30, 600, 600)); UI.Label(pg, "Art and music credits are in the credits and CREDITS.txt", 20, new Rect(130, 1020, 900, 40), TMPro.TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .5f));
+            var t = Resources.Load<Texture2D>("logo"); Image logo = null; if (t) logo = UI.Picture(pg, Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one / 2), new Rect(130, 30, 600, 600)); UI.Label(pg, "A game by Brian Fu", 28, new Rect(130, 978, 900, 44), TMPro.TextAlignmentOptions.TopLeft, UI.Gold); UI.Label(pg, $"Version {Application.version}    Art and music credits are in the credits and CREDITS.txt", 20, new Rect(130, 1020, 900, 40), TMPro.TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .5f));
             StartCoroutine(UI.Fade(0, 1.2f)); int at = GameState.HasSave ? 1 : 0; if (logo) for (float e = 0; e < 1; e += Time.unscaledDeltaTime) { logo.color = new Color(1, 1, 1, e); logo.rectTransform.anchoredPosition = new Vector2(130, -30 - 24 * (1 - e) * (1 - e)); if (UI.Confirm) break; yield return null; } if (logo) logo.color = Color.white;
             while (true)
             {

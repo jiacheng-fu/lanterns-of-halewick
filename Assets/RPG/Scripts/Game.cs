@@ -24,7 +24,7 @@ namespace RPG
         void OnScene(Scene s, LoadSceneMode m)
         {
             Zone = FindObjectOfType<Zone>(); placed = false; Combat.I.Clear(); Combat.Foes.Clear(); Cursor.visible = true; Cursor.lockState = CursorLockMode.None; Settings.Look(); if (Zone == null) { Sound.Ambience(null); return; }
-            State.zone = s.name; if (Zone.outdoors) new GameObject("Life", typeof(Wildlife), typeof(Crowd)); Sound.Music(Zone.track); Sound.Ambience(Zone.ambience);
+            State.zone = s.name; if (Zone.outdoors) new GameObject("Life", typeof(Wildlife), typeof(Crowd), typeof(Happenings)); Sound.Music(Zone.track); Sound.Ambience(Zone.ambience);
         }
         /// Whether a saved place can still be walked from. Towns change between versions, and nobody should wake up walled in.
         bool Open(Vector3 at)

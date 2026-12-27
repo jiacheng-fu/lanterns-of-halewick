@@ -12,7 +12,7 @@ namespace RPG
         public static Combat I; public static bool Bot;   // Bot: automated tests let the computer play
         public static readonly List<FieldEnemy> Foes = new List<FieldEnemy>(); public static readonly List<Hero> Heroes = new List<Hero>();
         public float AttackUp { get; private set; } public float DefenceUp { get; private set; } public FieldEnemy Boss { get; private set; } public int Kills;
-        float atkT, defT, quiet, stopT; bool falling; static Material flat; readonly List<Hero> spare = new List<Hero>();
+        float atkT, defT, quiet, stopT, slow; bool falling; static Material flat; readonly List<Hero> spare = new List<Hero>();
         public static bool Paused => !Game.I || Game.I.Busy || !Game.I.InWorld;
         public bool Active => quiet < 3.5f && Foes.Any(f => f && f.Engaged) || Boss;
         void Awake() => I = this;
@@ -24,7 +24,7 @@ namespace RPG
             for (int i = s.boons.Count - 1; i >= 0; i--) { var b = s.boons[i]; if ((b.left -= Time.deltaTime) > 0) continue; s.boons.RemoveAt(i); UI.Toast(GameData.Boon(b.id).name + " has worn off"); }
             if (s.Has("vigour") && (mend += Time.deltaTime) > 2) { mend = 0; foreach (var m in s.party) if (m.hp > 0) m.hp = Mathf.Min(m.MaxHp, m.hp + Mathf.Max(1, m.MaxHp / 90)); }
         }
-        public void Clear() { foreach (var f in Foes.ToList()) if (f) Destroy(f.gameObject); Foes.Clear(); Boss = null; AttackUp = DefenceUp = 0; falling = false; Time.timeScale = 1; }
+        public void Clear() { foreach (var f in Foes.ToList()) if (f) Destroy(f.gameObject); Foes.Clear(); foreach (var l in Lasting.All.ToList()) if (l) Destroy(l.gameObject); Boss = null; AttackUp = DefenceUp = 0; falling = false; Time.timeScale = 1; }
 
         void Update()
         {
@@ -32,6 +32,7 @@ namespace RPG
             if (atkT > 0 && (atkT -= Time.deltaTime) <= 0) AttackUp = 0; if (defT > 0 && (defT -= Time.deltaTime) <= 0) DefenceUp = 0;
             Foes.RemoveAll(f => !f); Heroes.RemoveAll(h => !h); quiet = Foes.Any(f => f.Engaged) ? 0 : quiet + Time.deltaTime; if (Boss && !Boss.Alive) Boss = null;
             var s = Game.I.State; Boons(s); foreach (var m in s.party) { if (m.hp > 0) m.spart += Time.deltaTime * (Active ? .5f : 2f); while (m.spart >= 1) { m.spart--; m.sp = Mathf.Min(m.MaxSp, m.sp + 1); } }
+            if (!Active) foreach (var m in s.party) m.stood = false; else if ((slow += Time.deltaTime) > 1) { slow = 0; float r = Member.Shared("party_regen"); if (r > 0) foreach (var m in s.party) if (m.hp > 0) m.hp = Mathf.Min(m.MaxHp, m.hp + Mathf.Max(1, Mathf.RoundToInt(m.MaxHp * r))); }
             if (!Active && quiet > 3) foreach (var m in s.party) if (m.hp <= 0) m.hp = Mathf.Max(1, m.MaxHp / 6);   // friends get back up once it is safe
             string want = Boss ? "boss" : quiet < 6 && Foes.Count(f => f.Engaged) >= 3 ? "battle" : Sound.Track == "battle" && quiet < 6 ? "battle" : Game.I.Zone.track; Sound.Music(want);
             if (!falling && s.party.All(m => m.hp <= 0)) { falling = true; Game.I.Run(Defeat()); }

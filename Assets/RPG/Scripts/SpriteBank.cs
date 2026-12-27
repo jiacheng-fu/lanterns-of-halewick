@@ -20,7 +20,7 @@ namespace RPG
                 s[r * 3 + c] = Sprite.Create(t, new Rect(c * w, t.height - (r + 1) * h, w, h), new Vector2(.5f, 0), PixelsPerUnit, 0, SpriteMeshType.FullRect);
             return walk[name] = s;
         }
-        static readonly Dictionary<string, Sprite[]> acts = new Dictionary<string, Sprite[]>(); static Dictionary<string, Vector2[]> hands; public const int Poses = 7;
+        static readonly Dictionary<string, Sprite[]> acts = new Dictionary<string, Sprite[]>(); static Dictionary<string, Vector2[]> hands; public const int Poses = 10;
         /// Fighting poses, 7 for each of the 4 directions: wind up, strike, follow through, raise, aim, hurt, guard. Null for people who never fight.
         public static Sprite[] Acts(string name)
         {

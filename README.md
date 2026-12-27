@@ -1,5 +1,7 @@
 # Lanterns of Halewick
 
+*A game by Brian Fu*
+
 An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a lit 3D world, real-time fights, and a harbour town with trouble in its woods.
 
 ![The harbour at dusk](docs/harbour-dusk.jpg)
@@ -17,11 +19,14 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 ## What's in it
 
 - Real-time combat: attack, dodge, four skills per hero, elemental weaknesses, guards to break, and swapping between party members mid-fight
+- A talent tree for every hero: three paths of upgrades, each ending in a new ability with its own animation, twelve in all
+- Twelve bosses, each with a move of its own, and counters for dodging at the last moment
 - Seven outdoor areas (harbour town, forest, farm valley, coast, snowy peak, desert, marsh) and seventeen interiors, with a main town, a hamlet outside its walls, four walled towns and a village on stilts, each with its own look
 - A rowing boat you can steer across the bay, with floating salvage to find and a lighthouse island to explore
 - A main story and side quests, with party members who join along the way
 - Plenty that is not a quest: enemy camps, nests, standing-stone trials and stranded travellers, wayside shrines, torn maps and buried boxes, notice boards with daily hunting work
 - Pastimes: fishing (14 kinds), cooking over open fires, foraging, archery, tavern dice and street musicians, all kept in a journal
+- Things that happen on the way: children who want a game of hide and seek, pickpockets to chase through the streets, a packman on the country roads, and eight named beasts that turn up when the birds go quiet
 - Champions with traits, night-only creatures, and enemies that burrow, leap, blink, lob, split and call for help
 - Birds, hares, frogs and crabs that scatter as you come near, and townsfolk, children, night watch and travellers going about their day
 - A day and night cycle, weather, animals, and townsfolk who wander and look around
@@ -46,6 +51,8 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | Path | Contents |
 | --- | --- |
 | `Assets/RPG/Scripts` | The game. `GameData.cs` holds every item, enemy, skill, quest and character |
+| `Assets/RPG/Scripts/Talents.cs`, `Arts.cs` | The talent trees, and the abilities at the end of them |
+| `Tools/make_battle_art.py` | Draws the battle poses and every move effect |
 | `Assets/RPG/Editor/WorldBuilder.cs` | Generates the town, forest, lighting, people and walkable areas |
 | `Assets/RPG/Editor/Wild.cs`, `Dress.cs` | Generate the other areas, and the flowers, market goods and bunting |
 | `Assets/RPG/Editor/Interiors.cs`, `Decor.cs` | Generate the rooms: patterned walls and floors, furniture, window light and shade |
