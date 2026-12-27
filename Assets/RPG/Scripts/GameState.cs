@@ -173,16 +173,20 @@ namespace RPG
         // ---- saving ----
         /// Runs inside the editor, tests included, keep their save in their own project folder. Only the finished game touches the player's file.
         public static string SavePath => Application.isEditor ? Path.Combine(Application.dataPath, "..", "Logs", "editor save.json") : Path.Combine(Application.persistentDataPath, "save.json");
-        public static bool HasSave => File.Exists(SavePath);
+        static string Spare => SavePath + ".bak"; public static bool HasSave => File.Exists(SavePath) || File.Exists(Spare);
         public void Save()
         {
             var tmp = SavePath + ".tmp"; File.WriteAllText(tmp, JsonUtility.ToJson(this, true));
-            if (File.Exists(SavePath)) File.Replace(tmp, SavePath, null); else File.Move(tmp, SavePath);
+            if (File.Exists(SavePath)) File.Replace(tmp, SavePath, Spare); else File.Move(tmp, SavePath);
         }
         public static GameState Load()
         {
-            try { var s = JsonUtility.FromJson<GameState>(File.ReadAllText(SavePath)); return s != null && s.party.Count > 0 ? s : null; }
-            catch (Exception e) { Debug.LogWarning("Could not read save: " + e.Message); return null; }
+            foreach (var path in new[] { SavePath, Spare })   // the one before last, if the last one is damaged
+            {
+                try { if (!File.Exists(path)) continue; var s = JsonUtility.FromJson<GameState>(File.ReadAllText(path)); if (s != null && s.party.Count > 0) return s; }
+                catch (Exception e) { Debug.LogWarning("Could not read save: " + e.Message); }
+            }
+            return null;
         }
     }
 }

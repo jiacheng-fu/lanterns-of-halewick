@@ -45,10 +45,10 @@ namespace RPG
             var side = Quaternion.Euler(0, yaw, 0) * Vector3.right; var ahead = Quaternion.Euler(0, yaw, 0) * Vector3.forward; int m = 0;
             for (int x = -2; x <= 2; x++) for (int z = -1; z <= 1; z++) { if (x == 0 && z == 0) continue; var p = at + side * x * 2.3f + ahead * z * 2.8f; float y = at.y; if (Physics.Raycast(p + Vector3.up * 2.4f, Vector3.down, out var g, 6, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore)) y = Mathf.Max(y - 2, g.point.y); around[m++] = new Vector3(p.x, y + .6f, p.z); }
             float best = pitch, cost = 99;
-            for (float p = pitch; p < 60; p += 4)
+            for (float p = pitch; p < 60 || cost >= 3 && p < 78; p += 4)   // steeper than 60 only where a hillside would hide the player otherwise
             {
                 var q = Quaternion.Euler(p, yaw, 0); var cam = at + Vector3.up * height - q * Vector3.forward * dist; float c = (p - pitch) / 39 * .5f; if (c >= cost) break;
-                foreach (var o in body) { var from = at + Vector3.up * o.y + side * o.x; var d = cam - from; int n = Physics.RaycastNonAlloc(from, d.normalized, land, d.magnitude, See, QueryTriggerInteraction.Ignore); for (int k = 0; k < n; k++) { var h = land[k].collider; if (h is TerrainCollider || h.name == "Far ground" || h.name == "Keep solid" && o.y < .9f) { c += o.y > .9f ? 3 : .8f; break; } } }
+                foreach (var o in body) { var from = at + Vector3.up * o.y + side * o.x; var d = cam + Vector3.down * 1.4f - from; /* room for the tall grass on a bank */ int n = Physics.RaycastNonAlloc(from, d.normalized, land, d.magnitude, See, QueryTriggerInteraction.Ignore); for (int k = 0; k < n; k++) { var h = land[k].collider; if (h is TerrainCollider || h.name == "Far ground" || h.name == "Keep solid" && o.y < .9f) { c += o.y > .9f ? 3 : .8f; break; } } }
                 for (int i = 0; i < m; i++) if (Physics.Linecast(around[i], cam, See, QueryTriggerInteraction.Ignore)) c += .9f / m;
                 if (c < cost - .001f) { cost = c; best = p; }
             }

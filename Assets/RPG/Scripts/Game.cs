@@ -19,19 +19,25 @@ namespace RPG
             if (I != null && I != this) { Destroy(gameObject); return; }
             I = this; State = GameState.NewGame(); gameObject.AddComponent<Sound>(); gameObject.AddComponent<Combat>(); UI.Build(transform); gameObject.AddComponent<CombatHud>(); gameObject.AddComponent<Guide>(); SceneManager.sceneLoaded += OnScene;
         }
-        void Start() => Settings.Apply();
+        void Start() { Settings.Apply(); if (!Application.isEditor && !Application.isBatchMode) Application.runInBackground = false; }   // switching to another window pauses the game
         void OnDestroy() { if (I == this) { SceneManager.sceneLoaded -= OnScene; I = null; } }
         void OnScene(Scene s, LoadSceneMode m)
         {
             Zone = FindObjectOfType<Zone>(); placed = false; Combat.I.Clear(); Combat.Foes.Clear(); Cursor.visible = true; Cursor.lockState = CursorLockMode.None; Settings.Look(); if (Zone == null) { Sound.Ambience(null); return; }
             State.zone = s.name; Sound.Music(Zone.track); Sound.Ambience(Zone.ambience);
         }
+        /// Whether a saved place can still be walked from. Towns change between versions, and nobody should wake up walled in.
+        bool Open(Vector3 at)
+        {
+            if (!Zone.outdoors || !Zone.defaultSpawn) return true; if (!RPG.Zone.Snap(at, 12, out var here) || !RPG.Zone.Snap(Zone.defaultSpawn.position, 12, out var home)) return false;
+            if (RPG.Zone.Reachable(home, here)) return true; var boat = FindObjectOfType<Boat>(); return boat && RPG.Zone.Snap(boat.isleLand, 6, out var isle) && RPG.Zone.Reachable(isle, here);
+        }
         void Update()
         {
             if (Zone != null && !placed && PlayerController.I != null)
             {
                 placed = true; var at = Zone.defaultSpawn ? Zone.defaultSpawn.position : PlayerController.I.transform.position;
-                if (State.hasPos) { at = State.pos; State.hasPos = false; } else if (!string.IsNullOrEmpty(spawn)) { var g = GameObject.Find(spawn); if (g) at = g.transform.position; }
+                if (State.hasPos) { if (Open(State.pos)) at = State.pos; State.hasPos = false; } else if (!string.IsNullOrEmpty(spawn)) { var g = GameObject.Find(spawn); if (g) at = g.transform.position; }
                 spawn = null; PlayerController.I.Party(); PlayerController.I.Warp(at); GameState.Notify(); autoAt = Mathf.Min(autoAt, 1.5f);
             }
             if (InWorld) State.playTime += Time.unscaledDeltaTime; UI.Tick(); if (InWorld && !Fighting) { var p = PlayerController.I ? Place.At(PlayerController.I.transform.position) : null; if (p && !string.IsNullOrEmpty(p.track)) Zone.track = p.track; }
@@ -68,7 +74,7 @@ namespace RPG
         {
             yield return UI.Fade(1, .6f); Sound.Music(null); yield return Cutscene.Pages("They say every road ends at the sea.", "Yours ended on a creaking boat, with a worn sword, a hundred gold and no plan at all.", "Port Halewick was hiring."); yield return TravelTo(FirstScene, null);
         }
-        public bool Continue() { var s = GameState.Load(); if (s == null) return false; State = s; Travel(s.zone, null); return true; }
+        public bool Continue() { var s = GameState.Load(); if (s == null) return false; State = s; if (!Application.CanStreamedLevelBeLoaded(s.zone)) { s.zone = FirstScene; s.hasPos = false; } Travel(s.zone, null); return true; }
         public void Save() { if (PlayerController.I) { State.pos = Boat.SafeSpot; State.hasPos = true; } State.Save(); State.hasPos = false; }
         public void ToTitle() => Travel(Title, null);
     }
