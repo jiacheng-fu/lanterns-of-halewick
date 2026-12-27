@@ -48,6 +48,17 @@ Everything starts at the spring. The pool lies in the middle, the houses crowd r
 - **An inn like a small fort.** A [caravanserai](https://en.wikipedia.org/wiki/Caravanserai) was usually a square walled yard with a single gate wide enough for loaded animals, and rooms along the inside.
 - **Lines of mounds in the sand** mark the shafts of an underground water channel, like the [qanat near Maranjab](https://www.learnpersianonline.com/iran/places/maranjab-desert/).
 
+## Heronwade, a village on stilts
+
+There is almost no dry ground in the Fenmere, so the village stands in the lake. Two long boardwalks curve round a pool of open water, short ones lead off them, and the houses line the north side of each. In the middle is one small island of real earth. The law of the place is that fire may only be lit there, because everything else is timber, reed and thatch, so people light the walks with jars of glowing moss.
+
+- **Water instead of a wall.** [Ganvié](https://en.wikipedia.org/wiki/Ganvie) in Benin was built in a lake by people escaping slave raiders, and its houses, shops and inns [stand on stilts](https://www.archdaily.com/1000658/the-floating-village-of-ganvie-a-model-for-socio-ecological-urbanism) with boats for getting about. Heronwade is the one town here with no wall and no gate of its own.
+- **Streets of boards.** [Kampong Ayer](https://en.wikipedia.org/wiki/Kampong_Ayer) in Brunei is a large settlement over a river, with [boardwalks joining its houses](https://www.cnn.com/travel/article/kampong-ayer-brunei-water-village).
+- **Thatch and daub on piles.** The houses follow the rebuilt [lake dwellings at Unteruhldingen](https://en.wikipedia.org/wiki/Unteruhldingen), after the [prehistoric pile villages](https://en.wikipedia.org/wiki/Prehistoric_pile_dwellings_around_the_Alps) round the Alps.
+- **A hall of reeds.** The meeting house is modelled on the [mudhif](https://en.wikipedia.org/wiki/Mudhif), the arched reed guest house of the Iraqi marshes.
+
+Heronwade has no drawing in the picture above. Its plan is the list of walks and house rows in `BuildFen` in `Assets/RPG/Editor/Fen.cs`.
+
 ## What the camera asks for
 
 The camera always looks north, so each town leans south and its main space opens that way. That keeps most house fronts in view and lets the back rows look over the front ones. Streets bend and end on something worth seeing, an old habit of European towns that [Camillo Sitte](https://worksinprogress.co/issue/the-forgotten-formula-for-lovable-cities/) wrote about in 1889.
@@ -65,4 +76,5 @@ Outside the towns every region has one small working place, and a few single cot
 - **Charburn (the Whisperwood)** is a charcoal burners' camp. The burners sleep in [small huts of poles and turf](https://astonrowant.wordpress.com/chiltern-charcoal-burners/) whose [doors look at the burning mounds](https://wiki.ironallentownpa.org/Collier_huts).
 - **Gullrest (Saltcove)** is a fishing beach: a hut, net sheds, [drying racks](https://kirj.ee/public/Archaeology/2009/issue_2/arch-2009-2-132-150.pdf), and a winch to haul up the boats, like the pair of [windlasses at Dungeness](https://www.kentarchaeology.org.uk/papers/a-seasonal-fishermens-settlement-at-dungeness).
 - **Thornwell (Suncleft)** is a camp, not a village: three low tents round a fire and a well, with the camels beside them.
+- **Blackspade (the Fenmere)** is a peat cutters' camp: two low huts beside the bank they are digging, with the cut turves stacked up to dry.
 - **Coldpick (Frostpeak)** is a short row of miners' cottages beside the mine, with rails running out to the spoil heaps.

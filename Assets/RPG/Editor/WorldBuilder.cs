@@ -57,19 +57,19 @@ public static partial class WorldBuilder
 
     // ---------------------------------------------------------------- forest
     static readonly Vector2[] Road = { new Vector2(55, 268), new Vector2(84, 268), new Vector2(114, 253), new Vector2(148, 232), new Vector2(140, 205), new Vector2(96, 190), new Vector2(72, 158), new Vector2(112, 134), new Vector2(132, 104), new Vector2(116, 74), new Vector2(120, 38) };
-    static readonly Vector2[] Side = { new Vector2(112, 134), new Vector2(156, 140), new Vector2(188, 128) };
-    static Vector3[] clearAll; static Vector3[] Clear => clearAll ??= Clear0.Concat(Yards("Whisperwood")).ToArray(); static Vector2[][] waysAll; static Vector2[][] Ways => waysAll ??= new[] { Road, Side }.Concat(Lanes("Whisperwood")).ToArray();
-    static readonly Vector3[] Clear0 = { new Vector3(74, 268, 12), new Vector3(148, 230, 12), new Vector3(70, 158, 19), new Vector3(190, 128, 16), new Vector3(120, 38, 25), new Vector3(112, 134, 10) };   // x, z, radius
+    static readonly Vector2[] Side = { new Vector2(112, 134), new Vector2(156, 140), new Vector2(188, 128) }, FenRoad = { new Vector2(148, 232), new Vector2(156, 252), new Vector2(150, 268), new Vector2(150, 286) };
+    static Vector3[] clearAll; static Vector3[] Clear => clearAll ??= Clear0.Concat(Yards("Whisperwood")).ToArray(); static Vector2[][] waysAll; static Vector2[][] Ways => waysAll ??= new[] { Road, Side, FenRoad }.Concat(Lanes("Whisperwood")).ToArray();
+    static readonly Vector3[] Clear0 = { new Vector3(74, 268, 12), new Vector3(148, 230, 12), new Vector3(70, 158, 19), new Vector3(190, 128, 16), new Vector3(120, 38, 25), new Vector3(112, 134, 10), new Vector3(150, 272, 11) };   // x, z, radius
     static float Seg(Vector2 p, Vector2 a, Vector2 b) { var d = b - a; return (p - (a + d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude))).magnitude; }
     static float RoadDist(Vector2 p) { float m = 999; foreach (var w in Ways) for (int i = 1; i < w.Length; i++) m = Mathf.Min(m, Seg(p, w[i - 1], w[i])); return m; }
     static float Open(Vector2 p) { float m = RoadDist(p) - 9; foreach (var c in Clear) m = Mathf.Min(m, (p - new Vector2(c.x, c.y)).magnitude - c.z); return m; }  // negative inside playable space
     /// The high road from Port Halewick leaves the port going west, so it comes in here on the east side.
-    static readonly Vector2 WoodGate = new Vector2(58, 268); static readonly List<(Vector2 p, Vector2 d)> WoodExits = new List<(Vector2, Vector2)> { (WoodGate, Vector2.left) };
+    static readonly Vector2 WoodGate = new Vector2(58, 268), FenGate = new Vector2(150, 284); static readonly List<(Vector2 p, Vector2 d)> WoodExits = new List<(Vector2, Vector2)> { (WoodGate, Vector2.left), (FenGate, Vector2.up) };
     static float Noise(float x, float z, float s) => Mathf.PerlinNoise(x / s + 31.7f, z / s + 12.3f) - .5f;
     static float Height(float x, float z)
     {
         var p = new Vector2(x, z); float o = Open(p) + Noise(x, z, 14) * 7; float h = 6 + Noise(x, z, 38) * 3.4f + Noise(x, z, 9) * .35f + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 26, o)) * (11 + Noise(x, z, 22) * 9); h = Pads("Whisperwood", x, z, h, (a, b) => 6 + Noise(a, b, 38) * 3.4f);
-        float pond = (p - new Vector2(172, 210)).magnitude + Noise(x, z, 10) * 6; float notch = Notch(WoodExits, p); if (notch < 1) h = Mathf.Lerp(6 + Noise(WoodGate.x, z, 38) * 3.4f, h, notch); h += Bank(Open(p), 3.6f) * notch; return Mathf.Clamp(Mathf.Lerp(h, 1.5f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24, 12, pond))), 0, 39);
+        float pond = (p - new Vector2(172, 210)).magnitude + Noise(x, z, 10) * 6; float notch = Notch(WoodExits, p); if (notch < 1) h = Mathf.Lerp(6 + (p.x < 100 ? Noise(WoodGate.x, z, 38) : Noise(x, FenGate.y, 38)) * 3.4f, h, notch); h += Bank(Open(p), 3.6f) * notch; return Mathf.Clamp(Mathf.Lerp(h, 1.5f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24, 12, pond))), 0, 39);
     }
 
     [MenuItem("RPG/Rebuild Whisperwood")] public static void BuildWood()
@@ -82,7 +82,7 @@ public static partial class WorldBuilder
         var (grass, dirt, stone, rock) = Classify(orig); rock = 5; var am = new float[A, A, 6];
         for (int j = 0; j < A; j++) for (int i = 0; i < A; i++)
         {
-            float x = i * W / (A - 1f), z = j * L / (A - 1f); var p = new Vector2(x, z); float steep = td.GetSteepness(i / (A - 1f), j / (A - 1f)); float r = Mathf.InverseLerp(3.6f, 1.6f, Mathf.Min(RoadDist(p), p.x < 60 ? Beyond(WoodExits, p) : 99) + Noise(x, z, 5) * 2.2f), k = Mathf.InverseLerp(30, 44, steep), ru = Mathf.InverseLerp(23, 16, (p - new Vector2(120, 38)).magnitude + Noise(x, z, 6) * 9), camp = Mathf.InverseLerp(15, 9, (p - new Vector2(70, 158)).magnitude + Noise(x, z, 6) * 7);
+            float x = i * W / (A - 1f), z = j * L / (A - 1f); var p = new Vector2(x, z); float steep = td.GetSteepness(i / (A - 1f), j / (A - 1f)); float r = Mathf.InverseLerp(3.6f, 1.6f, Mathf.Min(RoadDist(p), p.x < 60 || p.y > 280 ? Beyond(WoodExits, p) : 99) + Noise(x, z, 5) * 2.2f), k = Mathf.InverseLerp(30, 44, steep), ru = Mathf.InverseLerp(23, 16, (p - new Vector2(120, 38)).magnitude + Noise(x, z, 6) * 9), camp = Mathf.InverseLerp(15, 9, (p - new Vector2(70, 158)).magnitude + Noise(x, z, 6) * 7);
             float d = Mathf.Max(r, camp) * (1 - ru); am[j, i, stone] += ru * (1 - k); am[j, i, dirt] += d * (1 - k); am[j, i, rock] += k; am[j, i, grass] += (1 - ru) * (1 - d) * (1 - k); float sum = 0; for (int q = 0; q < 6; q++) sum += am[j, i, q]; for (int q = 0; q < 6; q++) am[j, i, q] /= Mathf.Max(sum, 1e-4f);
         }
         td.SetAlphamaps(0, 0, am);
@@ -107,9 +107,9 @@ public static partial class WorldBuilder
 
         Vector3 V(float x, float z) => new Vector3(x, Y(x, z), z);
         Begin("The Whisperwood", "Whisperwood", V(74, 268)); var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.SetParent(root); Atmosphere(sun, true); NavMesh.RemoveAllNavMeshData();
-        WorldBuilder.ter = ter; WorldBuilder.scenery = scenery; var wild = new Region { id = "Whisperwood", w = W, l = L, water = 3.4f, roads = Ways, clear = Clear }; withSites.Add(wild); { var yards = Yards("Whisperwood", -1); wild.noTree = p => yards.Any(y => Near(p, y.x, y.y, y.z)); } var turf = orig[grass]; Skirt(wild, turf.diffuseTexture, Color.white, new[] { "Tree1", "Tree2", "Tree3" }); Outposts(wild); Homesteads(wild, Vale, 3, Plan["Whisperwood"].avoid); Arch(Vale, WoodGate, Vector2.left, "Port Halewick", Blue, Open); Furnish(wild);
+        WorldBuilder.ter = ter; WorldBuilder.scenery = scenery; var wild = new Region { id = "Whisperwood", w = W, l = L, water = 3.4f, roads = Ways, clear = Clear }; withSites.Add(wild); { var yards = Yards("Whisperwood", -1); wild.noTree = p => yards.Any(y => Near(p, y.x, y.y, y.z)); } var turf = orig[grass]; Skirt(wild, turf.diffuseTexture, Color.white, new[] { "Tree1", "Tree2", "Tree3" }); Outposts(wild); Homesteads(wild, Vale, 3, Plan["Whisperwood"].avoid); Arch(Vale, WoodGate, Vector2.left, "Port Halewick", Blue, Open); Arch(Vale, FenGate, Vector2.up, "The Fenmere", Green, Open, true); Furnish(wild);
         zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Whisperwood.asset", new Bounds(new Vector3(W / 2f, 18, L / 2f), new Vector3(W - 6, 44, L - 6)), 3.65f, null, Edge(wild)); NavMesh.AddNavMeshData(zone.navMesh); Anchor(V(78, 268));
-        Player(V(71, 268)); zone.defaultSpawn = Spot("TownSpawn", V(70, 268)); Exit("ToTown", WoodGate, Vector2.left, "game", "GateSpawn");
+        Player(V(71, 268)); zone.defaultSpawn = Spot("TownSpawn", V(70, 268)); Exit("ToTown", WoodGate, Vector2.left, "game", "GateSpawn"); var fen = Exit("ToFen", FenGate, Vector2.up, "Fenmere", "WoodRoad"); fen.needs = "m3"; fen.locked = "The marsh folk barred their gate when the raids began. They will open it once the warlord is dealt with."; Spot("FenSpawn", V(150, 276)); Note(V(154.4f, 274) + Vector3.up * .5f, "Read the sign", "The Fenmere", "Heronwade, by the causeway. Stay on it. If a light calls you by name, it is lying.");
         OutpostFolk("Whisperwood"); Encounters("Outer wood", new Vector3(162, 0, 230), new Vector3(156, 40, 72), 0); Encounters("Deep wood", new Vector3(120, 0, 135), new Vector3(240, 40, 118), 1); Encounters("Ruins", new Vector3(120, 0, 38), new Vector3(240, 40, 76), 2);
         int hn = 0; foreach (var h in new[] { new Vector2(110, 256), new Vector2(156, 224), new Vector2(134, 200), new Vector2(92, 196), new Vector2(118, 142) }) { var l = Loot("herb" + ++hn, "herb", 1, 0, V(h.x, h.y), "Flowers1C", .55f, "Pick Moonherb"); l.needsQuest = "s2"; Glow(l.transform, new Color(.35f, .6f, 1), 3, 4); }
         Loot("wood1", "hipotion", 2, 0, V(160, 236)); Loot("wood2", "ether", 2, 0, V(60, 160)); Loot("wood3", "staff2", 1, 0, V(76, 172)); Loot("wood4", "charm3", 1, 0, V(196, 134)); Loot("wood5", "revive", 1, 0, V(104, 50)); Loot("wood6", null, 0, 250, V(134, 50));
@@ -159,7 +159,7 @@ public static partial class WorldBuilder
     static void Player(Vector3 at)
     {
         var g = new GameObject("Player"); g.transform.SetParent(root); g.transform.position = Snap(at, "player", .3f); Agent(g, .38f); var p = g.AddComponent<PlayerController>(); p.sprite = Body(g.transform, "Fighter-M-01"); p.steps = g.AddComponent<AudioSource>(); p.steps.playOnAwake = false;
-        p.stepClips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Footsteps - Essentials/Footsteps_" + string.Format("{0}/Footsteps_{0}_Walk", zone.id == "game" ? "Rock" : zone.id == "Interiors" ? "Wood" : zone.id == "Saltcove" || zone.id == "Suncleft" ? "Sand" : zone.id == "Frostpeak" ? "Snow" : "Grass") }).Take(8).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray();
+        p.stepClips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Footsteps - Essentials/Footsteps_" + string.Format("{0}/Footsteps_{0}_Walk", zone.id == "game" ? "Rock" : zone.id == "Interiors" ? "Wood" : zone.id == "Saltcove" || zone.id == "Suncleft" ? "Sand" : zone.id == "Frostpeak" ? "Snow" : zone.id == "Fenmere" ? "Wood" : "Grass") }).Take(8).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray();
         var c = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)); c.tag = "MainCamera"; c.transform.SetParent(root); var cam = c.GetComponent<Camera>(); cam.fieldOfView = 22; cam.nearClipPlane = .3f; cam.farClipPlane = 420; cam.renderingPath = RenderingPath.DeferredShading; cam.allowHDR = true; cam.allowMSAA = false;
         var rig = c.AddComponent<CameraRig>(); rig.pitch = 21; rig.distance = 19; var q = Quaternion.Euler(rig.pitch, rig.yaw, 0); c.transform.SetPositionAndRotation(g.transform.position + Vector3.up - q * Vector3.forward * rig.distance * CameraRig.Lens(cam), q);
         var l = c.AddComponent<PostProcessLayer>(); l.volumeLayer = 1; l.volumeTrigger = c.transform; l.antialiasingMode = PostProcessLayer.Antialiasing.SubpixelMorphologicalAntialiasing;
@@ -213,7 +213,7 @@ public static partial class WorldBuilder
         foreach (var r in Object.FindObjectsOfType<MeshRenderer>().Where(r => r.name == "Far hills")) { var g = new GameObject("Far ground") { layer = 2 }; g.transform.SetParent(set); g.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); g.AddComponent<MeshCollider>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh; }
         Debug.Log($"[RPG] {n} shapes for the camera");
     }
-    public static void AllShapes() { foreach (var p in new[] { Town, Wood, "Assets/Scenes/Greenhollow.unity", "Assets/Scenes/Saltcove.unity", "Assets/Scenes/Frostpeak.unity", "Assets/Scenes/Suncleft.unity" }) { var sc = EditorSceneManager.OpenScene(p); Shapes(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveScene(sc); } }
+    public static void AllShapes() { foreach (var p in new[] { Town, Wood, "Assets/Scenes/Greenhollow.unity", "Assets/Scenes/Saltcove.unity", "Assets/Scenes/Frostpeak.unity", "Assets/Scenes/Suncleft.unity", "Assets/Scenes/Fenmere.unity" }) { var sc = EditorSceneManager.OpenScene(p); Shapes(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveScene(sc); } }
     static void Ramp(Vector3 a, Vector3 b, float w) { var g = new GameObject("Hidden ramp"); g.transform.SetParent(root); var d = b - a; g.transform.SetPositionAndRotation((a + b) / 2, Quaternion.LookRotation(d)); var c = g.AddComponent<BoxCollider>(); c.size = new Vector3(w, .1f, d.magnitude + .3f); g.layer = 2; }
     static void Lamps()
     {   // every street lamp and brazier actually gives light
@@ -259,7 +259,7 @@ public static partial class WorldBuilder
     }
 
     public static void Settlements() { BuildFarm(); BuildCoast(); BuildPeak(); }
-    public static void All() { BuildTown(); BuildWood(); BuildFarm(); BuildCoast(); BuildPeak(); BuildDune(); BuildInside(); BuildTitle(); }
+    public static void All() { BuildTown(); BuildWood(); BuildFarm(); BuildCoast(); BuildPeak(); BuildDune(); BuildFen(); BuildInside(); BuildTitle(); }
     public static void BuildExe()
     {
         string to = System.Environment.GetEnvironmentVariable("RPG_BUILD") ?? "../Builds/Lanterns of Halewick";

@@ -4,7 +4,7 @@ public static class Mended
 {
     public static void All()
     {
-        int all = 0; foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Interiors", "MainMenu" })
+        int all = 0; foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere", "Interiors", "MainMenu" })
         {
             Scout.Open(s); int bad = 0; void No(Component c, string why) { if (bad++ < 12) Debug.Log($"[RPG] BROKEN {s}: {c.name} at {c.transform.position}, {why}"); }
             foreach (var r in Object.FindObjectsOfType<Renderer>(true))

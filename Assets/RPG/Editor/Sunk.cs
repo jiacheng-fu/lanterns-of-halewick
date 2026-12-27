@@ -4,7 +4,7 @@ public static class Sunk
 {
     public static void All()
     {
-        string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft" })
+        string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere" })
         {
             if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(s)) continue; Scout.Open(s); var c = Camera.main; var r = c.GetComponent<CameraRig>(); var from = s == "game" ? new Vector3(204, 4.2f, 165) : GameObject.Find("Player").transform.position; NavMesh.SamplePosition(from, out var f, 6, -1); var v = NavMesh.CalculateTriangulation().vertices; int n = 0, bad = 0; string where = "";
             for (float z = v.Min(p => p.z); z < v.Max(p => p.z); z += 5) for (float x = v.Min(p => p.x); x < v.Max(p => p.x); x += 5) foreach (float y in new[] { 3f, 8, 14, 22, 32 })

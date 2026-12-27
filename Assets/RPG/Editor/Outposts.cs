@@ -37,6 +37,10 @@ public static partial class WorldBuilder
             houses = new[] { ("tent", -6.5f, -5.5f, 18f), ("tent", 1f, -7.5f, 0f), ("tent", 8f, -4f, -28f) },
             props = new[] { ("Trough", -8f, 5.5f, 0f), ("Cargo_group1", 5f, -8.6f, 20f) },
             folk = new[] { ("camp1", -3f, .5f, 1f), ("camp2", 5f, 4f, 3f), ("campkid", 1.5f, 5f, 6f) }, beasts = new[] { ("camel", "camel_red", -5f, 7f), ("camel", "camel_blue", 7.5f, 7f), ("dog", "dog_tan", 3f, 1f) }, sign = "Thornwell", pages = new[] { "Thornwell. If we are not here, we are somewhere else." }, prize = ("tonic", 1, 0, 11f, -1f) },
+        new Site { region = "Fenmere", title = "Blackspade", x = 146, z = 80, r = 13, road = P2(143, 62), fire = P2(-20, -20),
+            houses = new[] { ("hut", -6.5f, -5f, 25f), ("hut", 0f, -7f, 0f) },
+            props = new[] { ("Cart", 8.5f, 4.5f, 60f), ("Trunk_Lumber", -10f, 0f, 15f), ("Barrel1", 3f, -6.6f, 0f) },
+            folk = new[] { ("peatboss", -2f, 1f, 2f), ("peat2", 4f, -2.4f, 2f), ("peat3", 2f, 4f, 5f) }, beasts = new[] { ("dog", "dog_black", -3f, 3f) }, sign = "Blackspade", pages = new[] { "Blackspade Peat. If you find a coin, it is yours. If you find a person, put the turf back and tell Mattock." }, prize = ("tonic", 1, 0, -9.5f, -3f) },
         new Site { region = "Outskirts", title = "Southfold", x = 326, z = 206, r = 13, road = P2(311, 205), fire = P2(-20, -20),
             houses = new[] { ("house 6 8", -5.5f, -7f, 0f), ("byre 4 8", 4.5f, -7.5f, 0f) },
             props = new[] { ("Lamp1", -.4f, -4.4f, 0f), ("Trough", 5f, -3.4f, 0f), ("Barrel1", -10f, -5f, 0f), ("Cart", -8.5f, 1.6f, 30f) }, walls = new[] { (P2(9.4f, -5.5f), P2(9.4f, 5)), (P2(9.4f, 5), P2(1, 5)), (P2(1, 5), P2(1, 1.2f)) },
@@ -84,6 +88,9 @@ public static partial class WorldBuilder
             case "Charburn":
                 Mound(-5.5f, 5.5f); Mound(4.5f, 6.5f); Heap(Bit.Coal, 9.5f, 4.2f, .9f); for (int q = 0; q < 5; q++) k.Box(Bit.Basket, Bit.Coal, G(7.2f + q % 3 * .7f, 2.2f + q / 3 * .7f), .55f, .6f, .5f, Vector3.forward); Block(G(8, 2.5f), new Vector3(2.2f, .7f, 1.4f)); break;
             case "Thornwell": WellMound(Duney, s.x - 8.5f, s.z + 1.5f, .9f); foreach (var (a, b, r) in new[] { (-3.4f, 3.2f, Bit.RugA), (1.6f, 3.4f, Bit.RugB) }) k.Quad(r, G(a, b) + Vector3.up * .05f, Vector3.right * .95f, Vector3.forward * .7f, Vector3.up); for (int q = 0; q < 5; q++) Jar(k, G(4.2f + q % 3 * .55f, -4.6f + q / 3 * .6f), .32f, Vector3.forward); Block(G(4.8f, -4.3f), new Vector3(1.8f, .8f, 1.3f)); Washing(k, G(9.5f, 3.5f), G(12.5f, 3.5f)); break;
+            case "Blackspade":
+                foreach (var (a, b, n) in new[] { (-6f, 5.5f, 7), (3.5f, 7f, 6), (8f, -3.5f, 5) }) { for (int y = 0; y < 5; y++) for (int x = 0; x < n - y; x++) k.Box(Bit.Soil, Bit.Soil, G(a + (x - (n - 1 - y) / 2f) * .44f, b + y % 2 * .06f) + Vector3.up * y * .24f, .42f, .22f, .95f, Quaternion.Euler(0, Random.Range(-5f, 5f), 0) * Vector3.forward); Block(G(a, b), new Vector3(n * .45f, 1.3f, 1.1f)); }
+                for (int q = 0; q < 9; q++) k.Quad(Bit.Coal, G(-1 + q % 3 * 1.3f, 9.4f + q / 3 * .8f) + Vector3.up * .05f, Vector3.right * .55f, Vector3.forward * .3f, Vector3.up); foreach (float a in new[] { 1.6f, 2f }) { k.Box(Bit.Wood, Bit.Wood, G(a, 9.2f), .06f, 1.25f, .06f, Vector3.forward); k.Box(Bit.Coal, Bit.Coal, G(a, 9.2f) + Vector3.down * .04f, .22f, .32f, .05f, Vector3.forward); } break;
             case "Nettlecombe": Hay(k, G(6.2f, 3.6f)); Hay(k, G(-6.6f, -5.4f)); Heap(Bit.Soil, 13, 4, 1.1f); Washing(k, G(-3, 15), G(1.4f, 15)); break;
             case "Southfold": Hay(k, G(10.8f, -7)); Washing(k, G(-8.5f, 5), G(-4.5f, 5)); break;
             case "Gullrest":
