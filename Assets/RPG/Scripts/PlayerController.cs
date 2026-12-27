@@ -47,11 +47,12 @@ namespace RPG
             if (!Hero.Alive) { var next = Game.I.State.party.FirstOrDefault(m => m.hp > 0); if (next != null) Lead(next.id); sprite.Velocity = Vector3.zero; if (!Hero.Alive) return; }
             var cam = Camera.main.transform; var f = cam.forward; f.y = 0; f.Normalize(); var r = cam.right; r.y = 0; r.Normalize();
             var inp = TestInput + new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")); inp = Vector2.ClampMagnitude(inp, 1); var dir = r * inp.x + f * inp.y; if (Combat.Bot) dir = BotMove(dir);
-            bool fast = Input.GetKey(KeyCode.LeftShift) != (Settings.Run.Value == 1) || Input.GetKey(KeyCode.JoystickButton5); float speed = (fast ? run : walk) * (Hero.Busy ? .3f : 1);
+            bool lb = Input.GetKey(KeyCode.JoystickButton4); bool Btn(int i) => Input.GetKeyDown(KeyCode.JoystickButton0 + i); bool use = Input.GetKeyDown(KeyCode.E) || !lb && (Btn(0) || Btn(3));   // holding LB turns the four buttons into skills
+            bool fast = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) != (Settings.Run.Value == 1) || Input.GetKey(KeyCode.JoystickButton5); float speed = (fast ? run : walk) * (Hero.Busy ? .3f : 1);
             if (Boat.Current)
             {
                 Boat.Current.Steer(dir, fast); vel = Vector3.zero; float close = 4.6f; foreach (var c in Interactables) { if (!(c is Boat || c is Pickup || c is Readable) || !c.Usable) continue; float d = Vector3.Distance(c.Position, transform.position); if (d < close) { close = d; Focus = c; } }
-                if (Focus != null && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton3))) Focus.Interact(); return;
+                if (Focus != null && use) Focus.Interact(); return;
             }
             if (!Hero.Dodging)
             {
@@ -61,13 +62,15 @@ namespace RPG
                 stepAt += moved.magnitude; if (stepAt > 1.5f && steps != null && stepClips.Length > 0) { stepAt = 0; steps.pitch = Random.Range(.92f, 1.08f); steps.PlayOneShot(stepClips[Random.Range(0, stepClips.Length)], .5f * Settings.Volume(Settings.Sfx)); }
             }
             float best = 2.6f; foreach (var c in Interactables) { if (!c.Usable) continue; float d = Vector3.Distance(c.Position, transform.position); if (d < best) { best = d; Focus = c; } }
-            if (Focus != null && !Combat.Bot && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.JoystickButton3))) { Focus.Interact(); return; }
+            if (Focus != null && !Combat.Bot && use) { Focus.Interact(); return; }
 
             // fighting
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.JoystickButton1)) Hero.Dodge(dir); bool click = Input.GetMouseButton(0); if (click || Input.GetKey(KeyCode.J) || Input.GetKey(KeyCode.JoystickButton2)) buffer = .15f; if ((buffer -= Time.deltaTime) > 0) Hero.Attack(click ? Pointer() : dir);
-            var sk = Hero.M.Def.skills; var k = new[] { KeyCode.Q, KeyCode.R, KeyCode.F, KeyCode.C }; for (int i = 0; i < 4; i++) if (Input.GetKeyDown(k[i])) { var s = GameData.Skills[sk[i]]; if (s.level > Hero.M.level) { CombatHud.Say(transform.position, $"Learned at level {s.level}", UI.Dim); Sound.Play("cancel", .5f); } else Hero.Cast(s, dir.sqrMagnitude > .01f ? dir : Pointer()); }
-            for (int i = 0; i < Game.I.State.party.Count; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i)) { Lead(Game.I.State.party[i].id); break; } if (Input.GetKeyDown(KeyCode.H)) Drink();
+            if (Input.GetKeyDown(KeyCode.Space) || !lb && Btn(1)) Hero.Dodge(dir); bool click = Input.GetMouseButton(0); if (click || Input.GetKey(KeyCode.J) || !lb && Input.GetKey(KeyCode.JoystickButton2)) buffer = .15f; if ((buffer -= Time.deltaTime) > 0) Hero.Attack(click ? Pointer() : dir);
+            var sk = Hero.M.Def.skills; for (int i = 0; i < 4; i++) if (Input.GetKeyDown(SkillKeys[i]) || lb && Btn(SkillPad[i])) { var s = GameData.Skills[sk[i]]; if (s.level > Hero.M.level) { CombatHud.Say(transform.position, $"Learned at level {s.level}", UI.Dim); Sound.Play("cancel", .5f); } else Hero.Cast(s, dir.sqrMagnitude > .01f ? dir : UI.Pad ? Hero.Facing : Pointer()); }
+            for (int i = 0; i < Game.I.State.party.Count; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i)) { Lead(Game.I.State.party[i].id); break; } if (Input.GetKeyDown(KeyCode.H) || lb && Btn(5)) Drink();
+            if (Btn(9)) { var p = Game.I.State.party; int at = p.FindIndex(m => m.id == Game.I.State.leader); for (int i = 1; i < p.Count; i++) if (p[(at + i) % p.Count].hp > 0) { Lead(p[(at + i) % p.Count].id); break; } }
         }
+        static readonly KeyCode[] SkillKeys = { KeyCode.Q, KeyCode.R, KeyCode.F, KeyCode.C }; static readonly int[] SkillPad = { 2, 3, 1, 0 };   // X, Y, B, A
         Vector3 Pointer() { var ray = Camera.main.ScreenPointToRay(Input.mousePosition); var p = new Plane(Vector3.up, transform.position + Vector3.up * .5f); return p.Raycast(ray, out float e) ? Combat.Flat(ray.GetPoint(e) - transform.position) : Hero.Facing; }
 
         /// Moves, and when a slope, corner or kerb blocks the way, slides round it instead of stopping dead.

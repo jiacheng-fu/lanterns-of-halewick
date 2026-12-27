@@ -53,7 +53,7 @@ public static partial class WorldBuilder
         Gate("ToForest", new Vector3(312, 5, 154), "Whisperwood", "TownSpawn"); Encounters("Hills", new Vector3(300, 0, 82), new Vector3(60, 60, 112), 0);
         Entrance("Inn", new Vector3(224, 4.2f, 159.4f), "InnBed", "Enter the Drowsy Gull", "bread"); Entrance("Smith", new Vector3(188, 4.2f, 159.6f), "SmithDoor", "Enter Greta's Forge", "sword2"); Entrance("Armour", new Vector3(187.6f, 4.2f, 149), "ArmourDoor", "Enter Osric's Armoury", "armor2"); Entrance("Chapel", new Vector3(192.7f, 4.2f, 106.6f), "ChapelDoor", "Enter the chapel", "bell");
         Entrance("Guild", new Vector3(239.5f, 6.8f, 111.6f), "GuildDoor", "Enter the Hunters' Guild", "t_beasts"); Entrance("Bram", new Vector3(249.8f, 4.2f, 149.2f), "BramDoor", "Enter Bram's cottage", "fish"); Entrance("Kids", new Vector3(207.4f, 4.2f, 132.4f), "KidsDoor", "Enter Pip and Nell's house", "key");
-        Gate("ToFarm", new Vector3(312, 11, 30), "Greenhollow", "TownRoad"); Spot("FarmSpawn", new Vector3(309, 12, 37)); var boat = new GameObject("Wren's boat"); boat.transform.SetParent(root); boat.transform.position = Snap(new Vector3(193, 2.2f, 200), "boat", .3f, 0); var sail = boat.AddComponent<Door>(); sail.scene = "Saltcove"; sail.spawn = "Pier"; sail.label = "Sail to Saltcove"; sail.needs = "m2"; sail.locked = "Captain Wren's boat won't sail until the forest road is open again."; Spot("BoatSpawn", new Vector3(191.5f, 2.2f, 198.5f)); Glow(boat.transform, new Color(.5f, .8f, 1), 5, 2);
+        Gate("ToFarm", new Vector3(312, 11, 30), "Greenhollow", "TownRoad"); Spot("FarmSpawn", new Vector3(309, 12, 37)); var boat = new GameObject("Wren's boat"); boat.transform.SetParent(root); boat.transform.position = Snap(new Vector3(193, 2.2f, 200), "boat", .3f, 0); var sail = boat.AddComponent<Door>(); sail.scene = "Saltcove"; sail.spawn = "Pier"; sail.label = "Sail to Saltcove"; sail.needs = "m2"; sail.locked = "Captain Wren's boat won't sail until the forest road is open again."; Spot("BoatSpawn", new Vector3(191.5f, 2.2f, 198.5f)); settled = null; Glow(boat.transform, new Color(.5f, .8f, 1), 5, 2);
         void B(string k, string s, float x, float z, float w) => Beast(k, s, new Vector3(x, 4.2f, z), w); B("cat", "cat_black", 199, 163, 7); B("cat", "cat_white", 254, 184, 6); B("cat", "cat_brown", 193, 190, 4); B("dog", "dog_brown", 209, 158, 10); B("dog", "dog_white", 198, 130, 9); B("chicken", "chicken", 252, 176, 4); B("chicken", "chicken", 254, 177, 4); B("chicken", "chicken", 205, 137, 4);
         if (plane) plane.GetComponent<Renderer>().sharedMaterial = WaterMat("TownWater", new Color(.12f, .4f, .38f, .75f), new Color(.03f, .15f, .2f, .96f), 3.5f, .35f); Fireflies(new Vector3(305, 15, 90), new Vector3(60, 10, 120), 70); Isle(); Lamps(); Dress(new Vector3(204, 4.2f, 165), new Vector4(160, 90, 300, 205), 230, true, 34); Dress(IsleLand, new Vector4(160, 274, 206, 314), 22, true, 0); if (NavMesh.SamplePosition(new Vector3(308, 1.4f, 262), out var far, 6, NavMesh.AllAreas)) { Dress(far.position, new Vector4(272, 206, 322, 312), 44, false, 0); Debug.Log("[RPG] far shore joined to town: " + Zone.Reachable(far.position, new Vector3(204, 4.2f, 165))); } End(sc);
     }
@@ -141,7 +141,7 @@ public static partial class WorldBuilder
         if (s.path == Town) return; string p = $"Assets/RPG/World/{s.name}Meshes.asset"; AssetDatabase.DeleteAsset(p); var box = ScriptableObject.CreateInstance<MeshBox>(); AssetDatabase.CreateAsset(box, p);
         foreach (var f in s.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).Where(f => f.sharedMesh && !EditorUtility.IsPersistent(f.sharedMesh))) { f.sharedMesh.hideFlags = HideFlags.None; MeshUtility.SetMeshCompression(f.sharedMesh, ModelImporterMeshCompression.Off); AssetDatabase.AddObjectToAsset(f.sharedMesh, box); }
     }
-    static void End(Scene s) { Box(s); if (s.path != Menu && zone && zone.outdoors) Shapes(); EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
+    static void End(Scene s) { Box(s); if (s.path != Menu && zone && zone.outdoors) { Settle(); Border(); Mow(); Hang(); Shapes(); } EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
 
     /// Nearest open point that can be walked to from the middle of the zone.
     static Vector3 Snap(Vector3 want, string who, float clear = .55f, float gap = 1.4f)
@@ -170,7 +170,7 @@ public static partial class WorldBuilder
     static Transform Spot(string n, Vector3 at) { var g = new GameObject(n); g.transform.SetParent(root); g.transform.position = Snap(at, n, .3f, 0); used.RemoveAt(used.Count - 1); return g.transform; }
     static Pickup Loot(string flag, string item, int count, int gold, Vector3 at, string prefab = "Crate1", float scale = .55f, string label = "Open the supply crate")
     {
-        var g = new GameObject("Pickup " + flag); g.transform.SetParent(root); g.transform.position = Snap(at, flag, .45f); var v = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Pack + prefab + ".prefab"), g.transform); v.transform.localPosition = Vector3.zero; v.transform.localScale *= scale;
+        var g = new GameObject("Pickup " + flag); g.transform.SetParent(root); var on = Snap(at, flag, .45f); if (Physics.Raycast(on + Vector3.up * .8f, Vector3.down, out var floor, 1.6f, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore)) on.y = floor.point.y; g.transform.position = on; var v = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Pack + prefab + ".prefab"), g.transform); v.transform.localPosition = Vector3.zero; v.transform.localScale *= scale;
         foreach (var c in v.GetComponentsInChildren<Collider>()) c.enabled = false; var b = v.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((x, y) => { x.Encapsulate(y); return x; }); v.transform.position += new Vector3(g.transform.position.x - b.center.x, g.transform.position.y - b.min.y, g.transform.position.z - b.center.z);
         var p = g.AddComponent<Pickup>(); p.flag = flag; p.item = item; p.count = count; p.gold = gold; p.label = label; return p;
     }
@@ -182,6 +182,24 @@ public static partial class WorldBuilder
     static Portal Gate(string n, Vector3 at, string scene, string spawn) { var g = new GameObject(n); g.transform.SetParent(root); g.transform.position = Snap(at, n, .3f, 0); used.RemoveAt(used.Count - 1); var p = g.AddComponent<Portal>(); p.scene = scene; p.spawn = spawn; Glow(g.transform, new Color(1, .85f, .5f), 6, 3); return p; }
     static void Encounters(string n, Vector3 at, Vector3 size, int tier) { var g = new GameObject("Encounters " + n); g.transform.SetParent(root); g.transform.position = at; var e = g.AddComponent<EncounterArea>(); e.size = size; e.tier = tier; }
     static void Glow(Transform t, Color c, float range, float power) { var l = new GameObject("Glow").AddComponent<Light>(); l.transform.SetParent(t, false); l.transform.localPosition = Vector3.up * 1.2f; l.type = LightType.Point; l.color = c; l.range = range; l.intensity = power; l.lightmapBakeType = LightmapBakeType.Realtime; }
+    /// Flat litter lies exactly level with the ground and shimmers against it, so it is lifted a finger's width. The same rock standing twice in one spot loses its twin.
+    static void Settle()
+    {
+        var seen = new HashSet<(string, Vector3Int)>(); int up = 0, twin = 0; var land = Object.FindObjectOfType<Terrain>();
+        foreach (var r in Object.FindObjectsOfType<MeshRenderer>()) { var t = r.transform; if (t.name.StartsWith("Rock") && !seen.Add((t.name, Vector3Int.RoundToInt(r.bounds.center * 10)))) { if (PrefabUtility.IsPartOfPrefabInstance(t) && !PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) r.enabled = false; else Object.DestroyImmediate(t.gameObject); twin++; continue; } if (t.name.StartsWith("Garbage") && r.bounds.size.y < .8f) { float ground = land.SampleHeight(r.bounds.center) + land.transform.position.y, gap = r.bounds.min.y - ground; if (gap > -.6f && gap < .04f) { t.position += Vector3.up * .07f; up++; } } }
+        Debug.Log($"[RPG] settled {up} heaps, removed {twin} twins");
+    }
+    static void Hang()
+    {   // small things with nothing under them hang on the nearest house
+        foreach (var c in Object.FindObjectsOfType<Cling>()) if (c.found) Object.DestroyImmediate(c); Physics.SyncTransforms(); int n = 0; var names = new SortedDictionary<string, int>();
+        foreach (var g in Object.FindObjectsOfType<MeshRenderer>().Where(r => r.enabled).GroupBy(r => Veil.Root(r.transform)).ToList())
+        {
+            var b = g.First().bounds; foreach (var r in g) b.Encapsulate(r.bounds); if (b.size.magnitude > 5 || g.Key.name.StartsWith("House") || g.Key.name.StartsWith("Shed") || g.Key.name.StartsWith("Tree") || g.Key.GetComponentInChildren<Cling>() || g.Key.GetComponentInChildren<Pickup>() || g.Key.GetComponentInChildren<UnityEngine.AI.NavMeshAgent>()) continue;
+            if (Physics.RaycastAll(new Vector3(b.center.x, b.min.y + .3f, b.center.z), Vector3.down, 1.1f).Any(h => Veil.Root(h.transform) != g.Key && !House(h.collider))) continue; var on = Physics.OverlapBox(b.center, b.extents + Vector3.one * .35f).Where(c => House(c) && Veil.Root(c.transform) != g.Key).OrderBy(c => c.bounds.SqrDistance(b.center)).FirstOrDefault(); if (!on) continue;
+            var k = g.Key.gameObject.AddComponent<Cling>(); k.found = true; k.to = new[] { on.transform }; n++; string s = System.Text.RegularExpressions.Regex.Replace(g.Key.name, @"\s*\(\d+\)", ""); names[s] = names.TryGetValue(s, out int q) ? q + 1 : 1;
+        }
+        Debug.Log($"[RPG] {n} things hang on houses: " + string.Join(", ", names.Select(k => k.Key + " " + k.Value)));
+    }
     /// Gives the camera the drawn shape of everything tall enough to hide the player. Must come after the walkable area is baked.
     static void Shapes()
     {
@@ -189,9 +207,10 @@ public static partial class WorldBuilder
         var set = new GameObject("Veil shapes").transform; var rpg = GameObject.Find("RPG"); if (rpg) set.SetParent(rpg.transform); int n = 0; var low = new HashSet<Renderer>(Object.FindObjectsOfType<LODGroup>().SelectMany(g => g.GetLODs().Skip(1).SelectMany(l => l.renderers)));
         foreach (var r in Object.FindObjectsOfType<MeshRenderer>())
         {
-            var f = r.GetComponent<MeshFilter>(); var m = r.sharedMaterial; if (!r.enabled || !f || !f.sharedMesh || !m || low.Contains(r) || m.renderQueue >= 2900 || r.bounds.size.y < 1.7f || r.GetComponentInParent<Boat>() || m.shader.name.Contains("Cutout")) continue;
+            var f = r.GetComponent<MeshFilter>(); var m = r.sharedMaterial; if (!r.enabled || !f || !f.sharedMesh || !m || low.Contains(r) || m.renderQueue >= 2900 || r.bounds.size.y < 1.7f || r.GetComponentInParent<Boat>() || m.shader.name.Contains("Cutout") || r.name == "Far hills") continue;
             var g = new GameObject("Shape") { layer = 2, isStatic = false }; g.transform.SetParent(set); g.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); g.transform.localScale = r.transform.lossyScale; g.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh; g.AddComponent<VeilShape>().owner = r.transform; n++;
         }
+        foreach (var r in Object.FindObjectsOfType<MeshRenderer>().Where(r => r.name == "Far hills")) { var g = new GameObject("Far ground") { layer = 2 }; g.transform.SetParent(set); g.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); g.AddComponent<MeshCollider>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh; }
         Debug.Log($"[RPG] {n} shapes for the camera");
     }
     public static void AllShapes() { foreach (var p in new[] { Town, Wood, "Assets/Scenes/Greenhollow.unity", "Assets/Scenes/Saltcove.unity", "Assets/Scenes/Frostpeak.unity" }) { var sc = EditorSceneManager.OpenScene(p); Shapes(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveScene(sc); } }
@@ -202,7 +221,7 @@ public static partial class WorldBuilder
         foreach (var g in Object.FindObjectsOfType<Transform>().Where(t => PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject) && (t.name.StartsWith("Lamp") || t.name.StartsWith("Brazier"))).ToList())
         {
             foreach (var old in g.GetComponentsInChildren<Light>()) old.enabled = false; var rs = g.GetComponentsInChildren<MeshRenderer>(); if (rs.Length == 0) continue; bool fire = g.name.StartsWith("Brazier"); var b = rs.OrderBy(r => r.bounds.size.sqrMagnitude).First().bounds; if (fire) b = rs[0].bounds;
-            var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(set); l.transform.position = fire ? new Vector3(b.center.x, b.max.y + .5f, b.center.z) : b.center; l.type = LightType.Point; l.color = fire ? new Color(1, .5f, .2f) : new Color(1, .68f, .34f); l.range = fire ? 10 : 8; l.intensity = fire ? 2.6f : 1.9f; l.lightmapBakeType = LightmapBakeType.Realtime; l.shadows = LightShadows.None; Halo(l, fire ? 3.4f : 3); n++;
+            var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(set); l.transform.position = fire ? new Vector3(b.center.x, b.max.y + .5f, b.center.z) : b.center; l.type = LightType.Point; l.color = fire ? new Color(1, .5f, .2f) : new Color(1, .68f, .34f); l.range = fire ? 10 : 8; l.intensity = fire ? 2.6f : 1.9f; l.lightmapBakeType = LightmapBakeType.Realtime; l.shadows = LightShadows.None; Halo(l, fire ? 3.4f : 3); var hang = l.gameObject.AddComponent<Cling>(); hang.to = new[] { g }; n++;
         }
         zone.GetComponent<DayNight>().lamps = set; Debug.Log("[RPG] lamps lit " + n);
     }

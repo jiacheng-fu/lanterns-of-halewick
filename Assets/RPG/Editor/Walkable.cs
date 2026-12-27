@@ -6,9 +6,11 @@ public static class Walkable
     static readonly string[] Names = { "stair", "bridge", "step", "pier", "road", "ladder", "dock", "platform", "floor" };
     static string Tag => System.Environment.GetEnvironmentVariable("RPG_TAG") ?? "";
     public static void Town() => Run("game", new Vector3(204, 4.2f, 165), new Rect(122, 30, 200, 294));
+    /// The same test for the countryside.
+    public static void Wild() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var (s, l) in new[] { ("Whisperwood", 260), ("Greenhollow", 260), ("Saltcove", 260), ("Frostpeak", 280) }) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s, Vector3.zero, new Rect(0, 0, 220, l)); }
     static void Run(string scene, Vector3 start, Rect area)
     {
-        Scout.Open(scene); if (scene == "game" && System.Environment.GetEnvironmentVariable("RPG_REBAKE") != null) { NavMesh.RemoveAllNavMeshData(); NavMesh.AddNavMeshData(WorldBuilder.BakeTown(GameObject.Find("Plane"))); } NavMesh.SamplePosition(start, out var s, 5, NavMesh.AllAreas); var path = new NavMeshPath(); int mask = ~(1 << 2 | 1 << 4); var known = new Dictionary<Vector3Int, bool>();
+        Scout.Open(scene); if (start == Vector3.zero) start = GameObject.Find("Player").transform.position; if (scene == "game" && System.Environment.GetEnvironmentVariable("RPG_REBAKE") != null) { NavMesh.RemoveAllNavMeshData(); NavMesh.AddNavMeshData(WorldBuilder.BakeTown(GameObject.Find("Plane"))); } NavMesh.SamplePosition(start, out var s, 5, NavMesh.AllAreas); var path = new NavMeshPath(); int mask = ~(1 << 2 | 1 << 4); var known = new Dictionary<Vector3Int, bool>();
         bool Walk(Vector3 p) { var k = Vector3Int.RoundToInt(p * 4); if (known.TryGetValue(k, out bool v)) return v; return known[k] = NavMesh.SamplePosition(p, out var h, .7f, NavMesh.AllAreas) && Mathf.Abs(h.position.y - p.y) < .6f && NavMesh.CalculatePath(s.position, h.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete; }
         var sb = new List<string>(); var kinds = Object.FindObjectsOfType<Collider>().Where(c => !(c is TerrainCollider) && !c.isTrigger).GroupBy(c => c.gameObject).Select(g => g.Key).ToList();
         foreach (var g in kinds.Where(g => Names.Any(n => g.name.ToLower().Contains(n) || g.transform.parent && g.transform.parent.name.ToLower().Contains(n))))

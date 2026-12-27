@@ -4,10 +4,20 @@ public static class Scout
 {
     public static void At(string file, Vector3 p)
     {
-        var c = Camera.main; var r = c.GetComponent<CameraRig>(); var q = Quaternion.Euler(r.pitch, r.yaw, 0); GameObject.Find("Player").transform.position = p; c.transform.SetPositionAndRotation(p + Vector3.up * r.height - q * Vector3.forward * r.distance * CameraRig.Lens(c), q); foreach (var s in Object.FindObjectsOfType<SpriteRenderer>()) if (s.GetComponentInParent<IconSprite>() == null) s.transform.rotation = Quaternion.Euler(0, r.yaw, 0);
+        var c = Camera.main; var r = c.GetComponent<CameraRig>(); var q = Quaternion.Euler(r.indoors ? r.pitch : CameraRig.Clear(p, r.yaw, r.pitch, r.distance * CameraRig.Lens(c), r.height), r.yaw, 0); GameObject.Find("Player").transform.position = p; c.transform.SetPositionAndRotation(p + Vector3.up * r.height - q * Vector3.forward * r.distance * CameraRig.Lens(c), q); foreach (var s in Object.FindObjectsOfType<SpriteRenderer>()) if (s.GetComponentInParent<IconSprite>() == null) s.transform.rotation = Quaternion.Euler(0, r.yaw, 0);
         var hide = Veil.Blockers(p, c).Distinct().ToList(); foreach (var b in hide) b.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly; Survey.Shot(c, file, 1280, 720); foreach (var b in hide) b.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
     }
     public static void Open(string s) { EditorSceneManager.OpenScene("Assets/Scenes/" + s + ".unity"); NavMesh.RemoveAllNavMeshData(); var z = Object.FindObjectOfType<Zone>(); if (z && z.navMesh) NavMesh.AddNavMeshData(z.navMesh); Physics.SyncTransforms(); }
+    /// What the player sees all over the walkable land, one picture every few metres, for looking through as sheets.
+    public static void Tour()
+    {
+        string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var (s, gap) in new[] { ("game", 13f), ("Whisperwood", 22f), ("Greenhollow", 22f), ("Saltcove", 20f), ("Frostpeak", 22f) })
+        {
+            if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(s)) continue; Open(s); var from = s == "game" ? new Vector3(204, 4.2f, 165) : GameObject.Find("Player").transform.position; NavMesh.SamplePosition(from, out var f, 6, NavMesh.AllAreas); var v = NavMesh.CalculateTriangulation().vertices; int n = 0; var names = new System.Collections.Generic.List<string>();
+            for (float z = v.Max(p => p.z); z > v.Min(p => p.z); z -= gap * .7f) for (float x = v.Max(p => p.x); x > v.Min(p => p.x); x -= gap) foreach (float y in new[] { 3f, 8, 14, 22, 32 }) if (NavMesh.SamplePosition(new Vector3(x, y, z), out var h, 4, NavMesh.AllAreas) && new Vector2(h.position.x - x, h.position.z - z).magnitude < 2.5f && Zone.Reachable(f.position, h.position)) { At($"tour_{s}_{n:000}.jpg", h.position); names.Add($"{n} {h.position}"); n++; break; }
+            System.IO.File.WriteAllLines(System.IO.Path.Combine(Survey.Out, $"tour_{s}.txt"), names); Debug.Log($"[RPG] tour {s}: {n} pictures");
+        }
+    }
     public static void Rooms() { WorldBuilder.BuildInside(); Open("Interiors"); foreach (var p in Object.FindObjectsOfType<Place>()) At($"in_{Mathf.RoundToInt(p.transform.position.x / 60)}.jpg", p.transform.position); }
     public static void Reach() { EditorSceneManager.OpenScene("Assets/Scenes/game.unity"); NavMesh.RemoveAllNavMeshData(); NavMesh.AddNavMeshData(UnityEditor.AssetDatabase.LoadAssetAtPath<NavMeshData>("Assets/RPG/Nav/Town.asset")); Debug.Log("[RPG] reach " + NavBake.Dump("nav.txt", new Vector3(204, 4.2f, 165), new Bounds(new Vector3(245, 10, 150), new Vector3(170, 40, 250)), 2)); }
     /// One picture at every spawn, boss, door and person, so new areas can be checked quickly.

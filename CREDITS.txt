@@ -7,7 +7,8 @@ Purchased on the Unity Asset Store
 Character sprites and portraits: "24x32 characters with faces (big pack)"
   by Svetlana Kushnariova (Cabbit), lana-chan@yandex.ru
   https://opengameart.org/content/24x32-characters-with-faces-big-pack
-  Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: background removed, sheets and portraits separated.
+  Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: background removed, sheets and portraits separated. Attack, casting and hurt
+  poses for the four heroes were made from the walking frames (Tools/make_battle_art.py).
 
 Monster sprites by Stephen Challener (Redshrike), hosted by OpenGameArt.org
   https://opengameart.org/content/10-basic-rpg-enemies
@@ -37,6 +38,7 @@ Village houses: "Medieval Village MegaKit" (Standard) by Quaternius
 Item and skill icons by Henrique Lazarini (7Soul1). CC0.
 Music by Juhani Junkala, cynicmusic, Zane Little Music and Brandon Morris. CC0.
 Sound effects by artisticdude, Kenney, TinyWorlds, RandomMind and Rango Mango. CC0.
+Weapon, spell and hit effects were drawn for this game (Tools/make_battle_art.py).
 Fonts: Cinzel and Alegreya Sans. SIL Open Font License.
 
 CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/

@@ -36,7 +36,7 @@ namespace RPG
             }
             if (InWorld) State.playTime += Time.unscaledDeltaTime; UI.Tick(); if (InWorld && !Fighting) { var p = PlayerController.I ? Place.At(PlayerController.I.transform.position) : null; if (p && !string.IsNullOrEmpty(p.track)) Zone.track = p.track; }
             AutoSave();
-            if (InWorld && !Busy && !InCutscene && UI.MenuKey) Run(Menus.Main()); else if (InWorld && !Busy && !InCutscene && !Fighting && UI.MapKey) Run(MapView.Full());
+            if (InWorld && !Busy && !InCutscene && UI.MenuKey) Run(Menus.Main()); else if (InWorld && !Busy && !InCutscene && !Fighting && UI.MapKey) Run(MapView.Full()); else if (InWorld && !Busy && !InCutscene && UI.GuideKey) Guide.I.Ask();
         }
 
         /// Tests and the build check run without a window and must never touch the player's save, unless they ask to.

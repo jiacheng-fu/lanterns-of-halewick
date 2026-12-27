@@ -8,7 +8,7 @@ namespace RPG
     public class CharacterSprite : MonoBehaviour
     {
         public string sheet = "Fighter-M-01"; public Material material;
-        public Vector3 Velocity { get; set; } public bool Lying, Glances; [System.NonSerialized] public Vector2 Shape = Vector2.one;
+        public Vector3 Velocity { get; set; } public bool Lying, Glances; [System.NonSerialized] public int Pose = -1; public int Row => row; [System.NonSerialized] public Vector2 Shape = Vector2.one;
         public void Reload() { if (!sr) sr = GetComponent<SpriteRenderer>(); Apply(1); }
         SpriteRenderer sr; string loaded; float clock, idle, phase, glance; int row = 2, home = 2;
         static readonly int[] cycle = { 0, 1, 2, 1 };
@@ -17,7 +17,7 @@ namespace RPG
         void Apply(int frame)
         {
             if (!sr) return; if (material != null && sr.sharedMaterial != material) sr.sharedMaterial = material;
-            sr.sprite = SpriteBank.Walk(sheet)[row * 3 + frame]; loaded = sheet;
+            var acts = Pose >= 0 ? SpriteBank.Acts(sheet) : null; sr.sprite = acts != null ? acts[row * SpriteBank.Poses + Pose] : SpriteBank.Walk(sheet)[row * 3 + frame]; loaded = sheet;
         }
         public void Face(Vector3 dir)
         {

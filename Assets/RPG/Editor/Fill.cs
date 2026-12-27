@@ -6,11 +6,16 @@ public static partial class WorldBuilder
     /// Hills that carry on past the edge of an area's land. Nobody can walk there; they only fill the view.
     static void Skirt(Region r, Texture2D tex, Color tone, string[] trees)
     {
-        const float S = 6, Far = 96; int nx = Mathf.CeilToInt((r.w + Far * 2) / S), nz = Mathf.CeilToInt((r.l + Far * 2) / S); var v = new List<Vector3>(); var u = new List<Vector2>(); var t = new List<int>(); var beach = new List<int>();
-        float High(float x, float z) { float cx = Mathf.Clamp(x, .5f, r.w - .5f), cz = Mathf.Clamp(z, .5f, r.l - .5f), d = new Vector2(x - cx, z - cz).magnitude, h = Y(cx, cz); if (h < r.water + .6f) return h - d * .1f - .2f; return h - .12f + Mathf.SmoothStep(0, 1, d / 70) * (13 + 16 * (Mathf.PerlinNoise(x * .021f + 50, z * .021f + 50) - .3f)) + Mathf.Min(1, d / 12) * (Mathf.PerlinNoise(x * .09f + 9, z * .09f + 9) - .5f) * 3; }
-        for (int j = 0; j <= nz; j++) for (int i = 0; i <= nx; i++) { float x = -Far + i * S, z = -Far + j * S; if (x > 0 && x < r.w || Mathf.Abs(x) < S || Mathf.Abs(x - r.w) < S) { } v.Add(new Vector3(x, High(x, z), z)); u.Add(new Vector2(x, z) / 6); }
-        for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++) { float x = -Far + i * S, z = -Far + j * S; if (x > 1 && x + S < r.w - 1 && z > 1 && z + S < r.l - 1) continue; int a = j * (nx + 1) + i; (r.id == "Saltcove" && x + S / 2 > 104 ? beach : t).AddRange(new[] { a, a + nx + 1, a + nx + 2, a, a + nx + 2, a + 1 }); }
-        for (int k = 0; k < v.Count; k++) { var p = v[k]; if (p.x > .1f && p.x < r.w - .1f && p.z > .1f && p.z < r.l - .1f) v[k] = p + Vector3.down * 1.6f; }   // tucks the inner row under the real ground
+        // fine lines along the edge of the land, coarse ones further out, so the hills meet the ground without a crack
+        float[] Lines(float s) { var a = new List<float>(); for (float x = -96; x < -5; x += 6) a.Add(x); a.Add(-3); a.Add(-1); for (float x = 0; x < s - .5f; x++) a.Add(x); a.Add(s); a.Add(s + 1); a.Add(s + 3); for (float x = s + 6; x < s + 97; x += 6) a.Add(x); return a.ToArray(); }
+        var X = Lines(r.w); var Z = Lines(r.l); int nx = X.Length - 1, nz = Z.Length - 1; var v = new List<Vector3>(); var u = new List<Vector2>(); var t = new List<int>(); var beach = new List<int>();
+        float High(float x, float z)
+        {
+            float cx = Mathf.Clamp(x, 0, r.w), cz = Mathf.Clamp(z, 0, r.l), d = new Vector2(x - cx, z - cz).magnitude, h = Y(Mathf.Clamp(cx, .01f, r.w - .01f), Mathf.Clamp(cz, .01f, r.l - .01f)), edge = Mathf.Min(1, d), sea = h - d * .1f - .2f * edge;
+            float hill = h - .12f * edge + Mathf.SmoothStep(0, 1, d / 70) * (13 + 16 * (Mathf.PerlinNoise(x * .021f + 50, z * .021f + 50) - .3f)) + Mathf.Min(1, d / 12) * (Mathf.PerlinNoise(x * .09f + 9, z * .09f + 9) - .5f) * 3; return Mathf.Lerp(sea, hill, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(r.water + .3f, r.water + 1.3f, h)));
+        }
+        foreach (float z in Z) foreach (float x in X) { bool under = x > 0 && x < r.w && z > 0 && z < r.l; v.Add(new Vector3(x, under ? (x < 6 || x > r.w - 6 || z < 6 || z > r.l - 6 ? Y(x, z) : 0) - 1.6f : High(x, z), z)); u.Add(new Vector2(x, z) / 6); }   // the inner row is tucked under the real ground
+        for (int j = 0; j < nz; j++) for (int i = 0; i < nx; i++) { if (X[i] >= 3 && X[i + 1] <= r.w - 3 && Z[j] >= 3 && Z[j + 1] <= r.l - 3) continue; int a = j * (nx + 1) + i; (r.id == "Saltcove" && (X[i] + X[i + 1]) / 2 > 104 ? beach : t).AddRange(new[] { a, a + nx + 1, a + nx + 2, a, a + nx + 2, a + 1 }); }
         var m = new Mesh { name = "Far hills", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; m.SetVertices(v); m.SetUVs(0, u); m.subMeshCount = beach.Count > 0 ? 2 : 1; m.SetTriangles(t, 0); if (beach.Count > 0) m.SetTriangles(beach, 1); m.RecalculateNormals(); m.RecalculateBounds(); string mp = $"Assets/RPG/World/{r.id}Hills.mat"; AssetDatabase.DeleteAsset(mp); var mat = new Material(Shader.Find("Standard")) { mainTexture = tex, color = tone }; mat.SetFloat("_Glossiness", 0); mat.SetFloat("_SpecularHighlights", 0); AssetDatabase.CreateAsset(mat, mp);
         var g = new GameObject("Far hills", typeof(MeshFilter), typeof(MeshRenderer)); g.transform.SetParent(root); g.GetComponent<MeshFilter>().sharedMesh = m; g.GetComponent<MeshRenderer>().sharedMaterial = mat; if (beach.Count > 0) { string sp = $"Assets/RPG/World/{r.id}Sand.mat"; AssetDatabase.DeleteAsset(sp); var sand = new Material(mat) { mainTexture = r.ground }; AssetDatabase.CreateAsset(sand, sp); g.GetComponent<MeshRenderer>().sharedMaterials = new[] { mat, sand }; } var spots = new List<Vector2>();
         for (int i = 0; i < 4000 && spots.Count < 210; i++) { float x = Random.Range(-46f, r.w + 46), z = Random.Range(-52f, r.l + 30); if (x > 1 && x < r.w - 1 && z > 1 && z < r.l - 1) continue; float h = High(x, z); if (h < r.water + .8f || spots.Any(q => (q - new Vector2(x, z)).sqrMagnitude < 24)) continue; spots.Add(new Vector2(x, z)); var p = Prop(trees[Random.Range(0, trees.Length)], x, z, Random.Range(0, 360), Random.Range(.9f, 1.5f), .3f, h); foreach (var c in p.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c); }
@@ -33,7 +38,7 @@ public static partial class WorldBuilder
                 case "fruit": { bool red = Random.value < .6f; k.Box(Bit.Wood, Bit.Wood, at, .3f, 1.7f, .3f, face); k.Bush(at + Vector3.up * 2.5f, new Vector3(1.5f, 1.2f, 1.3f), Greens, new[] { red ? Bit.Apple : Bit.Orange }, .12f, .26f); for (int q = 0; q < 5; q++) k.Puff(red ? Bit.Apple : Bit.Orange, G(Random.Range(-1.2f, 1.2f), Random.Range(-.6f, 1)) + Vector3.up * .1f, face, .11f); Block(at, new Vector3(.6f, 2, .6f)); break; }
                 case "hive": for (int q = 0; q < 3; q++) { var f = G(q * 1.1f - 1.1f, 0); k.Box(Bit.Wood, Bit.Wood, f, .6f, .35f, .5f, face); k.Box(Bit.Straw, Bit.Straw, f + Vector3.up * .35f, .5f, .55f, .42f, face); k.Bush(G(q * 1.1f - .6f, .4f) + Vector3.up * .16f, new Vector3(.3f, .2f, .24f), Greens, Beds[q], .7f, .12f); } Block(at, new Vector3(3, 1, .7f)); break;
                 case "rocks": Prop("Rock" + Random.Range(3, 6), p.x, p.y, Random.Range(0, 360), Random.Range(.5f, .8f), .3f); for (int q = 0; q < 5; q++) Fern(k, G(Random.Range(-1.9f, 1.9f), Random.Range(.6f, 1.6f)), r.id == "Frostpeak" ? Bit.Pine : Bit.LeafC, Random.Range(.3f, .5f)); break;
-                case "log": Prop("Trunk_Lumber", p.x, p.y, Random.Range(-40, 40), .8f); for (int q = 0; q < 6; q++) Toad(k, G(Random.Range(-1.6f, 1.6f), Random.Range(.6f, 1.1f)), Random.Range(.12f, .26f)); break;
+                case "log": Prop("Trunk_Lumber", p.x, p.y, Random.Range(-40, 40), .8f); for (int q = 0; q < 6; q++) { var f = G(Random.Range(-1.6f, 1.6f), Random.Range(.6f, 1.1f)); float w = Random.Range(.12f, .26f); if (r.id == "Frostpeak") k.Puff(Bit.Snow, f + Vector3.up * .06f, Vector3.up, w); else Toad(k, f, w); } break;
                 case "toadstools": for (int q = 0; q < 3; q++) { float h = new[] { 2.1f, 1.3f, .9f }[q]; var f = G(new[] { 0, 1.1f, -.95f }[q], new[] { 0, .5f, .6f }[q]); k.Box(Bit.Cloth, Bit.Cloth, f, h * .2f, h * .8f, h * .2f, face); for (int y = 0; y < 3; y++) k.Quad(Bit.Cap, f + Vector3.up * (h * .8f + y * h * .09f), Vector3.right * h * (.52f - y * .13f), Vector3.forward * h * (.52f - y * .13f), Vector3.up + face * .2f, true); k.Quad(Bit.Toad, f + Vector3.up * h * .86f + face * h * .2f, Vector3.right * h * .55f, Vector3.up * h * .32f, face + Vector3.up * .3f, true); } Block(at, new Vector3(2.4f, 1.6f, .8f)); break;
                 case "berries": k.Bush(at + Vector3.up * .7f, new Vector3(1.4f, .95f, 1), Greens, new[] { Random.value < .5f ? Bit.Grape : Bit.Apple }, .22f, .2f); Block(at, new Vector3(2.2f, 1.2f, 1.4f)); break;
                 case "camp":
@@ -56,6 +61,33 @@ public static partial class WorldBuilder
     static void Fern(Dresser k, Vector3 at, Bit leaf, float s) { for (int q = 0; q < 5; q++) { var d = Quaternion.Euler(0, -80 + q * 40, 0) * Vector3.forward; k.Quad(leaf == Bit.LeafC ? Bit.Frond : leaf, at + d * s * .4f + Vector3.up * s * .42f, Vector3.Cross(Vector3.up, d) * s * .3f, (d * .8f + Vector3.up * .8f) * s * .55f, Vector3.up + Vector3.forward * .6f, true); } }
     static void Toad(Dresser k, Vector3 at, float s) => k.Quad(Bit.Toad, at + Vector3.up * s * .9f, Vector3.right * s, Vector3.up * s, Vector3.forward + Vector3.up * .5f, true);
     static void Shell(Dresser k, Vector3 at) => k.Quad(Random.value < .5f ? Bit.Shell : Bit.Star, at + Vector3.up * .05f, Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.right * .13f, Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * .13f, Vector3.up, true);
+    /// Hedges, fences and low walls where the walkable land ends on open ground, so nobody runs into a wall they cannot see.
+    static void Border()
+    {
+        Physics.SyncTransforms(); var player = GameObject.Find("Player"); var bad = Walls.Find(zone.id, player.transform.position, out _); var gates = Object.FindObjectsOfType<Portal>().Select(p => p.transform.position).ToList(); var old = Random.state; Random.InitState(909); var k = new Dresser(); var put = new List<Vector3>(); bool snow = zone.id == "Frostpeak", coast = zone.id == "Saltcove"; var greens = snow ? new[] { Bit.Pine, Bit.Pine, Bit.LeafB } : Greens; int n = 0;
+        float Land(Vector3 p, float y) => Physics.Raycast(new Vector3(p.x, y + 1.5f, p.z), Vector3.down, out var h, 4, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore) ? h.point.y : y;
+        foreach (var (p, d, by) in bad)
+        {
+            if (by != "area limit" || gates.Any(g => (g - p).sqrMagnitude < 30)) continue; var at = p + d * .62f; at.y = Land(at, p.y); if (put.Any(q => (q - at).sqrMagnitude < .62f)) continue; put.Add(at); n++; var along = Vector3.Cross(Vector3.up, d).normalized; float kind = Mathf.PerlinNoise(p.x * .07f + 31, p.z * .07f + 7), r = Random.value;
+            if (kind < (coast ? .5f : .4f))
+            {   // rail fence
+                var a = at - along * .56f; var b = at + along * .56f; a.y = Land(a, at.y); b.y = Land(b, at.y); k.Box(Bit.Wood, Bit.Wood, a + Vector3.down * .1f, .15f, 1.05f, .15f, -d); if (snow) k.Puff(Bit.Snow, a + Vector3.up * .97f, Vector3.up, .12f);
+                foreach (float h in new[] { .42f, .76f }) { var m = (a + b) / 2 + Vector3.up * h; var half = (b - a) / 2 * 1.08f; k.Quad(Bit.Wood, m - d * .05f, half, Vector3.up * .055f, -d, true); k.Quad(Bit.Wood, m + Vector3.up * .055f, half, d * .05f, Vector3.up, true); }
+                if (r < .3f) k.Bush(at + d * .35f + Vector3.up * .25f, new Vector3(.45f, .32f, .3f), greens, snow ? Berries[n % 3] : Beds[n / 9 % Beds.Length], .3f, .17f);
+            }
+            else if (kind < .52f && !coast)
+            {   // low wall of field stones
+                for (int i = 0; i < 4; i++) { var f = at + along * (i * .29f - .43f) + d * Random.Range(-.05f, .05f); f.y = Land(f, at.y) - .06f; k.Box(Bit.Stone, Bit.Stone, f, .33f, Random.Range(.4f, .58f), .42f, Quaternion.Euler(0, Random.Range(-9f, 9f), 0) * -d); }
+                if (snow) for (int i = 0; i < 3; i++) k.Puff(Bit.Snow, at + along * (i * .35f - .35f) + Vector3.up * .5f, Vector3.up, .2f); else if (r < .35f) Fern(k, at - d * .3f, Bit.LeafA, .3f);
+            }
+            else if (coast && p.x < 0 || coast && kind < .72f) for (int i = 0; i < 9; i++) { float h = Random.Range(.35f, .65f); var f = at + along * Random.Range(-.6f, .6f) + d * Random.Range(-.1f, .5f); f.y = Land(f, at.y); k.Quad(Bit.Reed, f + Vector3.up * h, Vector3.right * .2f, new Vector3(Random.Range(-.12f, .12f), h, 0), Vector3.forward + Vector3.up, true); }
+            else
+            {   // hedge
+                float s = Random.Range(.62f, .95f); k.Bush(at + d * .2f + Vector3.up * s * .55f, new Vector3(.8f, s * .8f, .55f), greens, snow ? Berries[(int)(p.x / 14) % 3] : Beds[(int)(p.x / 11 + p.z / 13) % Beds.Length], r < .55f ? .1f : .32f, .24f); if (snow) for (int i = 0; i < 4; i++) k.Puff(Bit.Snow, at + d * .2f + new Vector3(Random.Range(-.5f, .5f), s * 1.15f, Random.Range(-.2f, .3f)), Vector3.up, .2f);
+            }
+        }
+        k.Finish("Border"); Random.state = old; Debug.Log($"[RPG] border {zone.id}: {n} m dressed, {k.quads} squares");
+    }
     /// Small plants and beach finds that people can walk through.
     static void Cover(Region r, int count)
     {

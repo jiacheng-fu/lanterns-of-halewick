@@ -20,6 +20,19 @@ namespace RPG
                 s[r * 3 + c] = Sprite.Create(t, new Rect(c * w, t.height - (r + 1) * h, w, h), new Vector2(.5f, 0), PixelsPerUnit, 0, SpriteMeshType.FullRect);
             return walk[name] = s;
         }
+        static readonly Dictionary<string, Sprite[]> acts = new Dictionary<string, Sprite[]>(); static Dictionary<string, Vector2[]> hands; public const int Poses = 7;
+        /// Fighting poses, 7 for each of the 4 directions: wind up, strike, follow through, raise, aim, hurt, guard. Null for people who never fight.
+        public static Sprite[] Acts(string name)
+        {
+            if (acts.TryGetValue(name, out var s) && (s == null || s[0])) return s; var t = Resources.Load<Texture2D>("Acts/" + name); if (!t) return acts[name] = null; int w = t.width / Poses, h = t.height / 4; s = new Sprite[Poses * 4];
+            for (int r = 0; r < 4; r++) for (int c = 0; c < Poses; c++) s[r * Poses + c] = Sprite.Create(t, new Rect(c * w, t.height - (r + 1) * h, w, h), new Vector2(.5f, 0), PixelsPerUnit, 0, SpriteMeshType.FullRect); return acts[name] = s;
+        }
+        /// Where the weapon hand is in a pose, in metres from the feet.
+        public static Vector2 Hand(string name, int row, int pose)
+        {
+            if (hands == null) { hands = new Dictionary<string, Vector2[]>(); foreach (var l in Resources.Load<TextAsset>("Acts/hands").text.Split('\n')) { var p = l.Trim().Split(' '); if (p.Length < 2) continue; var v = new Vector2[p.Length - 1]; for (int i = 1; i < p.Length; i++) { var q = p[i].Split(','); v[i - 1] = new Vector2(int.Parse(q[0]), int.Parse(q[1])) / PixelsPerUnit; } hands[p[0]] = v; } }
+            return hands.TryGetValue(name, out var a) ? a[row * Poses + pose] : new Vector2(.4f, .75f);
+        }
         public static Sprite Face(string n) => Single("Faces/" + n);
         public static Sprite Monster(string n) => Single("Monsters/" + n);
         static Sprite Single(string path)

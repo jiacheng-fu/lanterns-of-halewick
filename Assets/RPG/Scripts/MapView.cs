@@ -12,7 +12,7 @@ namespace RPG
     /// The small map in the corner and the full map on M. Both are turned to match the camera, so up on the map is up on the screen.
     public static class MapView
     {
-        const float Size = 232, Metres = 78; static RectTransform box, face; static RawImage pic; static readonly List<Image> pool = new List<Image>(); static int used; static Image me; static string shown; static float next; static readonly List<(Vector3 at, Sprite s, Color c, float size)> fixedMarks = new List<(Vector3, Sprite, Color, float)>();
+        const float Size = 232, Metres = 78; static RectTransform box, face; static RawImage pic; static readonly List<Image> pool = new List<Image>(); static int used; static Image me; static string shown; static TMP_Text keyT; static float next; static readonly List<(Vector3 at, Sprite s, Color c, float size)> fixedMarks = new List<(Vector3, Sprite, Color, float)>();
         static readonly Color Gold = new Color(1, .8f, .25f), Blue = new Color(.5f, .85f, 1), Exit = new Color(.75f, 1, .7f);
         public static float Bottom => box && box.gameObject.activeSelf ? Size + 38 : 0;
 
@@ -32,7 +32,7 @@ namespace RPG
         public static void Build(Transform hud)
         {
             face = UI.Panel(hud, new Rect(0, 0, Size + 16, Size + 16)); box = (RectTransform)face.parent; box.name = "Small map"; box.anchorMin = box.anchorMax = box.pivot = Vector2.one; box.anchoredPosition = new Vector2(-28, -24);
-            var r = UI.Node("Ground", face); UI.Put(r, new Rect(8, 8, Size, Size)); pic = r.gameObject.AddComponent<RawImage>(); pic.raycastTarget = false; r.gameObject.AddComponent<RectMask2D>(); me = Mark(r); me.transform.SetParent(face, true); var key = UI.Label(face, "M", 20, new Rect(Size - 18, Size - 22, 30, 28), TextAlignmentOptions.TopLeft, UI.Gold); UI.Shadow(key);
+            var r = UI.Node("Ground", face); UI.Put(r, new Rect(8, 8, Size, Size)); pic = r.gameObject.AddComponent<RawImage>(); pic.raycastTarget = false; r.gameObject.AddComponent<RectMask2D>(); me = Mark(r); me.transform.SetParent(face, true); keyT = UI.Label(face, "M", 20, new Rect(Size - 18, Size - 22, 60, 28), TextAlignmentOptions.TopLeft, UI.Gold); UI.Shadow(keyT);
         }
         static Image Mark(Transform p) { var n = UI.Node("Mark", p); n.anchorMin = n.anchorMax = Vector2.zero; n.pivot = Vector2.one / 2; var i = n.gameObject.AddComponent<Image>(); i.raycastTarget = false; return i; }
         static void Place(Image i, Vector2 at, Sprite s, Color c, float size, float turn = 0) { var r = i.rectTransform; r.anchoredPosition = at; r.sizeDelta = Vector2.one * size; r.localEulerAngles = new Vector3(0, 0, turn); i.sprite = s; i.color = c; if (!i.enabled) i.enabled = true; }
@@ -47,7 +47,7 @@ namespace RPG
         }
         public static void Tick()
         {
-            string scene = SceneManager.GetActiveScene().name; var m = Atlas.Of(scene); var p = PlayerController.I; bool on = m != null && p && Settings.Map.Value == 1; if (box.gameObject.activeSelf != on) box.gameObject.SetActive(on); if (!on) return; if (shown != scene) { shown = scene; pic.texture = Atlas.Art(scene); next = 0; }
+            string scene = SceneManager.GetActiveScene().name; var m = Atlas.Of(scene); var p = PlayerController.I; bool on = m != null && p && Settings.Map.Value == 1; if (box.gameObject.activeSelf != on) box.gameObject.SetActive(on); if (!on) return; if (keyT.text != UI.K("M", "Back")) { keyT.text = UI.K("M", "Back"); keyT.rectTransform.anchoredPosition = new Vector2(Size - (UI.Pad ? 42 : 18), 22 - Size); } if (shown != scene) { shown = scene; pic.texture = Atlas.Art(scene); next = 0; }
             if ((next -= Time.unscaledDeltaTime) < 0) { next = .5f; Gather(fixedMarks); }
             var at = p.transform.position; var c = Uv(m, at); float w = Metres / m.w, h = Metres / m.h; pic.uvRect = new Rect(c.x - w / 2, c.y - h / 2, w, h); used = 0;
             Vector2 Local(Vector3 q) => new Vector2(at.x - q.x, at.z - q.z) * (Size / Metres) + Vector2.one * Size / 2; bool In(Vector2 v, float e) => v.x > e && v.y > e && v.x < Size - e && v.y < Size - e;
@@ -86,7 +86,7 @@ namespace RPG
             Image goal = null; if (Guide.Target.HasValue) { goal = Mark(r); Place(goal, At(Guide.Target.Value), Diamond, Gold, 34); } var pl = PlayerController.I; Place(Mark(r), At(pl.transform.position), Dart, Color.white, 38, Turn(pl.Hero.Facing));
             var side = UI.Panel(pg, new Rect(1400, 130, 450, 900)); var q = Game.I.State.Tracked(); UI.Title(side, "Following", 28, new Rect(34, 30, 380, 40)); UI.Label(side, UI.Objective(out string head), 26, new Rect(34, 122, 390, 170)); UI.Label(side, head, 28, new Rect(34, 78, 390, 44), TextAlignmentOptions.TopLeft, UI.Gold); if (Guide.Hint.Length > 0) UI.Label(side, Guide.Hint, 24, new Rect(34, 230, 390, 60), TextAlignmentOptions.TopLeft, Blue); UI.Divider(side, 30, 300, 390);
             var rows = new[] { (Dart, Color.white, "You"), (Diamond, Gold, "Your quest leads here"), (Diamond, Blue, "Someone needs help"), (Dot, Exit, "Road to another place"), (Dot, new Color(1, .93f, .8f), "Door"), (Dot, new Color(.85f, .6f, .35f), "Rowing boat") }; for (int i = 0; i < rows.Length; i++) { var x = Mark(side); x.rectTransform.anchorMin = x.rectTransform.anchorMax = new Vector2(0, 1); Place(x, new Vector2(54, -356 - i * 50), rows[i].Item1, rows[i].Item2, 28); UI.Label(side, rows[i].Item3, 25, new Rect(86, 338 + i * 50, 340, 40)); }
-            UI.Divider(side, 30, 650, 390); UI.Label(side, "Choose which quest to follow under Quests in the menu.\n\n" + (h > seen ? "Up and Down  Scroll\n" : "") + "M or Esc  Close", 23, new Rect(34, 684, 385, 190), TextAlignmentOptions.TopLeft, UI.Dim);
+            UI.Divider(side, 30, 650, 390); UI.Label(side, "Choose which quest to follow under Quests in the menu.\n\n" + (h > seen ? UI.K("Up and Down", "Left stick") + "  Scroll\n" : "") + UI.K("M or Esc", "B") + "  Close", 23, new Rect(34, 684, 385, 190), TextAlignmentOptions.TopLeft, UI.Dim);
             float down = Mathf.Clamp(h - At(pl.transform.position).y - seen / 2, 0, h - seen); void Slide() => r.anchoredPosition = new Vector2(0, down); Slide();
             yield return null; while (!UI.Cancel && !UI.Confirm && !UI.MapKey) { if (goal) goal.rectTransform.sizeDelta = Vector2.one * (34 + Mathf.Sin(Time.unscaledTime * 5) * 5); if (h > seen) { down = Mathf.Clamp(down - Input.GetAxisRaw("Vertical") * 900 * Time.unscaledDeltaTime - Input.mouseScrollDelta.y * 70, 0, h - seen); Slide(); } yield return null; } Sound.Play("page", .5f); if (pg) UnityEngine.Object.Destroy(pg.gameObject);
         }

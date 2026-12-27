@@ -70,11 +70,28 @@ public static partial class WorldBuilder
     static void Fireflies(Vector3 mid, Vector3 box, int n) => Particles("Night fireflies", root, mid, new Color(.8f, 1, .4f, .9f), n / 5f, 6, .22f, .1f, box, .02f, n, .8f);
     static Material WaterMat(string name, Color shallow, Color deep, float depth, float shore) { string p = "Assets/RPG/World/" + name + ".mat"; AssetDatabase.DeleteAsset(p); var m = new Material(Shader.Find("RPG/Water")); m.SetColor("_Shallow", shallow); m.SetColor("_Deep", deep); m.SetFloat("_Depth", depth); m.SetFloat("_Shore", shore); AssetDatabase.CreateAsset(m, p); return m; }
     static GameObject Water(Vector3 at, float sx, float sz, Material m) { var w = GameObject.CreatePrimitive(PrimitiveType.Plane); w.name = "Water"; Object.DestroyImmediate(w.GetComponent<Collider>()); w.layer = 4; w.transform.position = at; w.transform.localScale = new Vector3(sx / 10, 1, sz / 10); var r = w.GetComponent<Renderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; return w; }
+    /// The house a sign hangs on.
+    static Transform Behind(Vector3 at) => Physics.OverlapSphere(at, 3.5f).Where(c => House(c) || !(c is TerrainCollider) && c.bounds.size.y > 5 && !Loose(c)).OrderBy(c => c.bounds.SqrDistance(at)).Select(c => c.transform).FirstOrDefault();
+    /// Clears grass out of floors, docks, boats, rocks and water, where it would poke through.
+    static void Mow()
+    {
+        Physics.SyncTransforms(); var near = new Collider[64]; foreach (var t in Object.FindObjectsOfType<Terrain>())
+        {
+            var td = t.terrainData; int w = td.detailWidth, h = td.detailHeight, cut = 0; var plane = GameObject.Find("Plane"); float sea = zone.id == "game" && plane ? plane.transform.position.y : -999; foreach (var o in Object.FindObjectsOfType<Transform>()) if (o.name == "Water") sea = o.position.y; var bad = new Dictionary<int, bool>(); var layers = Enumerable.Range(0, td.detailPrototypes.Length).Select(l => td.GetDetailLayer(0, 0, w, h, l)).ToArray();
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++)
+            {
+                if (!layers.Any(l => l[j, i] > 0)) continue; var p = t.transform.position + new Vector3((i + .5f) / w * td.size.x, 0, (j + .5f) / h * td.size.z); p.y = t.SampleHeight(p) + t.transform.position.y; bool off = p.y < sea + .05f;
+                if (!off) { int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * .3f, p + Vector3.up * .8f, .28f, near, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore); for (int q = 0; q < n && !off; q++) off = !(near[q] is TerrainCollider); if (!off) off = Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var u, 1.15f, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore) && !(u.collider is TerrainCollider); }
+                if (off) { cut++; foreach (var l in layers) l[j, i] = 0; }
+            }
+            if (cut > 0) { for (int l = 0; l < layers.Length; l++) td.SetDetailLayer(0, 0, l, layers[l]); EditorUtility.SetDirty(td); } Debug.Log($"[RPG] {t.name}: grass cleared from {cut} places");
+        }
+    }
     /// Shop front: a door to use, a hanging icon and a lantern so it can be spotted from the street.
     static void Entrance(string name, Vector3 at, string spawn, string label, string icon)
     {
         var p = Snap(at, "door " + name, .3f, 0); used.RemoveAt(used.Count - 1); if (Vector3.Distance(p, at) > 4) Debug.Log($"[RPG] WARN door {name} is far from its house: {p} wanted {at}"); var g = new GameObject("Door " + name); g.transform.SetParent(root); g.transform.position = p; var d = g.AddComponent<Door>(); d.scene = "Interiors"; d.spawn = spawn; d.label = label;
-        Spot("At" + spawn, p + Vector3.forward * .4f); var b = new Build(new GameObject("Sign").transform); b.root.SetParent(g.transform, false); b.root.rotation = Quaternion.Euler(0, 180, 0); b.root.position = new Vector3(at.x, p.y, at.z - (name == "Inn" ? -.9f : 1)); b.Box(Dark, 0, 2.75f, 0, .95f, .95f, .08f); b.Box(GoldM, 0, 3.7f, 0, 1.05f, .08f, .12f); b.Finish("Sign"); b.Icon(icon, 0, 3.22f, -.08f, .75f); Glow(b.root, new Color(1, .75f, .42f), 4, .8f);
+        Spot("At" + spawn, p + Vector3.forward * .4f); var b = new Build(new GameObject("Sign").transform); b.root.SetParent(g.transform, false); b.root.rotation = Quaternion.Euler(0, 180, 0); b.root.position = new Vector3(at.x, p.y, at.z - (name == "Inn" ? -.9f : 1)); b.Box(Dark, 0, 2.75f, 0, .95f, .95f, .08f); b.Box(GoldM, 0, 3.7f, 0, 1.05f, .08f, .12f); b.Finish("Sign"); b.Icon(icon, 0, 3.22f, -.08f, .75f); var shop = Behind(b.root.position + Vector3.up * 2); if (shop) { var c = b.root.gameObject.AddComponent<Cling>(); c.to = new[] { shop }; } else Debug.Log("[RPG] WARN no house behind the sign of " + name); Glow(b.root, new Color(1, .75f, .42f), 4, .8f);
     }
     static Animal Beast(string kind, string sheet, Vector3 at, float wander, string quest = null, string flag = null, string item = null)
     { var g = new GameObject("Animal " + sheet); g.transform.SetParent(root); g.transform.position = Snap(at, sheet, .4f, 1f); var a = Agent(g, kind == "cow" ? .55f : .3f); a.avoidancePriority = 80; a.acceleration = 6; a.angularSpeed = 0; var s = new GameObject("Sprite", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>(); s.transform.SetParent(g.transform, false); s.sharedMaterial = spriteMat; s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; s.receiveShadows = true; var n = g.AddComponent<Animal>(); n.kind = kind; n.sheet = sheet; n.wander = wander; n.needsQuest = quest; n.flag = flag; n.questItem = item; return n; }

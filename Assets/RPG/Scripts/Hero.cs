@@ -20,7 +20,7 @@ namespace RPG
         void OnEnable() => Combat.Heroes.Add(this); void OnDisable() => Combat.Heroes.Remove(this);
         public void Setup(string member, bool leader, int order)
         {
-            id = member; Leader = leader; slot = order; sprite.sheet = GameData.Members[id].sprite; sprite.Reload(); body = sprite.GetComponent<SpriteRenderer>(); bodyHome = sprite.transform.localPosition; agent.updateRotation = false; if (!leader) { agent.speed = 6.5f; agent.acceleration = 40; agent.stoppingDistance = .3f; agent.avoidancePriority = 60 + order; agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance; }
+            if (act != null) Rest(); id = member; Leader = leader; slot = order; sprite.sheet = GameData.Members[id].sprite; sprite.Reload(); body = sprite.GetComponent<SpriteRenderer>(); bodyHome = sprite.transform.localPosition; agent.updateRotation = false; if (!leader) { agent.speed = 6.5f; agent.acceleration = 40; agent.stoppingDistance = .3f; agent.avoidancePriority = 60 + order; agent.obstacleAvoidanceType = ObstacleAvoidanceType.LowQualityObstacleAvoidance; }
             if (!weapon) { var g = new GameObject("Weapon", typeof(SpriteRenderer)); g.transform.SetParent(sprite.transform, false); weapon = g.GetComponent<SpriteRenderer>(); weapon.sharedMaterial = body.sharedMaterial; weapon.enabled = false; }
         }
 
@@ -35,75 +35,153 @@ namespace RPG
             if (Combat.Paused || !Alive || swing > 0 || dodge > 0) return; if (dir.sqrMagnitude < .01f) dir = Facing; dir = Aim(dir, Melee ? 3.4f : 13, Melee ? 80 : 30); Look(dir); sprite.Face(dir); if (combo <= 0) step = 0; var el = WeaponElement;
             if (Melee)
             {
-                bool big = step == 2; swing = big ? .46f : .3f; StartCoroutine(Swing(dir, big)); Sound.Any("swing", 3, .7f); var push = Combat.Nearest(transform.position, 1.2f) ? .1f : .45f; if (agent.isOnNavMesh) agent.Move(dir * push);
-                foreach (var f in Combat.Foes.ToList()) { var d = Combat.Flat(f.transform.position - transform.position); if (!f.Alive || d.magnitude - f.Radius > (big ? 2.7f : 2.2f) || d.magnitude > f.Radius + .4f && Vector3.Angle(d, dir) > (big ? 110 : 75)) continue; Strike(f, big ? 1.25f : .72f, el, false, dir * (big ? 1.3f : .35f), big); }
+                bool big = step == 2; swing = big ? .5f : .32f; int now = step; var push = Combat.Nearest(transform.position, 1.2f) ? .1f : big ? .7f : .45f; Sound.Any("swing", 3, .7f);
+                Begin(Swing(dir, now, () =>
+                {
+                    if (agent.isOnNavMesh) agent.Move(dir * push); Cut(dir, now, big ? 1.25f : 1, SwordC); if (big) Fx.Play("dust", transform.position + dir * 1.1f + Vector3.up * .15f, .9f);
+                    foreach (var f in Combat.Foes.ToList()) { var d = Combat.Flat(f.transform.position - transform.position); if (!f.Alive || d.magnitude - f.Radius > (big ? 2.7f : 2.2f) || d.magnitude > f.Radius + .4f && Vector3.Angle(d, dir) > (big ? 110 : 75)) continue; Strike(f, big ? 1.25f : .72f, el, false, dir * (big ? 1.3f : .35f), big); }
+                }));
             }
             else
             {
-                bool big = step == 2; swing = Magic ? .42f : .36f; StartCoroutine(Swing(dir, false)); Sound.Play(Magic ? "magic" : "swing3", .45f); var c = Magic ? (id == "elise" ? Tint(Element.Light) : Tint(Element.Staff)) : Arrow; float pow = big ? .95f : .6f;
-                Projectile.Fire(transform.position + dir * .5f, dir, Magic ? 15 : 24, 15, Magic ? .4f : .3f, c, !Magic, true, f => Strike(f, pow, el, Magic, dir * .4f, false), null);
+                bool big = step == 2; swing = Magic ? .42f : .36f; var c = Magic ? (id == "elise" ? Tint(Element.Light) : Tint(Element.Staff)) : Arrow; float pow = big ? .95f : .6f; string look = !Magic ? "arrow" : id == "elise" ? "light" : "orb";
+                Begin(Loose(dir, Magic, () => { Sound.Play(Magic ? "magic" : "swing3", .45f); if (Magic) Fx.Play("hit", Tip(dir), .45f, c); Projectile.Fire(transform.position + dir * .5f, dir, Magic ? 15 : 24, 15, Magic ? .4f : .3f, c, !Magic, true, f => Strike(f, pow, el, Magic, dir * .4f, false), null, false, look); }));
             }
             step = (step + 1) % 3; combo = .75f;
         }
         void Strike(FieldEnemy f, float power, Element el, bool magic, Vector3 push, bool heavy)
-        { bool weak = f.def.weak.Contains(el); int n = Rules.HeroHit(M, f, power * Share, magic, Combat.I.AttackUp, weak); f.Hit(n, el, weak, push, heavy, this); M.sp = Mathf.Min(M.MaxSp, M.sp + (heavy ? 2 : 1)); }
+        { if (!f || !f.Alive || M == null) return; Fx.Play("hit", f.transform.position + Vector3.up * Mathf.Min(f.Tall * .5f, 1.6f) - Facing * .3f, heavy ? 1.1f : .7f, Color.Lerp(Color.white, Tint(el), .5f), Random.Range(0, 90), false, false, 24); bool weak = f.def.weak.Contains(el); int n = Rules.HeroHit(M, f, power * Share, magic, Combat.I.AttackUp, weak); f.Hit(n, el, weak, push, heavy, this); M.sp = Mathf.Min(M.MaxSp, M.sp + (heavy ? 2 : 1)); }
 
         public bool CanCast(SkillDef s) => Alive && s.level <= M.level && M.sp >= s.cost && Cooldown(s) <= 0;
         public float Cooldown(SkillDef s) => ready.TryGetValue(s.id, out var t) ? Mathf.Max(0, t - Time.time) : 0; public static float CooldownLength(SkillDef s) => 1.5f + s.cost * .28f;
         public bool Cast(SkillDef s, Vector3 dir)
         {
             if (Combat.Paused || swing > 0 || dodge > 0) return false; if (!CanCast(s)) { if (Leader) { Sound.Play("cancel", .6f); if (M.sp < s.cost) CombatHud.Say(transform.position, "Not enough SP", UI.Dim); } return false; }
-            if (dir.sqrMagnitude < .01f) dir = Facing; dir = Aim(dir, 14, 60); Look(dir); sprite.Face(dir); M.sp -= s.cost; ready[s.id] = Time.time + CooldownLength(s); swing = .45f; if (Leader) CombatHud.Say(transform.position + Vector3.up, s.name, UI.Gold); StartCoroutine(Perform(s, dir)); return true;
+            if (dir.sqrMagnitude < .01f) dir = Facing; dir = Aim(dir, 14, 60); Look(dir); sprite.Face(dir); M.sp -= s.cost; ready[s.id] = Time.time + CooldownLength(s); swing = .45f; if (Leader) CombatHud.Say(transform.position + Vector3.up, s.name, UI.Gold); Begin(Perform(s, dir)); return true;
         }
+        /// Every skill has its own moves. Damage lands when the picture does.
         IEnumerator Perform(SkillDef s, Vector3 dir)
         {
-            var c = Tint(s.element); Combat.Burst(transform.position + Vector3.up, c, 12, 2.5f, .14f);
-            if (s.heal) { Sound.Play("heal", .7f); int v = Mathf.RoundToInt(M.Mag * s.power + 14); var to = s.target == Target.AllAllies ? Combat.Heroes.Where(h => h.Alive).ToList() : Combat.Heroes.Where(h => h.Alive).OrderBy(h => (float)h.M.hp / h.M.MaxHp).Take(1).ToList(); foreach (var h in to) h.Heal(v); yield break; }
-            if (s.buffAtk > 0 || s.buffDef > 0) { Sound.Play("buff", .8f); Combat.I.Buff(s.buffAtk, s.buffDef, 14); foreach (var h in Combat.Heroes) if (h.Alive) { Combat.Burst(h.transform.position + Vector3.up, UI.Gold, 14, 3, .14f); CombatHud.Say(h.transform.position + Vector3.up * .6f, s.buffAtk > 0 ? "Attack up" : "Defence up", UI.Gold); } yield break; }
-            StartCoroutine(Swing(dir, true)); Sound.Play(s.magic ? "spell" : "swing1", .6f);
-            if (s.target == Target.AllEnemies)
+            var c = Tint(s.element); var me = transform.position;
+            if (s.heal || s.buffAtk > 0 || s.buffDef > 0)
             {
-                var near = Combat.Nearest(transform.position, 13); var at = s.element == Element.Sword || !near ? transform.position : near.transform.position; float r = s.element == Element.Sword ? 4 : 5.5f;
-                for (int i = 0; i < s.hits; i++) { yield return Wait(.18f); Ring(at, r, c); foreach (var f in Combat.Foes.ToList()) if (f && f.Alive && Combat.Flat(f.transform.position - at).magnitude < r + f.Radius) { if (s.magic) Combat.Burst(f.transform.position + Vector3.up * .8f, c, 22, 6, .28f); Strike(f, s.power, s.element, s.magic, Combat.Flat(f.transform.position - at).normalized * .8f, true); } CameraRig.Kick(.25f); }
+                var glow = s.heal ? new Color(.55f, 1, .6f) : s.buffAtk > 0 ? new Color(1, .65f, .25f) : new Color(1, .9f, .5f); swing = .6f; Rune(me, 1, glow); Pose(6); yield return Wait(.12f); Pose(3); Arm(dir, 90); Combat.Burst(me + Vector3.up * 1.6f, glow, 14, 2.5f, .14f); yield return Wait(.16f); Sound.Play(s.heal ? "heal" : "buff", .8f);
+                if (s.heal) { int v = Mathf.RoundToInt(M.Mag * s.power + 14); var to = s.target == Target.AllAllies ? Combat.Heroes.Where(h => h.Alive).ToList() : Combat.Heroes.Where(h => h.Alive).OrderBy(h => (float)h.M.hp / h.M.MaxHp).Take(1).ToList(); foreach (var h in to) { h.Heal(v); Fx.Play("heal", h.transform.position, 1, null, 0, false, false, 12, 0, h.transform); if (s.target == Target.AllAllies) Fx.Play("pillar", h.transform.position, .7f, new Color(.7f, 1, .7f, .8f), 0, false, false, 16, 0, h.transform); } }
+                else { Combat.I.Buff(s.buffAtk, s.buffDef, 14); foreach (var h in Combat.Heroes) if (h.Alive) { Fx.Play(s.buffAtk > 0 ? "rally" : "ward", h.transform.position, 1, null, 0, false, false, 12, 0, h.transform); if (s.buffDef > 0) Fx.Play("dome", h.transform.position - Vector3.up * .1f, .75f, null, 0, false, false, 11, 0, h.transform); CombatHud.Say(h.transform.position + Vector3.up * .6f, s.buffAtk > 0 ? "Attack up" : "Defence up", UI.Gold); } if (s.buffAtk > 0) CameraRig.Kick(.15f); }
+                yield return Wait(.28f); yield break;
+            }
+            switch (s.id)
+            {
+                case "sweep":   // a full turn with the blade out
+                {
+                    swing = .55f; Pose(0); Arm(dir, 130); yield return Wait(.12f); Sound.Any("swing", 3, .8f); Fx.Play("spin", me + Vector3.up * .7f, 1.45f, SwordC, 0, false, false, 20, 0, transform); Fx.Play("dust", me + Vector3.up * .1f, 1.4f, null, 0, false, false, 14); bool hit = false;
+                    for (float t = 0; t < .3f;) { if (!Combat.Paused) t += Time.deltaTime; float a = t / .3f * 400; var d = Quaternion.Euler(0, a, 0) * dir; sprite.Face(d); Pose(1); Arm(d, 0); if (!hit && t > .1f) { hit = true; Area(me, 4, s, c); } yield return null; }
+                    sprite.Face(dir); Pose(2); Arm(dir, -50); yield return Wait(.1f); yield break;
+                }
+                case "blaze": case "bliz":
+                {
+                    swing = .75f; var near = Combat.Nearest(me, 13); var at = near ? near.transform.position : me + dir * 4; Rune(me, 1, c); Rune(at, 2.3f, c); Sound.Play("spell", .7f); Pose(6); yield return Wait(.14f); Pose(3); Arm(dir, 90); yield return Wait(.26f); Pose(1); Arm(dir, 0); CameraRig.Kick(.35f); if (near) at = near.transform.position;
+                    bool fire = s.id == "blaze"; if (!fire) for (int i = 0; i < 3; i++) Fx.Play("gust", at + Vector3.up * (.6f + i * .7f), 2f - i * .35f, new Color(1, 1, 1, .6f), i * 60, i == 1, false, 13, i * .05f); else Fx.Play("fireburst", at + Vector3.up, 1.9f, null, 0, false, false, 16);
+                    for (int i = 0; i < 13; i++) { float r = i == 0 ? 0 : i < 5 ? 2.1f : 4.2f; var p = Ground(at + Quaternion.Euler(0, i * (i < 5 ? 90 : 45) + 20, 0) * Vector3.forward * r); Fx.Play(fire ? "flame" : "icespike", p, Random.Range(.9f, 1.25f), null, 0, false, false, fire ? 14 : 12, r * .045f); }
+                    yield return Wait(.08f); Sound.Any("hit", 3, .7f); Area(at, 5.5f, s, c); yield return Wait(.25f); yield break;
+                }
+                case "rain":   // shoots at the sky, and the arrows come down
+                {
+                    swing = .7f; Pose(3); Arm(dir, 90, true); yield return Wait(.12f); for (int i = 0; i < 3; i++) { Sound.Play("swing3", .4f); Fx.Drop("arrow", me + Vector3.up * 1.6f, me + Vector3.up * 13 + dir * 2, .2f, i * .05f, null); } yield return Wait(.26f); var near = Combat.Nearest(me, 13); var at = near ? near.transform.position : me + dir * 5; Rune(at, 2.2f, new Color(1, .85f, .5f, .7f));
+                    for (int k = 0; k < s.hits; k++) { for (int i = 0; i < 12; i++) { var o = Random.insideUnitCircle * 4.8f; var p = Ground(at + new Vector3(o.x, 0, o.y)); Fx.Drop("arrow", p + Vector3.up * 11 - dir * 2.5f, p, .22f, i * .012f, () => Fx.Play("dust", p + Vector3.up * .15f, .5f, null, 0, false, false, 18)); } yield return Wait(.24f); if (near) at = near.transform.position; Area(at, 5.5f, s, c); CameraRig.Kick(.2f); Sound.Any("hit", 3, .5f); } yield break;
+                }
+                case "snipe":   // holds the string, then lets go
+                {
+                    swing = .8f; Pose(4); Arm(dir, 0, true); Rune(me, .8f, c); for (float t = 0; t < .42f;) { if (!Combat.Paused) { t += Time.deltaTime; var p = Tip(dir) + Random.onUnitSphere * .9f; Sparks.Emit(p, c, 1, .2f, .12f, .2f); } var foe = Combat.Nearest(transform.position, 18, dir, 50); if (foe) { dir = Combat.Flat(foe.transform.position - transform.position).normalized; Look(dir); sprite.Face(dir); Arm(dir, 0, true); } yield return null; }
+                    Sound.Play("spell", .6f); Sound.Play("swing3", .8f); CameraRig.Kick(.45f); Fx.Play("thrust", Tip(dir) + dir * 1.4f, 1.6f, c, Fx.Angle(dir), false, false, 14); Fx.Play("hit", Tip(dir), 1.1f, c); if (agent.isOnNavMesh) agent.Move(-dir * .35f);
+                    Projectile.Fire(transform.position + dir * .5f, dir, 36, 20, .6f, c, true, true, f => { Fx.Play("hit", f.transform.position + Vector3.up, 1.7f, c); Strike(f, s.power, s.element, false, dir * 1.2f, true); }, null, true); yield return Wait(.26f); yield break;
+                }
+            }
+            if (s.element == Element.Sword || s.element == Element.Dagger)
+            {
+                var blade = s.id == "tide" ? new Color(.55f, .85f, 1) : s.id == "stab" ? new Color(.8f, .6f, 1) : SwordC;
+                for (int i = 0; i < s.hits; i++)
+                {
+                    bool last = i == s.hits - 1; swing = .3f; var t = Combat.Nearest(transform.position, s.id == "stab" ? 7 : 5.5f); Pose(i % 2 == 0 ? 0 : 2); Arm(dir, i % 2 == 0 ? 125 : -50); yield return Wait(i == 0 ? .08f : .03f);
+                    if (t) { var d = Combat.Flat(t.transform.position - transform.position); Look(d); dir = Facing; sprite.Face(dir); float gap = d.magnitude - t.Radius - 1.05f; if (gap > .1f && agent.isOnNavMesh) for (int k = 0; k < 4; k++) { Fx.Echo(body, new Color(blade.r, blade.g, blade.b, .55f)); agent.Move(dir * gap / 4); yield return null; } }
+                    Pose(1); Arm(dir, 0); Sound.Any("swing", 3, .7f); Fx.Echo(body, new Color(blade.r, blade.g, blade.b, .5f));
+                    if (s.id == "stab") Fx.Play("thrust", transform.position + dir * 1.3f + Vector3.up * .75f, 1.1f, blade, Fx.Angle(dir), false, false, 18); else { Cut(dir, i, last ? 1.5f : 1.15f, blade); if (s.id == "tide") Fx.Play("gust", transform.position + dir * 1.2f + Vector3.up * .7f, last ? 1.5f : .8f, new Color(1, 1, 1, .8f), i * 80, i % 2 == 1, false, 22); }
+                    if (t && t.Alive) Strike(t, s.power, s.element, false, dir * (last ? 1 : .2f), last); if (last) CameraRig.Kick(.3f); yield return Wait(last ? .06f : .09f); if (last) { Pose(2); Arm(dir, -50); yield return Wait(.14f); }
+                }
                 yield break;
             }
+            if (s.magic)
+            {   // fireball, icicle, light
+                swing = .55f; Rune(me, .9f, c); Sound.Play("spell", .6f); Pose(6); Arm(dir, 60); yield return Wait(.1f); Pose(3); Arm(dir, 90); for (int i = 0; i < 8; i++) Sparks.Emit(Tip(dir) + Random.onUnitSphere * .6f, c, 1, .3f, .14f, .25f); yield return Wait(.14f); Pose(1); Arm(dir, 0); Fx.Play("hit", Tip(dir), .8f, c); string look = s.element == Element.Fire ? "fireball" : s.element == Element.Ice ? "icicle" : "light";
+                Projectile.Fire(transform.position + dir * .6f, dir, 17, 18, .7f, c, false, true, f =>
+                {
+                    var p = f.transform.position; if (s.element == Element.Fire) Fx.Play("fireburst", p + Vector3.up * .8f, 1.15f, null, 0, false, false, 18); else if (s.element == Element.Ice) Fx.Play("icespike", p, 1, null, 0, false, false, 13); else Fx.Play("pillar", p, 1.1f, null, 0, false, false, 15);
+                    Combat.Burst(p + Vector3.up * .8f, c, 22, 6, .24f); CameraRig.Kick(.2f); Strike(f, s.power, s.element, true, dir * .8f, true);
+                }, null, false, look); yield return Wait(.2f); yield break;
+            }
             for (int i = 0; i < s.hits; i++)
-            {
-                if (s.element == Element.Sword || s.element == Element.Dagger) { var t = Combat.Nearest(transform.position, 4.5f); if (t) { var d = Combat.Flat(t.transform.position - transform.position); Look(d); if (d.magnitude > t.Radius + 1.3f && agent.isOnNavMesh) agent.Move(d.normalized * (d.magnitude - t.Radius - 1.1f)); Slash(Facing, true); Strike(t, s.power, s.element, false, Facing * .3f, i == s.hits - 1); Sound.Any("swing", 3, .6f); } swing = .25f; yield return Wait(.14f); }
-                else { bool huge = s.power > 2.5f; Projectile.Fire(transform.position + dir * .5f, dir, huge ? 34 : s.magic ? 17 : 26, 18, s.magic ? .7f : huge ? .6f : .35f, c, !s.magic, true, f => { Combat.Burst(f.transform.position + Vector3.up * .8f, c, s.magic ? 26 : 8, 6, .26f); Strike(f, s.power, s.element, s.magic, dir * .8f, true); }, null, huge); yield return Wait(.13f); }
+            {   // quick shots
+                swing = .35f; Pose(4); Arm(dir, 0, true); yield return Wait(i == 0 ? .1f : .06f); Sound.Play("swing3", .5f); Fx.Play("thrust", Tip(dir) + dir * .5f, .7f, c, Fx.Angle(dir), false, false, 22);
+                Projectile.Fire(transform.position + dir * .5f, dir, 26, 18, .35f, c, true, true, f => Strike(f, s.power, s.element, false, dir * .8f, true), null); if (agent.isOnNavMesh) agent.Move(-dir * .12f); yield return Wait(.08f);
             }
         }
-        static void Ring(Vector3 p, float r, Color c) { for (int i = 0; i < 36; i++) { var d = Quaternion.Euler(0, i * 10, 0) * Vector3.forward * r; Sparks.Emit(p + d * Random.Range(.3f, 1) + Vector3.up * .3f, c, 1, 2.5f, .3f); } }
+        void Area(Vector3 at, float r, SkillDef s, Color c) { foreach (var f in Combat.Foes.ToList()) if (f && f.Alive && Combat.Flat(f.transform.position - at).magnitude < r + f.Radius) { if (s.magic) Combat.Burst(f.transform.position + Vector3.up * .8f, c, 16, 6, .22f); Strike(f, s.power, s.element, s.magic, Combat.Flat(f.transform.position - at).normalized * .8f, true); } }
+        static Vector3 Ground(Vector3 p) => Physics.Raycast(p + Vector3.up * 3, Vector3.down, out var h, 7, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore) ? h.point : p;
+        static void Rune(Vector3 at, float size, Color c) => Fx.Play("rune", at + Vector3.up * .09f, size * .62f, new Color(c.r, c.g, c.b, .85f), 0, false, true, 11);
         static IEnumerator Wait(float t) { while (t > 0) { if (!Combat.Paused) t -= Time.deltaTime; yield return null; } }
 
         public void Dodge(Vector3 dir)
-        { if (Combat.Paused || !Alive || dodge > 0 || dodgeWait > 0) return; dodgeDir = dir.sqrMagnitude > .01f ? Combat.Flat(dir).normalized : -Facing; dodge = .34f; dodgeWait = .75f; swing = 0; Sound.Play("cancel", .8f); Combat.Burst(transform.position + Vector3.up * .15f, new Color(.8f, .75f, .65f, .6f), 8, 1.5f, .25f); }
+        { if (Combat.Paused || !Alive || dodge > 0 || dodgeWait > 0) return; dodgeDir = dir.sqrMagnitude > .01f ? Combat.Flat(dir).normalized : -Facing; dodge = .34f; dodgeWait = .75f; swing = 0; Rest(); Fx.Play("dust", transform.position + Vector3.up * .2f, .7f, null, 0, false, false, 16); Sound.Play("cancel", .8f); Combat.Burst(transform.position + Vector3.up * .15f, new Color(.8f, .75f, .65f, .6f), 8, 1.5f, .25f); }
         public void Hurt(int n, Vector3 from)
         {
             if (!Alive || safe > 0) return; if (dodge > 0) { if (Leader) { CombatHud.Say(transform.position + Vector3.up, "Dodged!", new Color(.6f, .9f, 1)); M.sp = Mathf.Min(M.MaxSp, M.sp + 3); safe = .3f; } return; }
-            if (!Leader) n = Mathf.Max(1, n / 2); M.hp = Mathf.Max(0, M.hp - n); flash = .16f; safe = Leader ? .55f : .3f; CombatHud.Number(transform.position + Vector3.up * 1.2f, n, new Color(1, .42f, .36f), Leader ? 1.1f : .8f); Combat.Burst(transform.position + Vector3.up * .9f, new Color(1, .3f, .25f), 8, 3, .14f); Sound.Any("hit", 3, .6f);
+            if (!Leader) n = Mathf.Max(1, n / 2); M.hp = Mathf.Max(0, M.hp - n); flash = .16f; if (swing <= 0) Begin(Flinch()); safe = Leader ? .55f : .3f; CombatHud.Number(transform.position + Vector3.up * 1.2f, n, new Color(1, .42f, .36f), Leader ? 1.1f : .8f); Combat.Burst(transform.position + Vector3.up * .9f, new Color(1, .3f, .25f), 8, 3, .14f); Sound.Any("hit", 3, .6f);
             if (Leader) { CameraRig.Kick(.3f); if (agent.isOnNavMesh) agent.Move(Combat.Flat(transform.position - from).normalized * .5f); }
             if (M.hp <= 0) { CombatHud.Say(transform.position + Vector3.up, M.Def.name + " is down!", new Color(1, .5f, .4f)); Combat.I.HitStop(.12f); }
         }
         public void Heal(int n) { if (M == null) return; M.hp = Mathf.Min(M.MaxHp, M.hp + n); CombatHud.Number(transform.position + Vector3.up * 1.2f, n, new Color(.5f, 1, .55f), 1, "+"); Combat.Burst(transform.position + Vector3.up * .6f, new Color(.5f, 1, .55f), 16, 2.2f, .16f); }
 
         // ---------------------------------------------------------------- visuals
-        void Slash(Vector3 dir, bool big)
+        Coroutine act; string held; static readonly Dictionary<string, Sprite> grips = new Dictionary<string, Sprite>();
+        void Begin(IEnumerator moves) { Rest(); act = StartCoroutine(Run(moves)); }
+        IEnumerator Run(IEnumerator moves) { yield return moves; act = null; Rest(); }
+        /// Drops whatever move was going on and stands normally.
+        void Rest() { if (act != null) { StopCoroutine(act); act = null; } StopMoves(); if (sprite) { sprite.Pose = -1; sprite.transform.localPosition = bodyHome; } if (weapon) weapon.enabled = false; }
+        void StopMoves() { StopAllCoroutines(); }
+        void Pose(int p) { sprite.Pose = p; }
+        /// The weapon, held where the hand is.
+        Sprite Grip()
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.name = "Slash"; var r = q.GetComponent<Renderer>(); r.material = new Material(Shader.Find("Sprites/Default")) { mainTexture = Resources.Load<Texture2D>("UI/slash"), color = new Color(1.5f, 1.45f, 1.25f, .95f) }; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            q.transform.position = transform.position + dir * .9f + Vector3.up * .85f; q.transform.rotation = Quaternion.LookRotation(Vector3.down, dir) * Quaternion.Euler(-18, 0, step % 2 == 0 ? 0 : 180); if (step % 2 == 1) q.transform.rotation = Quaternion.LookRotation(Vector3.up, dir) * Quaternion.Euler(18, 0, 0); q.AddComponent<Fader>().Begin(.17f, big ? 3.8f : 2.9f);
+            string w = string.IsNullOrEmpty(M.weapon) ? "sword1" : M.weapon; if (grips.TryGetValue(w, out var g) && g) return g; var icon = UI.Icon(w); if (!icon) return null; var hold = WeaponElement == Element.Bow ? new Vector2(.3f, .34f) : WeaponElement == Element.Staff && !w.StartsWith("mace") ? new Vector2(.6f, .4f) : new Vector2(.77f, .25f); return grips[w] = Sprite.Create(icon.texture, icon.rect, hold, icon.rect.width / 1.05f, 0, SpriteMeshType.FullRect);
         }
-        IEnumerator Swing(Vector3 dir, bool big)
+        /// turn is the angle of the weapon seen from the side: 90 is straight up, 0 straight at the target.
+        void Arm(Vector3 dir, float turn, bool aim = false)
         {
-            weapon.sprite = UI.Icon(string.IsNullOrEmpty(M.weapon) ? "sword1" : M.weapon); if (Melee) Slash(dir, big); var cam = Camera.main; float side = cam && Vector3.Dot(dir, cam.transform.right) < 0 ? -1 : 1, len = big ? .3f : .22f; weapon.enabled = weapon.sprite; weapon.transform.localScale = Vector3.one * 2.4f;
-            for (float t = 0; t < len; t += Time.deltaTime) { float k = Mathf.SmoothStep(0, 1, t / len), a = Melee ? Mathf.Lerp(70, -80, k) : 0; weapon.transform.localPosition = new Vector3(side * .42f, .75f, -.08f) + Quaternion.Euler(0, 0, side * a) * Vector3.up * (Melee ? .3f : .05f); weapon.transform.localRotation = Quaternion.Euler(0, 0, side * (a - 10)); weapon.flipX = side > 0; sprite.transform.localPosition = bodyHome + dir * Mathf.Sin(k * Mathf.PI) * .16f; yield return null; }
-            weapon.enabled = false; sprite.transform.localPosition = bodyHome;
+            weapon.sprite = Grip(); weapon.enabled = weapon.sprite; if (!weapon.enabled) return; int row = sprite.Row, pose = Mathf.Max(0, sprite.Pose); var hand = SpriteBank.Hand(sprite.sheet, row, pose); float a = row == 1 ? turn : row == 3 ? 180 - turn : row == 2 ? turn > 80 ? turn - 25 : turn - 95 : turn > 80 ? turn - 40 : 100 - turn * .6f; bool bow = WeaponElement == Element.Bow; if (bow) a = turn > 80 ? 90 : Fx.Angle(dir);
+            weapon.transform.localPosition = new Vector3(hand.x, hand.y, row == 0 ? .05f : -.05f); weapon.transform.localRotation = Quaternion.Euler(0, 0, a - (bow ? 225 : 135)); weapon.flipX = false;
         }
+        Vector3 Tip(Vector3 dir) { var h = SpriteBank.Hand(sprite.sheet, sprite.Row, Mathf.Max(0, sprite.Pose)); return sprite.transform.TransformPoint(new Vector3(h.x, h.y, -.1f)) + dir * .45f; }
+        void Cut(Vector3 dir, int n, float size, Color c) => Fx.Play("slash", transform.position + dir * .55f + Vector3.up * .8f, size * .86f, c, Fx.Angle(dir) + (n % 3 == 2 ? 0 : n % 2 == 0 ? 12 : -12), n % 2 == 1, false, 26, 0, transform);
+        /// Sword swing: down, back up, and a leaping blow as the third.
+        IEnumerator Swing(Vector3 dir, int n, System.Action land)
+        {
+            bool big = n == 2, back = n == 1; float ready = big ? .13f : .045f, cut = big ? .09f : .1f, after = big ? .2f : .11f, from = back ? -60 : big ? 150 : 125, to = back ? 110 : big ? -65 : -50; int first = back ? 2 : 0, last = back ? 0 : 2;
+            for (float t = 0; t < ready; t += Time.deltaTime) { float k = t / ready; Pose(first); Arm(dir, from); sprite.transform.localPosition = bodyHome - dir * .1f * k + Vector3.up * (big ? .45f * Mathf.Sin(k * Mathf.PI * .5f) : 0); yield return null; }
+            bool done = false; for (float t = 0; t < cut; t += Time.deltaTime) { float k = Mathf.SmoothStep(0, 1, t / cut); Pose(1); Arm(dir, Mathf.Lerp(from, to, k)); sprite.transform.localPosition = bodyHome + dir * .24f * k + Vector3.up * (big ? .45f * (1 - k) : 0); if (!done && (k > .3f || big && k > .6f)) { done = true; land(); } yield return null; } if (!done) land();
+            for (float t = 0; t < after; t += Time.deltaTime) { float k = t / after; Pose(last); Arm(dir, to); sprite.transform.localPosition = bodyHome + dir * .24f * (1 - k * k); yield return null; }
+        }
+        /// Bow shot or staff bolt.
+        IEnumerator Loose(Vector3 dir, bool magic, System.Action land)
+        {
+            Pose(magic ? 3 : 4); for (float t = 0; t < .09f; t += Time.deltaTime) { Arm(dir, magic ? 95 : 0); sprite.transform.localPosition = bodyHome - dir * .06f * t / .09f; yield return null; } if (magic) Pose(1); land();
+            for (float t = 0; t < .2f; t += Time.deltaTime) { Arm(dir, magic ? 5 : 0); sprite.transform.localPosition = bodyHome + dir * (magic ? .14f : -.12f) * (1 - t / .2f); yield return null; }
+        }
+        IEnumerator Flinch() { Pose(5); for (float t = 0; t < .2f; t += Time.deltaTime) { sprite.transform.localPosition = bodyHome + (Vector3)(Random.insideUnitCircle * .05f * (1 - t / .2f)); yield return null; } }
 
         void Update()
         {
             if (Game.I == null || M == null || body == null) return; bool pause = Combat.Paused; float dt = pause ? 0 : Time.deltaTime; swing -= dt; combo -= dt; dodgeWait -= dt; safe -= dt; flash -= dt;
-            if (dodge > 0) { dodge -= dt; if (agent.isOnNavMesh) agent.Move(dodgeDir * 12.5f * dt); sprite.Velocity = dodgeDir * 8; }
+            if (dodge > 0) { if (Time.frameCount % 3 == 0) Fx.Echo(body, new Color(.6f, .85f, 1, .4f), .22f); dodge -= dt; if (agent.isOnNavMesh) agent.Move(dodgeDir * 12.5f * dt); sprite.Velocity = dodgeDir * 8; }
             body.color = !Alive ? new Color(.45f, .45f, .55f) : flash > 0 ? new Color(1, .35f, .3f) : dodge > 0 ? new Color(.75f, .9f, 1) : Color.white; sprite.Lying = !Alive; float tilt = dodge > 0 ? .8f : 1; sprite.Shape = new Vector2(1 / tilt, tilt);
             if (!Leader) Follow(pause);
         }

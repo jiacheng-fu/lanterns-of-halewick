@@ -11,7 +11,7 @@ namespace RPG
     {
         public class Piece
         {
-            public Transform root; public Renderer[] rs; public Collider[] cols; public Renderer[] leaves; public bool walk, hide, shadowOnly; public float fade, clear, back; public Material[][] own, ghost; public ShadowCastingMode[] cast;
+            public Transform root; public Renderer[] rs; public Collider[] cols; public Renderer[] leaves; public SpriteRenderer[] icons; public bool walk, hide, shadowOnly, cling; public float fade, clear, back; public Material[][] own, ghost; public ShadowCastingMode[] cast;
             public Bounds Box { get { var b = rs[0].bounds; for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds); return b; } }
         }
         static readonly Dictionary<Transform, Piece> known = new Dictionary<Transform, Piece>(); static readonly HashSet<Piece> active = new HashSet<Piece>(); static readonly Dictionary<Material, Material> swaps = new Dictionary<Material, Material>();
@@ -21,9 +21,27 @@ namespace RPG
         /// Tests listen here: which piece, and whether it is going away.
         public static System.Action<Piece, bool> Changed; public static IEnumerable<Piece> Active => active;
 
+        /// The whole object a part belongs to.
+        public static Transform Root(Transform t) { while (t.parent != null && t.parent.name != "Scenery" && t.parent.name != "RPG") t = t.parent; return t; }
+        static void Prepare()
+        {
+            foreach (var c in Cling.All) if (c.piece == null) { var rs = c.GetComponentsInChildren<Renderer>().Where(r => !(r is SpriteRenderer) && !(r is ParticleSystemRenderer)).ToArray(); if (rs.Length == 0) continue; c.piece = new Piece { root = c.transform, rs = rs, cols = new Collider[0], leaves = new Renderer[0], cling = true, icons = c.GetComponentsInChildren<SpriteRenderer>() }; known[c.transform] = c.piece; c.owners = c.to.Where(t => t).Select(Of).Where(p => p != null).ToArray(); }
+        }
+        /// Things that hang on a building go and come back with it.
+        static void Hanging(Vector3 player, Camera lens)
+        {
+            var cam = lens.transform.position; var to = player + Vector3.up - cam; float len = to.magnitude - .8f; var ray = new Ray(cam, to);
+            foreach (var c in Cling.All)
+            {
+                if (c.piece == null) continue;
+                bool want = false; foreach (var o in c.owners) want |= o.hide; if (!want && c.self) { var b = c.piece.Box; b.Expand(new Vector3(0, .1f, .2f)); want = b.IntersectRay(ray, out float at) && at < len; }
+                if (want != c.piece.hide) { c.piece.hide = want; if (want) active.Add(c.piece); }
+            }
+        }
+
         static Piece Of(Transform t)
         {
-            while (t.parent != null && t.parent.name != "Scenery" && t.parent.name != "RPG") t = t.parent; if (known.TryGetValue(t, out var p)) return p;
+            t = Root(t); if (known.TryGetValue(t, out var p)) return p;
             var rs = t.GetComponentsInChildren<Renderer>().Where(r => !(r is SpriteRenderer) && !(r is ParticleSystemRenderer)).ToArray(); if (rs.Length == 0) return known[t] = null;
             return known[t] = new Piece { root = t, rs = rs, cols = t.GetComponentsInChildren<Collider>(), leaves = rs.Where(r => r.sharedMaterial && r.sharedMaterial.shader.name.Contains("Cutout")).ToArray(), walk = Ground.Any(g => t.name.IndexOf(g, System.StringComparison.OrdinalIgnoreCase) >= 0) };
         }
@@ -33,30 +51,36 @@ namespace RPG
         {
             var cam = lens.transform.position; var side = lens.transform.right; var res = new Dictionary<Piece, float>(); var leafy = new HashSet<Piece>(); float depth = lens.WorldToViewportPoint(player + Vector3.up).z;
             Piece stood = Physics.Raycast(player + Vector3.up * .6f, Vector3.down, out var under, 2.5f, Mask, QueryTriggerInteraction.Ignore) && !(under.collider is TerrainCollider) ? Of(under.transform) : null;
-            int n = Physics.OverlapCapsuleNonAlloc(cam, Vector3.Lerp(cam, player + Vector3.up, .92f), 7, near, Mask, QueryTriggerInteraction.Ignore); for (int i = 0; i < n; i++) if (!(near[i] is TerrainCollider)) { var p = Of(near[i].transform); if (p != null && p.leaves.Length > 0) leafy.Add(p); }
+            int n = Physics.OverlapCapsuleNonAlloc(cam, Vector3.Lerp(cam, player + Vector3.up, .92f), 10, near, Mask, QueryTriggerInteraction.Ignore); for (int i = 0; i < n; i++) if (!(near[i] is TerrainCollider)) { var p = Of(near[i].transform); if (p != null && p.leaves.Length > 0) leafy.Add(p); }
+            n = Physics.OverlapCapsuleNonAlloc(cam, Vector3.Lerp(cam, player + Vector3.up, .92f), 10, near, 1 << 2, QueryTriggerInteraction.Ignore); for (int i = 0; i < n; i++) { var t = VeilShape.Owner(near[i]); var p = t ? Of(t) : null; if (p != null && p.leaves.Length > 0) leafy.Add(p); }   // trees nobody can reach have no collider, only a shape
             var seen = new HashSet<Piece>(); int blocked = 0;
             void Ray(Vector3 to, float gap, float worth)
             {
                 var d = to - cam; float len = d.magnitude - gap; d.Normalize(); seen.Clear(); int k = Physics.RaycastNonAlloc(cam, d, hits, len, Mask, QueryTriggerInteraction.Ignore);
-                for (int i = 0; i < k; i++) { var c = hits[i].collider; if (c is TerrainCollider || c.name.StartsWith("Keep")) continue; var p = Of(c.transform); if (p != null) seen.Add(p); }
+                for (int i = 0; i < k; i++) { var c = hits[i].collider; if (c is TerrainCollider || c.name.StartsWith("Keep") || c.name.StartsWith("Far ")) continue; var p = Of(c.transform); if (p != null) seen.Add(p); }
                 k = Physics.RaycastNonAlloc(cam, d, hits, len, 1 << 2, QueryTriggerInteraction.Ignore); for (int i = 0; i < k; i++) { var t = VeilShape.Owner(hits[i].collider); var p = t ? Of(t) : null; if (p != null) seen.Add(p); }
-                var ray = new Ray(cam, d); foreach (var p in leafy) foreach (var r in p.leaves) { if (!r) continue; var b = r.bounds; b.extents *= .72f; if (b.IntersectRay(ray, out float at) && at < len) { seen.Add(p); break; } }
+                var ray = new Ray(cam, d); foreach (var p in leafy) foreach (var r in p.leaves) { if (!r) continue; var b = r.bounds; b.extents *= .84f; if (b.IntersectRay(ray, out float at) && at < len) { seen.Add(p); break; } }
                 if (seen.Count > 0) blocked++; foreach (var p in seen) { res.TryGetValue(p, out float v); res[p] = v + worth; }
             }
-            Ray(player + Vector3.up * .9f, .7f, 1); Ray(player + Vector3.up * 1.6f, .7f, 1); Ray(player + Vector3.up * .9f + side * .6f, .7f, 10); Ray(player + Vector3.up * .9f - side * .6f, .7f, 10);
-            bool lost = blocked == 4;   // nothing of the player shows, even if no single piece covers all of them
+            Ray(player + Vector3.up * .9f, .7f, 1); Ray(player + Vector3.up * 1.6f, .7f, 1); Ray(player + Vector3.up * .9f + side * .36f, .7f, 10); Ray(player + Vector3.up * .9f - side * .36f, .7f, 10);
+            bool lost = blocked == 4; Ray(player + Vector3.up * .35f + side * .3f, .7f, 10); Ray(player + Vector3.up * .35f - side * .3f, .7f, 10);   // nothing of the player shows, even if no single piece covers all of them
             foreach (var p in res.Keys.ToList()) { float v = res[p], mid = v % 10; res[p] = (v >= 10 || lost) && mid >= 1 ? mid + (v >= 20 ? .5f : 0) : .001f; }   // the middle and at least one side
             for (int x = 0; x < 9; x++) for (int y = 0; y < 5; y++) Ray(lens.ViewportToWorldPoint(new Vector3(.18f + x * .08f, .36f + y * .1f, depth)), 9, 1 / 45f);
-            foreach (var p in res.Keys.ToList()) if (p == stood || p.walk && res[p] < 2.4f || res[p] < 2 && p.Box.max.y < player.y + 2.2f) res.Remove(p); return res;
+            foreach (var p in res.Keys.ToList()) if (p.cling || p == stood || p.walk && res[p] < 2.4f || res[p] < 2 && p.Box.max.y < player.y + 2.2f) res.Remove(p); return res;
         }
         static bool InWay(float v) => v >= .13f;
-        public static IEnumerable<Renderer> Blockers(Vector3 player, Camera lens) => Cover(player, lens).Where(k => InWay(k.Value)).SelectMany(k => k.Key.rs);
+        public static IEnumerable<Renderer> Blockers(Vector3 player, Camera lens) 
+        {
+            var gone = Cover(player, lens).Where(k => InWay(k.Value)).Select(k => k.Key).ToList(); if (Application.isPlaying) return gone.SelectMany(p => p.rs);
+            var roots = new HashSet<Transform>(gone.Select(p => p.root)); return gone.SelectMany(p => p.rs).Concat(Object.FindObjectsOfType<Cling>().Where(c => c.to.Any(t => t && roots.Contains(Root(t)))).SelectMany(c => c.GetComponentsInChildren<Renderer>()));
+        }
 
         public static void Look(Vector3 player, Camera lens)
         {
-            now += .1f; Shader.SetGlobalFloat(Foot, player.y); var cover = Cover(player, lens); float depth = lens.WorldToViewportPoint(player + Vector3.up).z;
-            foreach (var p in active) if (p.hide && p.root) { if (cover.ContainsKey(p) || !p.walk && Ahead(p, lens, depth)) { p.clear = 0; continue; } if ((p.clear += .1f) < 1.15f) continue; if (Soon(p, player, lens)) { p.clear = .8f; continue; } p.hide = false; p.back = now; Changed?.Invoke(p, false); }
+            now += .1f; Prepare(); Shader.SetGlobalFloat(Foot, player.y); var cover = Cover(player, lens); float depth = lens.WorldToViewportPoint(player + Vector3.up).z;
+            foreach (var p in active) if (p.hide && p.root && !p.cling) { if (cover.ContainsKey(p) || !p.walk && Ahead(p, lens, depth)) { p.clear = 0; continue; } if ((p.clear += .1f) < 1.15f) continue; if (Soon(p, player, lens)) { p.clear = .8f; continue; } p.hide = false; p.back = now; Changed?.Invoke(p, false); }
             foreach (var k in cover) if (InWay(k.Value) && !k.Key.hide && (k.Value >= 1 || now - k.Key.back > 2)) { k.Key.hide = true; k.Key.clear = 0; active.Add(k.Key); Changed?.Invoke(k.Key, true); }
+            Hanging(player, lens);
         }
         /// Would it cover the player again after a step or two? Then it stays away, so it does not come back only to go again.
         static bool Soon(Piece p, Vector3 player, Camera lens)
@@ -79,9 +103,10 @@ namespace RPG
             if (block == null) block = new MaterialPropertyBlock();
             if (p.own == null) { p.own = p.rs.Select(r => r.sharedMaterials).ToArray(); p.ghost = p.own.Select(m => m.Select(Ghost).ToArray()).ToArray(); p.cast = p.rs.Select(r => r.shadowCastingMode).ToArray(); for (int i = 0; i < p.rs.Length; i++) p.rs[i].sharedMaterials = p.own[i].Select(Swap).ToArray(); }
             bool gone = p.fade >= 1; float f = Mathf.SmoothStep(0, 1, p.fade);
+            if (p.icons != null) foreach (var s in p.icons) if (s) { var c = s.color; c.a = 1 - f; s.color = c; }
             for (int i = 0; i < p.rs.Length; i++)
             {
-                var r = p.rs[i]; if (!r) continue; if (gone != p.shadowOnly) r.shadowCastingMode = gone ? ShadowCastingMode.ShadowsOnly : p.cast[i];
+                var r = p.rs[i]; if (!r) continue; if (r.TryGetComponent<Halo>(out var halo)) { halo.dim = 1 - f; continue; } if (gone != p.shadowOnly) r.shadowCastingMode = gone ? ShadowCastingMode.ShadowsOnly : p.cast[i];
                 if (p.fade <= 0) { r.sharedMaterials = p.own[i]; r.SetPropertyBlock(null); continue; }
                 block.Clear(); block.SetFloat(Amount, f); var m = p.own[i].Length > 0 ? p.own[i][0] : null; if (m && m.renderQueue >= 2900) { if (m.HasProperty(Tint)) block.SetColor(Tint, m.GetColor(Tint) * (1 - f)); else if (m.HasProperty(Col)) { var c = m.GetColor(Col); block.SetColor(Col, m.shader.name == "RPG/Halo" ? c * (1 - f) : new Color(c.r, c.g, c.b, c.a * (1 - f))); } } r.SetPropertyBlock(block);
             }

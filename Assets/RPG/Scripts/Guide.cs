@@ -6,11 +6,11 @@ using UnityEngine.SceneManagement;
 
 namespace RPG
 {
-    /// Works out where the followed quest leads and the way there, through doors, other areas and across the water, and lays arrows on the ground.
+    /// Works out where the followed quest leads and the way there, through doors, other areas and across the water. Pressing the guide button lays arrows on the ground for a few seconds.
     public class Guide : MonoBehaviour
     {
         public static Guide I; public static Vector3? Target; public static string Hint = ""; public static Atlas.Spot Zone; public static readonly List<Vector3> Way = new List<Vector3>(); public static float Length;
-        float next; readonly SpriteRenderer[] marks = new SpriteRenderer[4]; Transform set;
+        public const float Stay = 7; public static bool Showing => I && I.left > 0; float next, left, age; readonly SpriteRenderer[] marks = new SpriteRenderer[9]; Transform set;
         void Awake() { I = this; GameState.Changed += Soon; } void OnDestroy() => GameState.Changed -= Soon; void Soon() => next = 0;
 
         // ---------------------------------------------------------------- where
@@ -78,14 +78,21 @@ namespace RPG
             return Way[Way.Count - 1];
         }
 
+        /// The guide button: shows the way for a few seconds, or puts it away again.
+        public void Ask()
+        {
+            if (left > .4f) { left = .4f; return; } if (Game.I.Fighting) { UI.Toast("Not in the middle of a fight"); Sound.Play("cancel", .5f); return; } Plan(); next = .4f;
+            if (Way.Count < 2 || Length <= 5) { UI.Toast(Way.Count > 1 ? "You are almost there" : Hint.Length > 0 ? Hint : "No quest to follow right now", "t_map"); Sound.Play("cancel", .5f); return; }
+            left = Stay; age = 0; Sound.Play("page", .6f);
+        }
         void Update()
         {
             var p = PlayerController.I; bool live = p && Game.I.InWorld && !Game.I.InCutscene; if (live && (next -= Time.unscaledDeltaTime) <= 0) { next = .4f; Plan(); } if (!live) { Target = null; Way.Clear(); }
-            bool show = live && Settings.Arrow.Value == 1 && !Game.I.Busy && !Game.I.Fighting && Way.Count > 1 && Length > 5; if (!set) { if (!show) return; Make(); } if (set.gameObject.activeSelf != show) set.gameObject.SetActive(show); if (!show) return;
+            if (left > 0 && live && !Game.I.Busy) { left -= Time.unscaledDeltaTime; age += Time.unscaledDeltaTime; } if (!live || Game.I.Fighting || Length <= 3) left = 0; bool show = left > 0 && !Game.I.Busy && Way.Count > 1; if (!set) { if (!show) return; Make(); } if (set.gameObject.activeSelf != show) set.gameObject.SetActive(show); if (!show) return;
             for (int i = 0; i < marks.Length; i++)
             {
                 float d = (Boat.Current ? 3.4f : 1.5f) + i * 1.35f; var at = Along(d, out var dir); if (dir.sqrMagnitude < .1f) dir = Vector3.forward; float y = Boat.Current ? p.transform.position.y : at.y; if (!Boat.Current && NavMesh.SamplePosition(at, out var h, 1.5f, NavMesh.AllAreas)) y = h.position.y;
-                marks[i].transform.SetPositionAndRotation(new Vector3(at.x, y + .16f, at.z), Quaternion.LookRotation(Vector3.down, dir)); float glow = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5 - i * 1.1f); marks[i].color = new Color(1, .8f, .3f, d < Length ? .55f + .45f * glow : 0);
+                marks[i].transform.SetPositionAndRotation(new Vector3(at.x, y + .16f, at.z), Quaternion.LookRotation(Vector3.down, dir)); float glow = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5 - i * 1.1f); marks[i].color = new Color(1, .8f, .3f, d < Length ? (.55f + .45f * glow) * Mathf.Clamp01((age - i * .09f) * 5) * Mathf.Clamp01(left) : 0);   // they run out ahead one after another
             }
         }
         void Make() { set = new GameObject("Guide arrows").transform; for (int i = 0; i < marks.Length; i++) { var g = new GameObject("Arrow"); g.transform.SetParent(set); marks[i] = g.AddComponent<SpriteRenderer>(); marks[i].sprite = MapView.Chevron; g.transform.localScale = new Vector3(1.05f, 1.6f, 1);   // stretched, as the camera sees the ground at a low angle
