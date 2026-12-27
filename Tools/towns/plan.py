@@ -107,12 +107,12 @@ class Town:
         if s.water: P(Polygon(s.water),'#4aa3c8',z=3)
         if getattr(s,'sea',None): P(s.sea,'#4aa3c8',z=3)
         for p in s.plats: P(Polygon(p['poly']),'#9fb77a','#555',1.6,3); [ax.plot(a[0],a[1],'k^',ms=5,zorder=6) for a in [p['step']]]
-        col=dict(veg='#7a5a35',orchard='#4f8a3a',paddock='#9cc26a',yard='#a58a5a',nets='#9ab',wood='#8a6a45')
+        col=dict(veg='#7a5a35',orchard='#4f8a3a',paddock='#9cc26a',yard='#a58a5a',nets='#9ab',wood='#8a6a45',palms='#3f7a3a')
         for c in s.crofts: P(c['p'],col.get(c['kind'],'#777'),'#3a2a10',.7,3)
         for h in s.houses:
             h['kind'].startswith('House') and P(h['p'].buffer(.4),'#222',z=4); f={1:'#d98a6a',2:'#c0563c',3:'#8f3322',4:'#601c12'}[min(h['fl'],4)]
             if h['kind'] in('hall','church','tower','inn','mill','barn'): f={'hall':'#5a4a9a','church':'#e8d050','tower':'#c8a020','inn':'#3a7ac0','mill':'#ffffff','barn':'#a07040'}[h['kind']]
-            f={'church2':'#e8d050','steeple':'#c8a020','clock':'#7a6ac8','keep':'#777','beacon':'#c8a020','smith':'#3a7ac0','armour':'#3a7ac0','guild':'#3a7ac0','bram':'#3a7ac0','kids':'#3a7ac0'}.get(h['kind'],f)
+            f={'church2':'#e8d050','steeple':'#c8a020','clock':'#7a6ac8','keep':'#777','beacon':'#c8a020','smith':'#3a7ac0','armour':'#3a7ac0','guild':'#3a7ac0','bram':'#3a7ac0','kids':'#3a7ac0','keep2':'#777','shrine':'#e8d050'}.get(h['kind'],f)
             P(h['p'],f,'#222',.7,5); t=math.radians(h['yaw']); n=(math.cos(t),-math.sin(t)) if h['side'] else (math.sin(t),math.cos(t)); ax.plot([h['x'],h['x']+n[0]*2.4],[h['z'],h['z']+n[1]*2.4],'k-',lw=.7,zorder=6)
         for f in s.fixed: P(obb(*f),'#666','#000',1,5)
         for k,x,z,r in s.fill: ax.add_patch(mp.Circle((x,z),r*.8,fc='#2f6a2a' if k in('tree','fruit','pine') else '#886',zorder=4))

@@ -2,7 +2,7 @@ using System.Linq; using RPG; using UnityEditor; using UnityEngine;
 /// Lists how large everything in the world is, in metres and in people, so nothing ends up the wrong size.
 public static class Sizes
 {
-    static readonly string[] Scenes = { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Interiors" };
+    static readonly string[] Scenes = { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Interiors" };
     static string Kind(string n) => System.Text.RegularExpressions.Regex.Replace(n, @"( ?\(\d+\)| -?\d+ -?\d+)$", "");
     /// How much of a picture is really drawn on, bottom to top.
     static float Drawn(Sprite s) { var v = s.vertices; return v.Max(p => p.y) - v.Min(p => p.y); }

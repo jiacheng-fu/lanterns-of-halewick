@@ -33,6 +33,10 @@ public static partial class WorldBuilder
             houses = new[] { ("house 4 6", -8f, -6f, 0f), ("house 6 6", -3.4f, -6f, 0f), ("house 4 6", 1.2f, -6f, 0f) },
             props = new[] { ("Cart_cargo", 8f, 1f, 25f), ("Trunk_Lumber", -11.5f, -1f, 80f), ("Barrel1", 3.8f, -4f, 0f), ("Crate2", 4f, -5.4f, 20f), ("Lamp1", -5.6f, 1f, 0f), ("Lamp1", 6f, -7.6f, 0f) },
             folk = new[] { ("pick1", 5f, -2f, 2f), ("pick2", -3f, -.5f, 2f), ("pick3", 8f, 4f, 3f) }, beasts = new[] { ("dog", "dog_white", -5f, 3f) }, sign = "Coldpick", pages = new[] { "Coldpick Mine. Days since the mountain last moved: 3.", "The 3 is chalk. The rest is carved." }, prize = ("tonic", 1, 0, -12f, -5f) },
+        new Site { region = "Suncleft", title = "Thornwell", x = 160, z = 124, r = 14, road = P2(142.5f, 120.5f), fire = P2(-1, 2.5f),
+            houses = new[] { ("tent", -6.5f, -5.5f, 18f), ("tent", 1f, -7.5f, 0f), ("tent", 8f, -4f, -28f) },
+            props = new[] { ("Trough", -8f, 5.5f, 0f), ("Cargo_group1", 5f, -8.6f, 20f) },
+            folk = new[] { ("camp1", -3f, .5f, 1f), ("camp2", 5f, 4f, 3f), ("campkid", 1.5f, 5f, 6f) }, beasts = new[] { ("camel", "camel_red", -5f, 7f), ("camel", "camel_blue", 7.5f, 7f), ("dog", "dog_tan", 3f, 1f) }, sign = "Thornwell", pages = new[] { "Thornwell. If we are not here, we are somewhere else." }, prize = ("tonic", 1, 0, 11f, -1f) },
         new Site { region = "Outskirts", title = "Southfold", x = 326, z = 206, r = 13, road = P2(311, 205), fire = P2(-20, -20),
             houses = new[] { ("house 6 8", -5.5f, -7f, 0f), ("byre 4 8", 4.5f, -7.5f, 0f) },
             props = new[] { ("Lamp1", -.4f, -4.4f, 0f), ("Trough", 5f, -3.4f, 0f), ("Barrel1", -10f, -5f, 0f), ("Cart", -8.5f, 1.6f, 30f) }, walls = new[] { (P2(9.4f, -5.5f), P2(9.4f, 5)), (P2(9.4f, 5), P2(1, 5)), (P2(1, 5), P2(1, 1.2f)) },
@@ -61,7 +65,7 @@ public static partial class WorldBuilder
             Vector3 G(float x, float z) => V3(s.x + x, s.z + z); int n = 0;
             foreach (var (id, x, z, yaw) in s.houses)
             {
-                var part = id.Split(' '); if (part[0] == "hut") { Hut(k, G(x, z), yaw); continue; } int w = int.Parse(part[1]), d = int.Parse(part[2]); float low = Y(s.x, s.z) + .05f;
+                var part = id.Split(' '); if (part[0] == "tent") { Tent(k, G(x, z), yaw, ++n); continue; } if (part[0] == "hut") { Hut(k, G(x, z), yaw); continue; } int w = int.Parse(part[1]), d = int.Parse(part[2]); float low = Y(s.x, s.z) + .05f;
                 if (part[0] == "house") { bool side = d > w && Mathf.Abs(yaw) < 1 && w > 4; int from = sills.Count; Cottage(st, s.x + x, s.z + z, side ? yaw - 90 : yaw, w, d, 1, side, .92f, low); Boxes(k, from, snow); Smoke(vents[vents.Count - 1]); } else Barn(st, k, part[0], s.x + x, s.z + z, yaw, w, d, low);
             }
             foreach (var (id, x, z, yaw) in s.props) Prop(id, s.x + x, s.z + z, yaw, id == "Trunk_Lumber" ? .8f : 1, id.StartsWith("Wall") ? .7f : 0);
@@ -79,6 +83,7 @@ public static partial class WorldBuilder
         {
             case "Charburn":
                 Mound(-5.5f, 5.5f); Mound(4.5f, 6.5f); Heap(Bit.Coal, 9.5f, 4.2f, .9f); for (int q = 0; q < 5; q++) k.Box(Bit.Basket, Bit.Coal, G(7.2f + q % 3 * .7f, 2.2f + q / 3 * .7f), .55f, .6f, .5f, Vector3.forward); Block(G(8, 2.5f), new Vector3(2.2f, .7f, 1.4f)); break;
+            case "Thornwell": WellMound(Duney, s.x - 8.5f, s.z + 1.5f, .9f); foreach (var (a, b, r) in new[] { (-3.4f, 3.2f, Bit.RugA), (1.6f, 3.4f, Bit.RugB) }) k.Quad(r, G(a, b) + Vector3.up * .05f, Vector3.right * .95f, Vector3.forward * .7f, Vector3.up); for (int q = 0; q < 5; q++) Jar(k, G(4.2f + q % 3 * .55f, -4.6f + q / 3 * .6f), .32f, Vector3.forward); Block(G(4.8f, -4.3f), new Vector3(1.8f, .8f, 1.3f)); Washing(k, G(9.5f, 3.5f), G(12.5f, 3.5f)); break;
             case "Nettlecombe": Hay(k, G(6.2f, 3.6f)); Hay(k, G(-6.6f, -5.4f)); Heap(Bit.Soil, 13, 4, 1.1f); Washing(k, G(-3, 15), G(1.4f, 15)); break;
             case "Southfold": Hay(k, G(10.8f, -7)); Washing(k, G(-8.5f, 5), G(-4.5f, 5)); break;
             case "Gullrest":
@@ -103,6 +108,15 @@ public static partial class WorldBuilder
         const float R = 1.75f, H = 2.9f; var turn = Quaternion.Euler(0, yaw, 0); for (int row = 0; row < 11; row++) { float t = row / 11f, rad = R * (1 - t * .93f); int n = Mathf.Max(5, Mathf.RoundToInt(rad * 15)); for (int q = 0; q < n; q++) { float a = (q + row % 2 * .5f) * 360f / n; if (row < 6 && Mathf.Abs(Mathf.DeltaAngle(a, 0)) < 24 + row) continue; var d = turn * Quaternion.Euler(0, a, 0) * Vector3.forward; var up = (Vector3.up * H - d * R).normalized; float v = Random.value; k.Quad(v < .5f ? Bit.Soil : v < .8f ? Bit.LeafB : Bit.LeafA, at + d * rad + Vector3.up * (t * H + .12f), Vector3.Cross(Vector3.up, d) * .24f, up * .25f, d + Vector3.up * .5f, true); } }
         for (int q = 0; q < 7; q++) { var d = turn * Quaternion.Euler(0, q * 51 + 25, 0) * Vector3.forward; var foot = at + d * (R + .1f); var tip = at + Vector3.up * (H + .45f) - d * .22f; k.Quad(Bit.Wood, (foot + tip) / 2, Vector3.Cross(Vector3.up, d) * .06f, (tip - foot) / 2, d + Vector3.up * .5f, true); }
         var f = turn * Vector3.forward; var r = turn * Vector3.right; k.Quad(Bit.Coal, at + f * (R * .72f) + Vector3.up * .75f, r * .6f, Vector3.up * .8f, f, true); foreach (int q in new[] { -1, 1 }) k.Box(Bit.Wood, Bit.Wood, at + f * (R + .02f) + r * q * .62f, .13f, 1.5f, .13f, f); k.Box(Bit.Wood, Bit.Wood, at + f * (R + .02f) + Vector3.up * 1.45f, 1.5f, .14f, .16f, f); Block(at, new Vector3(3.3f, 2.4f, 3.3f), yaw);
+    }
+    /// A herder's tent: goat hair on nine poles, long and low, open towards the fire. Two bands of colour tell whose it is.
+    static void Tent(Dresser k, Vector3 at, float yaw, int n)
+    {
+        var turn = Quaternion.Euler(0, yaw, 0); const float W = 5.6f, D = 3.6f; Vector3 L(float x, float y, float z) => at + turn * new Vector3(x, 0, z) + Vector3.up * y; var f = turn * Vector3.forward; var r = turn * Vector3.right; var cut = new[] { (-D / 2, .35f), (-D / 4, 1.55f), (0f, 2.25f), (D / 4, 2f), (D / 2, 1.7f) }; float Sag(float x) => .16f * Mathf.Abs(Mathf.Sin((x / W + .5f) * Mathf.PI * 2)) + .5f * Mathf.Pow(Mathf.Abs(x) / (W / 2), 3);
+        const int N = 12; for (int i = 0; i < N; i++) { float x = -W / 2 + (i + .5f) * W / N; var c = i == 2 || i == 9 ? Bit.RedCloth : i == 3 || i == 8 ? n % 2 == 0 ? Bit.RugA : Bit.RugB : Bit.Coal; for (int q = 0; q < 4; q++) { var a = L(x, cut[q].Item2 - Sag(x), cut[q].Item1); var b = L(x, cut[q + 1].Item2 - Sag(x), cut[q + 1].Item1); k.Quad(c, (a + b) / 2, r * W / N * .52f, (b - a) / 2 * 1.03f, Vector3.up + f * (q - 1.5f) * .3f, true); } k.Quad(i % 4 == 1 ? Bit.RedCloth : Bit.Cloth, L(x, 1.7f - Sag(x) - .12f, D / 2 + .02f), r * W / N * .5f, Vector3.up * .12f, f, true); }
+        for (int i = 0; i < 6; i++) k.Quad(i % 3 == 1 ? Bit.RugB : i % 3 == 2 ? Bit.RugA : Bit.Mat, L(-W / 2 + .55f + i * (W - 1.1f) / 5, .72f, -D / 2 + .5f), r * .48f, Vector3.up * .7f, f, true); foreach (int s in new[] { -1, 1 }) k.Quad(Bit.Coal, L(s * (W / 2 - .1f), .5f, -.3f), f * D * .36f, Vector3.up * .5f, r * s, true);
+        foreach (float x in new[] { -W / 2 + .1f, 0, W / 2 - .1f }) foreach (int q in new[] { 2, 4 }) k.Box(Bit.Wood, Bit.Wood, L(x, 0, cut[q].Item1), .09f, cut[q].Item2 - Sag(x) + .1f, .09f, f); foreach (float x in new[] { -W / 2 + .1f, 0, W / 2 - .1f }) { var a = L(x, 1.7f - Sag(x), D / 2); var b = L(x * 1.12f, .02f, D / 2 + 1.1f); k.Quad(Bit.Rope, (a + b) / 2, r * .025f, (b - a) / 2, f + Vector3.up, true); }
+        k.Quad(Bit.RugA, L(-1.2f, .05f, .2f), r * 1.1f, f * .8f, Vector3.up); k.Quad(Bit.RugB, L(1.3f, .05f, .2f), r * 1.1f, f * .8f, Vector3.up); k.Box(Bit.RedCloth, Bit.RedCloth, L(-1.6f, .06f, -.6f), 1.2f, .25f, .35f, f); Block(at, new Vector3(W, 2, D), yaw);
     }
     /// Farm and work buildings of one storey. The long side is the front: great doors on a barn, open bays on a byre, planks and one door on a net shed.
     static void Barn(Style st, Dresser d0, string kind, float x, float z, float front, int w, int d, float ground)

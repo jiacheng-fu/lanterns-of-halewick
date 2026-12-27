@@ -1,4 +1,4 @@
-"""Draws the four towns to scale and writes Assets/RPG/Editor/Plans.cs.
+"""Draws the five towns to scale and writes Assets/RPG/Editor/Plans.cs.
 
 Needs shapely and matplotlib:  python towns.py ../../docs/town-plans.png ../../Assets/RPG/Editor/Plans.cs
 Up is north, one unit is a metre. See docs/towns.md for the thinking behind each plan.
@@ -78,12 +78,48 @@ def hearth(seed=3):
     t.stalls=[(104.2,261.4),(104.6,265.8),(115.4,267.2),(106.2,243.2)]; t.mark(112,228)
     t.folk(sigrun=(108,237.6,1),chopper=(121.4,239,1),furrier=(107.4,259.4,1),snowkid=(113.6,259.4,5),snowkid2=(107.6,235.4,5),oldfrost=(115.2,239.4,0),lookout=(142,238.6,3),v1=(113,236.6,1),v3=(105.4,252,2),v5=(113.4,215.2,3),v6=(105.8,216,2),v7=(130,239,3),v8=(84,246,2),courier=(117,238,2),climber=(123.4,224,2),trapper=(94,232.6,2))
     t.spots=dict(square=t.free(108.4,240.4),dog=t.free(105,275),start=t.free(106,291)); t.ring(20); return t
-SPEC=dict(apple=('Apple','Farm',[(112,187.5,0,-1,'Valley Road')],[(112,285)]),cove=('Cove','Coast',[(106,173.5,0,-1,'Coast Road'),(106,262,0,1,'South Beach')],[]),hearth=('Hearths','Peak',[(150,238.3,1,0,'Mountain Road')],[(106,300)]),port=('Harbourtown','Port',[(296.5,155.3,1,0,'The High Road')],[]))
+def oasis(seed=11):
+    t=Town('Amberwell',seed,[(151,214),(151,238),(147,250),(138,259),(124,265),(106,267),(88,264),(74,257),(65,246),(61,232),(61,216),(65,203),(74,191),(86,180),(108,178),(126,178.5),(138,184),(147,196)]); t.tails=[]; t.gates=[(151,226),(97,179)]
+    t.street(5,(158,226),(146,226),(134,227.4),(121,228.4)); t.street(4,(104,220),(103,208),(100,198),(97,188),(97,172))                    # in from the caravan road, and out to the dunes
+    t.street(2.8,(138,226),(138,214),(133,204.6),(120,199.6),(100,198.6)); t.street(2.8,(94,226),(82.4,222),(76,211),(80,199.4),(89,193.6),(98,192))   # shaded lanes, wide enough for two loaded camels
+    t.street(2.6,(119.6,220),(119,210),(118.4,200)); t.street(2.6,(93.6,220),(90.4,210),(79,205.4)); t.street(2.6,(138,214.4),(145,208.6),(143,198.4),(134.4,190.4)); t.street(2.6,(77.4,214.6),(69,216.6),(67.4,228),(76.4,235.4),(92.4,233.6))
+    t.street(2.8,(98,238),(97,249.4),(84.6,253.6),(74.6,246.4),(72.8,234),dirt=True); t.street(2.8,(117.6,238),(120,249.6),(132,251.6),(141.4,244),(142.6,227.6),dirt=True); t.street(2.6,(97,249.4),(120,249.6),dirt=True)   # between the gardens
+    t.squares=[[(92,219.4),(121.4,219.4),(123,229),(121.6,238.6),(106.4,240.2),(92.6,238.4),(90.6,228)]]
+    t.plats=[dict(poly=[(107,197),(130.4,197),(130.4,187),(124,181.4),(107,181)],high=2.4,step=(118.4,197))]
+    t.ready(); c=t.block; t.block=t.way
+    t.put(121.4,187.4,0,8,8,3,kind='keep',force=True); t.put(112.4,187.6,0,8,8,2,kind='keep2',force=True); t.put(126.8,185.6,0,4,4,5,kind='tower',force=True); t.block=c
+    t.put(86.8,230.2,90,8,8,1,kind='shrine',force=True); t.put(110.6,214.2,0,8,8,2,kind='hall')
+    for q in (('oasis',106.6,229.2,6.3),('well',138.6,236.4,1.2),('well',79.6,239.2,1.2),('Signboard3',129.6,223.4,.6,180),('Cargo_group1',126.2,232.4,1.2,20),('Trough',133.4,231.4,1.1,0)): t.feat(*q)
+    t.stalls=[(96.4,222.9),(101,221.9),(112.4,221.9),(117,222.9),(118.6,235.2),(113,237),(100.2,237),(95,234.6)]
+    t.front([(92,219.2),(121.6,219.2)],(106,229),2,deep=7.4,gap=0,back=.1); t.along(0,'L',8,34,most=2,deep=7.4,gap=.05); t.along(0,'R',8,34,most=2,deep=7.4,gap=.05)
+    for i in (1,4,5,2,3,6,7):
+        for sd in 'LR': t.along(i,sd,1.4,999,most=3 if i in (2,3) else 2,deep=7.4 if i in (1,2,3) else 5.8,gap=.03,back=.7)
+    from shapely.geometry import LineString as LS
+    lines=[LS(p) for _,p,_ in t.streets]+[LS(q+[q[0]]) for q in t.squares]
+    def pack(shapes,gap,tries,z1):                                               # the ground behind the first row: houses turned to the nearest lane, wall to wall
+        for _ in range(tries):
+            x,z=t.r.uniform(60,152),t.r.uniform(177,z1); q=Point(x,z)
+            if not t.inside.contains(q): continue
+            l=min(lines,key=lambda l:l.distance(q)); n=l.interpolate(l.project(q)); d=(n.x-x,n.y-z)
+            if d[1]<-.55*math.hypot(*d): d=(-d[0],-d[1])
+            y=math.degrees(math.atan2(*d)); w,dd,side=t.r.choice(shapes); yy=y-90 if side else y; o=obb(x,z,yy,w*K,dd*K)
+            if q.distance(t.way)<11 and t.ok(o,gap): t.put(x,z,yy,w,dd,t.r.randint(1,2),side)
+    pack([(6,8,False),(6,8,True),(6,10,True),(8,8,False)],.1,5000,232); pack([(6,6,False),(4,8,True),(4,6,True)],.1,6000,233); pack([(4,6,False),(4,4,False)],.1,9000,234)
+    G=t.W.buffer(-1.5).difference(unary_union([t.way.buffer(.3),t.block]+[h['p'].buffer(.45) for h in t.houses]))
+    for w,d in ((9.6,7.2),(7.4,5.6),(5.6,5.4),(5.4,4),(3.8,3.6),(3,3)):            # garden plots, largest first, every one near a lane so that its water gate can be opened
+        for z in range(232,266):
+            for x in range(62,152):
+                p=obb(x,z,0,w,d)
+                if G.contains(p) and all(p.distance(q['p'])>.3 for q in t.crofts) and p.distance(t.way)<8: t.croft(x,z,0,w,d,t.r.choice(['veg','palms','veg','orchard','palms']))
+    t.scatter(1.3,70,['palm']); t.scatter(.75,46,['jars','jars','barrel','rugs','bush']); t.light(10)
+    t.folk(dunemayor=(106.6,221.6,1),watermaster=(99.4,226.4,1),dunesmith=(120.2,231.6,0),dunegrocer=(98.6,221.6,0),spicer=(115.4,234.8,1),rugseller=(93.8,231.6,1),storyteller=(103.4,237.6,0),dunekid1=(110.6,237.4,6),dunekid2=(97.6,229.6,6),gardener2=(98.4,247,3),datepicker=(119,246,3),dunewatch=(144,227.6,2),dunewatch2=(97.4,185,2),granary=(118.6,200.2,1),mapmaker=(119.4,214,1),potter=(81.6,221.4,1),w1=(134,206,3),w2=(79.4,201,3),w3=(122,227.6,3),w4=(103.6,211,3),w5=(70,217,3),w6=(140,243,3))
+    t.spots=dict(cat1=t.free(95,228),cat2=t.free(134,212),goat=t.free(131,250),camel=t.free(128,227)); t.ring(20); return t
+SPEC=dict(apple=('Apple','Farm',[(112,187.5,0,-1,'Valley Road')],[(112,285)]),cove=('Cove','Coast',[(106,173.5,0,-1,'Coast Road'),(106,262,0,1,'South Beach')],[]),hearth=('Hearths','Peak',[(150,238.3,1,0,'Mountain Road')],[(106,300)]),oasis=('Oasis','Dune',[(151,226,1,0,'The Caravan Road'),(97,179,0,-1,'Dune Gate')],[]),port=('Harbourtown','Port',[(296.5,155.3,1,0,'The High Road')],[]))
 if __name__=='__main__':
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-    f,ax=plt.subplots(2,2,figsize=(24,22)); ax=ax.ravel(); [a.axis('off') for a in ax]
+    f,ax=plt.subplots(3,2,figsize=(24,33)); ax=ax.ravel(); [a.axis('off') for a in ax]
     out=[]
-    for a,b in zip(ax,(port,apple,cove,hearth)): t=b(); t.stats(); t.draw(a); out.append(code(t,*SPEC[b.__name__])); print(t.name,t.spots,'towers',len(t.towers))
+    for a,b in zip(ax,(port,apple,cove,hearth,oasis)): t=b(); t.stats(); t.draw(a); out.append(code(t,*SPEC[b.__name__])); print(t.name,t.spots,'towers',len(t.towers))
     head='using System.Collections.Generic; using UnityEngine;\n\n/// The town plans, drawn to scale by tools/towns. How they were worked out is told in docs/towns.md.\npublic static partial class WorldBuilder\n{\n'
     if len(sys.argv)>2: open(sys.argv[2],'w',encoding='utf-8',newline='\n').write(head+'\n\n'.join(out)+'\n}\n')
     plt.tight_layout(); plt.savefig(sys.argv[1],dpi=70)

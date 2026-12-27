@@ -8,12 +8,14 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 | --- | --- |
 | ![Market square by day](docs/town-day.jpg) | ![The fire square in the snow](docs/cinderhearth.jpg) |
 
-![Applewick from above](docs/applewick.jpg)
+| Applewick from above | The spring at Amberwell |
+| --- | --- |
+| ![Applewick](docs/applewick.jpg) | ![Amberwell](docs/amberwell.jpg) |
 
 ## What's in it
 
 - Real-time combat: attack, dodge, four skills per hero, elemental weaknesses, guards to break, and swapping between party members mid-fight
-- Five outdoor areas (harbour town, forest, farm valley, coast, snowy peak) and fifteen interiors, with a main town, a hamlet outside its walls and three walled villages that each have their own look
+- Six outdoor areas (harbour town, forest, farm valley, coast, snowy peak, desert) and sixteen interiors, with a main town, a hamlet outside its walls and four walled towns that each have their own look
 - A rowing boat you can steer across the bay, with floating salvage to find and a lighthouse island to explore
 - A main story and side quests, with party members who join along the way
 - A day and night cycle, weather, animals, and townsfolk who wander and look around
@@ -43,6 +45,7 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | `Assets/RPG/Editor/Interiors.cs`, `Decor.cs` | Generate the rooms: patterned walls and floors, furniture, window light and shade |
 | `Assets/RPG/Editor/Outskirts.cs`, `Gates.cs` | Generate the land outside the harbour town, and the gatehouses and homesteads |
 | `Assets/RPG/Editor/Isle.cs`, `Fill.cs` | Generate the lighthouse island and sea finds, and the set pieces and far hills in every area |
+| `Assets/RPG/Editor/Dune.cs` | Generates the desert: mudbrick houses, the spring and its channels, the caravanserai |
 | `Assets/RPG/Editor/Village.cs` | Builds the village houses from kit parts |
 | `Assets/RPG/Editor/Plans.cs`, `Township.cs`, `Port.cs` | The town plans, and the code that turns them into streets, walls, a harbour and gardens. [How they were planned](docs/towns.md) |
 | `tools/towns` | Draws the town plans to scale |

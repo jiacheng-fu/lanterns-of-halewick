@@ -7,7 +7,7 @@ public static class Walkable
     static string Tag => System.Environment.GetEnvironmentVariable("RPG_TAG") ?? "";
     public static void Town() => Run("game", new Vector3(204, 4.2f, 165), new Rect(122, 30, 200, 294));
     /// The same test for the countryside.
-    public static void Wild() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var (s, l) in new[] { ("Whisperwood", 260), ("Greenhollow", 260), ("Saltcove", 260), ("Frostpeak", 280) }) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s, Vector3.zero, new Rect(0, 0, 220, l)); }
+    public static void Wild() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var (s, l) in new[] { ("Whisperwood", 260), ("Greenhollow", 260), ("Saltcove", 260), ("Frostpeak", 280), ("Suncleft", 260) }) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s, Vector3.zero, new Rect(0, 0, 220, l)); }
     static void Run(string scene, Vector3 start, Rect area)
     {
         Scout.Open(scene); if (start == Vector3.zero) start = GameObject.Find("Player").transform.position; if (scene == "game" && System.Environment.GetEnvironmentVariable("RPG_REBAKE") != null) { NavMesh.RemoveAllNavMeshData(); NavMesh.AddNavMeshData(WorldBuilder.BakeTown(GameObject.Find("Plane"))); } NavMesh.SamplePosition(start, out var s, 5, NavMesh.AllAreas); var path = new NavMeshPath(); int mask = ~(1 << 2 | 1 << 4); var known = new Dictionary<Vector3Int, bool>();

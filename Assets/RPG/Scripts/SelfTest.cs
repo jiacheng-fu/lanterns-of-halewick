@@ -22,7 +22,7 @@ namespace RPG
             AudioListener.volume = 0; Application.logMessageReceived += (m, s, t) => { if (t == LogType.Exception || t == LogType.Error) errors++; };
             yield return new WaitForSecondsRealtime(2); Shot("exe_title.png"); Game.I.State = GameState.NewGame(); Game.I.CloseAll();
             if (!Shader.Find("RPG/Ghost") || !Shader.Find("RPG/Vanish")) { errors++; Debug.Log("[RPG] build FAIL: a fading shader is missing"); }
-            foreach (var z in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Interiors" })
+            foreach (var z in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Interiors" })
             {
                 float t0 = Time.realtimeSinceStartup; Game.I.Travel(z, null); while (Time.realtimeSinceStartup - t0 < 25 && (Game.I.Busy || !Game.I.InWorld || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != z)) yield return null; float load = Time.realtimeSinceStartup - t0;
                 yield return new WaitForSecondsRealtime(2); int f0 = Time.frameCount; float t1 = Time.realtimeSinceStartup; yield return new WaitForSecondsRealtime(3); float ms = (Time.realtimeSinceStartup - t1) * 1000 / Mathf.Max(1, Time.frameCount - f0); bool ok = Game.I.InWorld && Game.I.State.zone == z && PlayerController.I && PlayerController.I.Agent.isOnNavMesh; if (!ok) errors++;

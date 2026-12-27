@@ -74,7 +74,7 @@ namespace RPG
                     if (local && (UI.Turn != 0 || TestTurn)) { TestTurn = false; turn = true; break; } if (goal) ((RectTransform)goal).sizeDelta = Vector2.one * (64 + Mathf.Sin(Time.unscaledTime * 5) * 5);
                     if (over > 0) { down = Mathf.Clamp(down - Input.GetAxisRaw("Vertical") * 900 * Time.unscaledDeltaTime - Input.mouseScrollDelta.y * 70, 0, over); Slide(); } yield return null; if (!pg) yield break;
                 }
-                Sound.Play("page", .5f); if (pg) UnityEngine.Object.Destroy(pg.gameObject); if (!turn) yield break; World = !World; yield return null;
+                Sound.Play("page", .5f); if (turn) yield return null; if (pg) UnityEngine.Object.Destroy(pg.gameObject); if (!turn) yield break; World = !World;   // the old page stays until the new one is there, or the world flashes through for a frame
             }
         }
         static RectTransform sheet; static float tall, seen, down;

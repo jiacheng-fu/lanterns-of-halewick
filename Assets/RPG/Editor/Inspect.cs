@@ -3,7 +3,7 @@ using System.Collections.Generic; using System.IO; using System.Linq; using RPG;
 /// Checks where everything has been put: things in the air or under the ground, plants in the way, surfaces that flicker, lamps with no lamp post, people inside walls. -executeMethod Inspect.All
 public static class Inspect
 {
-    static readonly string[] Scenes = { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Interiors" };
+    static readonly string[] Scenes = { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Interiors" };
     public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in Scenes) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
     static string Path_(Transform t) { string p = t.name; while (t.parent && t.parent.parent) { t = t.parent; p = t.name + "/" + p; } return p; }
     static void Run(string scene)

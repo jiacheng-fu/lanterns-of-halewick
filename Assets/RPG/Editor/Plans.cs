@@ -393,4 +393,83 @@ public static partial class WorldBuilder
         },
         lamps = P(103.75f, 293f, 104.59f, 283.3f, 100.27f, 274.84f, 108.22f, 267.87f, 105.25f, 260.07f, 108.37f, 249.71f, 114.73f, 237.33f, 124.34f, 236.45f, 133.85f, 236.05f, 99.19f, 237.39f, 93.87f, 229.43f, 93.66f, 221.09f, 100.41f, 216.55f, 117.36f, 229.32f, 125.36f, 223.25f, 119.83f, 216.77f, 98.5f, 263.23f, 89.51f, 260.42f, 80.59f, 257.18f, 74.6f, 250.63f, 69.31f, 243.09f, 72.41f, 234.01f, 75.45f, 226.08f, 83.7f, 217.97f, 101.32f, 251.49f, 86.04f, 247.76f, 79.83f, 240.13f, 81.97f, 230.81f, 93.15f, 282.64f, 83.72f, 279.61f, 78.23f, 271.97f, 73.03f, 264.02f, 110.59f, 287.45f, 120.48f, 286.31f, 127.89f, 279.7f, 136.9f, 276.23f, 140.38f, 267.73f, 142.31f, 258.43f, 143.14f, 249.17f, 123.32f, 261.43f, 133.09f, 261.61f), stalls = P(104.2f, 261.4f, 104.6f, 265.8f, 115.4f, 267.2f, 106.2f, 243.2f)
     };
+
+    static readonly Layout Oasis = new Layout
+    {
+        name = "Amberwell", look = "Dune", open = -1, wall = P(151f, 214f, 151f, 238f, 147f, 250f, 138f, 259f, 124f, 265f, 106f, 267f, 88f, 264f, 74f, 257f, 65f, 246f, 61f, 232f, 61f, 216f, 65f, 203f, 74f, 191f, 86f, 180f, 108f, 178f, 126f, 178.5f, 138f, 184f, 147f, 196f), towers = new[] { 0, 1, 3, 5, 7, 9, 11, 13, 14, 16 },
+        ways = { (new Vector2(151f, 226f), new Vector2(1, 0), "The Caravan Road"), (new Vector2(97f, 179f), new Vector2(0, -1), "Dune Gate") }, holes = {  },
+        streets = new[]
+        {
+            new Street(5f, false, P(158f, 226f, 146f, 226f, 134f, 227.4f, 121f, 228.4f)),
+            new Street(4f, false, P(104f, 220f, 103f, 208f, 100f, 198f, 97f, 188f, 97f, 172f)),
+            new Street(2.8f, false, P(138f, 226f, 138f, 214f, 133f, 204.6f, 120f, 199.6f, 100f, 198.6f)),
+            new Street(2.8f, false, P(94f, 226f, 82.4f, 222f, 76f, 211f, 80f, 199.4f, 89f, 193.6f, 98f, 192f)),
+            new Street(2.6f, false, P(119.6f, 220f, 119f, 210f, 118.4f, 200f)),
+            new Street(2.6f, false, P(93.6f, 220f, 90.4f, 210f, 79f, 205.4f)),
+            new Street(2.6f, false, P(138f, 214.4f, 145f, 208.6f, 143f, 198.4f, 134.4f, 190.4f)),
+            new Street(2.6f, false, P(77.4f, 214.6f, 69f, 216.6f, 67.4f, 228f, 76.4f, 235.4f, 92.4f, 233.6f)),
+            new Street(2.8f, true, P(98f, 238f, 97f, 249.4f, 84.6f, 253.6f, 74.6f, 246.4f, 72.8f, 234f)),
+            new Street(2.8f, true, P(117.6f, 238f, 120f, 249.6f, 132f, 251.6f, 141.4f, 244f, 142.6f, 227.6f)),
+            new Street(2.6f, true, P(97f, 249.4f, 120f, 249.6f))
+        },
+        squares = new Vector2[][] { P(92f, 219.4f, 121.4f, 219.4f, 123f, 229f, 121.6f, 238.6f, 106.4f, 240.2f, 92.6f, 238.4f, 90.6f, 228f) }, greens = new Vector2[][] {  },
+        yards = new Raised[] { new Raised(2.4f, new Vector2(118.4f, 197f), P(107f, 197f, 130.4f, 197f, 130.4f, 187f, 124f, 181.4f, 107f, 181f)) },
+        // x, z, turn, width, depth, floors, door in the long side, what it is
+        lots = new[]
+        {
+            new Lot(121.4f, 187.4f, 0f, 8, 8, 3, false, "keep"), new Lot(112.4f, 187.6f, 0f, 8, 8, 2, false, "keep2"), new Lot(126.8f, 185.6f, 0f, 4, 4, 5, false, "tower"), new Lot(86.8f, 230.2f, 90f, 8, 8, 1, false, "shrine"),
+            new Lot(110.6f, 214.2f, 0f, 8, 8, 2, false, "hall"), new Lot(96.64f, 215.45f, -0f, 4, 8, 2, false, ""), new Lot(146.18f, 220.53f, -87.1f, 6, 8, 1, true, ""), new Lot(133.56f, 221.82f, 5.6f, 6, 6, 2, false, ""),
+            new Lot(126.84f, 221.29f, 4.4f, 4, 8, 1, false, ""), new Lot(148.16f, 232.64f, 0f, 4, 8, 2, false, ""), new Lot(137.64f, 231.61f, -83.3f, 4, 6, 1, true, ""), new Lot(130.62f, 234.04f, 4.4f, 4, 8, 2, false, ""),
+            new Lot(108.57f, 207.07f, -79.5f, 6, 8, 1, false, ""), new Lot(105.66f, 202.62f, -73.3f, 4, 4, 2, false, ""), new Lot(103.02f, 193.35f, -163.3f, 4, 8, 1, true, ""), new Lot(102.36f, 186.04f, -85.9f, 6, 6, 2, false, ""),
+            new Lot(98.13f, 207.72f, 12.8f, 4, 8, 1, true, ""), new Lot(95.33f, 200.52f, 16.7f, 6, 8, 2, true, ""), new Lot(91.34f, 188.91f, 98.5f, 6, 8, 1, false, ""), new Lot(91.07f, 183.66f, 90f, 4, 8, 2, false, ""),
+            new Lot(123.62f, 212.95f, -176.6f, 6, 10, 1, true, ""), new Lot(122.54f, 205.52f, -176.6f, 4, 6, 2, true, ""), new Lot(115.19f, 207.28f, 3.4f, 4, 6, 1, true, ""), new Lot(94.17f, 209.51f, -67.2f, 4, 4, 2, false, ""),
+            new Lot(89.45f, 205.48f, -112.2f, 4, 6, 1, true, ""), new Lot(84.14f, 203.53f, -112f, 4, 6, 2, true, ""), new Lot(88.76f, 216.21f, 17.7f, 4, 8, 1, true, ""), new Lot(82.97f, 212.09f, -22f, 6, 6, 2, false, ""),
+            new Lot(138.35f, 207.11f, -152f, 4, 8, 1, true, ""), new Lot(135.89f, 200.39f, -37.4f, 4, 8, 3, false, ""), new Lot(132.56f, 216.76f, 90f, 4, 8, 1, false, ""), new Lot(132.48f, 211.57f, 28f, 4, 6, 3, true, ""),
+            new Lot(128.63f, 206.72f, -111.4f, 4, 6, 1, true, ""), new Lot(84.77f, 218.47f, -48f, 4, 4, 2, false, ""), new Lot(87.29f, 199.02f, -57.2f, 4, 6, 3, true, ""), new Lot(80.07f, 225.41f, -37.4f, 6, 6, 1, false, ""),
+            new Lot(77.01f, 219.56f, 30.2f, 4, 6, 2, true, ""), new Lot(72.17f, 212.45f, 104.6f, 4, 6, 3, false, ""), new Lot(72.08f, 206.05f, 71f, 6, 8, 2, false, ""), new Lot(73.59f, 201.58f, 71f, 4, 8, 3, false, ""),
+            new Lot(75.65f, 197.74f, 61.1f, 4, 6, 1, false, ""), new Lot(81.66f, 194.13f, -57.2f, 4, 8, 2, true, ""), new Lot(143.41f, 214.41f, -50.4f, 4, 6, 1, true, ""), new Lot(134.15f, 194.76f, -132.9f, 4, 6, 2, true, ""),
+            new Lot(65.33f, 217.86f, -15.9f, 4, 8, 1, true, ""), new Lot(64.33f, 224.49f, -8f, 4, 6, 2, true, ""), new Lot(65.17f, 230.37f, -53.6f, 4, 4, 1, false, ""), new Lot(67.54f, 234.09f, -39.4f, 4, 6, 2, false, ""),
+            new Lot(85.75f, 238.76f, -83.6f, 6, 10, 1, true, ""), new Lot(72.88f, 220.34f, 23.7f, 4, 6, 2, false, ""), new Lot(72.39f, 225.56f, -98f, 4, 6, 1, false, ""), new Lot(76f, 229.39f, -39.4f, 4, 6, 2, false, ""),
+            new Lot(80.5f, 231.49f, 6.4f, 4, 4, 1, false, ""), new Lot(79.4f, 190.45f, -57.2f, 4, 6, 2, true, ""), new Lot(134.27f, 187.27f, -87.7f, 4, 6, 1, true, ""), new Lot(84.6f, 187.05f, 32.8f, 4, 4, 1, false, ""),
+            new Lot(131.01f, 199.77f, -21f, 4, 4, 1, false, ""), new Lot(140.55f, 201.74f, 101.1f, 4, 4, 2, false, ""), new Lot(66.71f, 211.51f, 24.3f, 4, 4, 2, false, "")
+        },
+        // x, z, turn, width, depth, what it is used for
+        crofts = new Croft[]
+        {
+            new Croft(127f, 242f, 0f, 9.6f, 7.2f, "veg"), new Croft(102f, 255f, 0f, 9.6f, 7.2f, "veg"), new Croft(112f, 255f, 0f, 9.6f, 7.2f, "orchard"), new Croft(122f, 257f, 0f, 9.6f, 7.2f, "orchard"), new Croft(104f, 244f, 0f, 7.4f, 5.6f, "palms"),
+            new Croft(112f, 244f, 0f, 7.4f, 5.6f, "veg"), new Croft(88f, 245f, 0f, 7.4f, 5.6f, "orchard"), new Croft(92f, 257f, 0f, 7.4f, 5.6f, "palms"), new Croft(135f, 241f, 0f, 5.6f, 5.4f, "orchard"), new Croft(69f, 242f, 0f, 5.6f, 5.4f, "veg"),
+            new Croft(130f, 256f, 0f, 5.6f, 5.4f, "veg"), new Croft(99f, 261f, 0f, 5.4f, 4f, "veg"), new Croft(125f, 236f, 0f, 3.8f, 3.6f, "palms"), new Croft(146f, 239f, 0f, 3.8f, 3.6f, "veg"), new Croft(78f, 243f, 0f, 3.8f, 3.6f, "palms"),
+            new Croft(141f, 250f, 0f, 3.8f, 3.6f, "palms"), new Croft(77f, 254f, 0f, 3.8f, 3.6f, "veg"), new Croft(136f, 254f, 0f, 3.8f, 3.6f, "palms"), new Croft(85f, 258f, 0f, 3.8f, 3.6f, "palms"), new Croft(135f, 236f, 0f, 3f, 3f, "veg"),
+            new Croft(94f, 241f, 0f, 3f, 3f, "palms"), new Croft(145f, 243f, 0f, 3f, 3f, "veg"), new Croft(82f, 244f, 0f, 3f, 3f, "palms"), new Croft(94f, 245f, 0f, 3f, 3f, "palms"), new Croft(71f, 247f, 0f, 3f, 3f, "palms"),
+            new Croft(81f, 256f, 0f, 3f, 3f, "veg")
+        },
+        fill = new (string, float, float, float)[]
+        {
+            ("palm", 136.47f, 257.36f, 1.3f), ("palm", 144.94f, 232.73f, 1.3f), ("palm", 90.15f, 221.62f, 1.3f), ("palm", 121.75f, 261.98f, 1.3f), ("palm", 85.69f, 190.2f, 1.3f), ("palm", 117.77f, 263.4f, 1.3f), ("palm", 134.77f, 245.16f, 1.3f), ("palm", 139.37f, 190.78f, 1.3f),
+            ("palm", 66.28f, 206.06f, 1.3f), ("palm", 128.54f, 211.57f, 1.3f), ("palm", 83.54f, 249.39f, 1.3f), ("palm", 141.26f, 205.77f, 1.3f), ("palm", 147.03f, 211.62f, 1.3f), ("palm", 110.61f, 260.16f, 1.3f), ("palm", 142.66f, 246.48f, 1.3f), ("palm", 109.5f, 263.22f, 1.3f),
+            ("palm", 73.35f, 250.62f, 1.3f), ("palm", 89.92f, 201.74f, 1.3f), ("palm", 105.36f, 262.42f, 1.3f), ("palm", 127.62f, 198.89f, 1.3f), ("palm", 99.86f, 212.82f, 1.3f), ("palm", 114.33f, 264.21f, 1.3f), ("palm", 70.54f, 238f, 1.3f), ("palm", 107.89f, 260.5f, 1.3f),
+            ("palm", 100.23f, 215.84f, 1.3f), ("palm", 115.83f, 211.86f, 1.3f), ("palm", 146.1f, 247.03f, 1.3f), ("palm", 127.46f, 181.38f, 1.3f), ("palm", 89.43f, 261.15f, 1.3f), ("palm", 130.06f, 248.08f, 1.3f), ("palm", 64.74f, 237.51f, 1.3f), ("palm", 130.42f, 183.67f, 1.3f),
+            ("palm", 145.99f, 216.41f, 1.3f), ("palm", 94.41f, 261.42f, 1.3f), ("palm", 133.48f, 183.98f, 1.3f), ("palm", 79.44f, 209.88f, 1.3f), ("palm", 115.79f, 202.43f, 1.3f), ("palm", 140.78f, 253.39f, 1.3f), ("palm", 95.81f, 252.74f, 1.3f), ("palm", 141.04f, 220f, 1.3f),
+            ("palm", 103.14f, 181.28f, 1.3f), ("palm", 123.13f, 219.73f, 1.3f), ("palm", 125.87f, 247.22f, 1.3f), ("palm", 103.75f, 264.58f, 1.3f), ("palm", 123.72f, 223.92f, 1.3f), ("palm", 70.6f, 250.01f, 1.3f), ("palm", 147.66f, 208.43f, 1.3f), ("palm", 76.16f, 238.1f, 1.3f),
+            ("palm", 114.29f, 260.6f, 1.3f), ("palm", 148.31f, 214.2f, 1.3f), ("palm", 141.71f, 192.22f, 1.3f), ("palm", 116.38f, 215.66f, 1.3f), ("palm", 103.17f, 260.57f, 1.3f), ("palm", 130.24f, 260.36f, 1.3f), ("palm", 63.44f, 233.84f, 1.3f), ("palm", 110.22f, 201.93f, 1.3f),
+            ("jars", 86.65f, 192.12f, 0.75f), ("barrel", 142.5f, 194.81f, 0.75f), ("rugs", 93.24f, 248f, 0.75f), ("barrel", 145.48f, 249.32f, 0.75f), ("bush", 84.85f, 225.74f, 0.75f), ("jars", 69.83f, 209.68f, 0.75f), ("jars", 123.31f, 198.54f, 0.75f), ("bush", 105.37f, 180.09f, 0.75f),
+            ("barrel", 67.97f, 213.8f, 0.75f), ("barrel", 131.76f, 196.87f, 0.75f), ("jars", 100.73f, 180.89f, 0.75f), ("barrel", 127.11f, 209.36f, 0.75f), ("rugs", 132.96f, 190.04f, 0.75f), ("jars", 123.57f, 247.44f, 0.75f), ("barrel", 69.46f, 199.63f, 0.75f), ("jars", 112.76f, 202.24f, 0.75f),
+            ("jars", 120.82f, 241.7f, 0.75f), ("jars", 82.05f, 259.07f, 0.75f), ("barrel", 126.22f, 262.37f, 0.75f), ("bush", 63.03f, 216.39f, 0.75f), ("barrel", 73.74f, 252.65f, 0.75f), ("barrel", 120.43f, 252.3f, 0.75f), ("jars", 123.78f, 263.1f, 0.75f), ("barrel", 86.17f, 249.19f, 0.75f),
+            ("rugs", 92.43f, 196.64f, 0.75f), ("barrel", 80.54f, 246.47f, 0.75f), ("barrel", 116.29f, 180.1f, 0.75f), ("barrel", 147.41f, 204.8f, 0.75f), ("jars", 144.9f, 197.55f, 0.75f), ("rugs", 148.71f, 240.12f, 0.75f), ("rugs", 75.39f, 194.37f, 0.75f), ("bush", 86.5f, 221.06f, 0.75f),
+            ("jars", 124.66f, 261.45f, 0.75f), ("jars", 138.07f, 188.87f, 0.75f), ("barrel", 137.22f, 251.11f, 0.75f), ("barrel", 149.16f, 237.29f, 0.75f), ("barrel", 80.8f, 248.01f, 0.75f), ("bush", 91.77f, 262.9f, 0.75f), ("barrel", 81.71f, 215.83f, 0.75f), ("rugs", 143.84f, 249.89f, 0.75f),
+            ("bush", 108.92f, 179.65f, 0.75f), ("jars", 67.82f, 201.8f, 0.75f), ("jars", 104.88f, 189.74f, 0.75f), ("rugs", 125.4f, 198.67f, 0.75f), ("jars", 91.66f, 240.66f, 0.75f), ("rugs", 74.04f, 254.49f, 0.75f)
+        },
+        feats = new (string, float, float, float)[]
+        {
+            ("oasis", 106.6f, 229.2f, 0f), ("well", 138.6f, 236.4f, 0f), ("well", 79.6f, 239.2f, 0f), ("Signboard3", 129.6f, 223.4f, 180f), ("Cargo_group1", 126.2f, 232.4f, 20f), ("Trough", 133.4f, 231.4f, 0f)
+        },
+        folk = new (string, float, float, float)[]
+        {
+            ("dunemayor", 106.6f, 221.6f, 1f), ("watermaster", 99.4f, 226.4f, 1f), ("dunesmith", 120.2f, 231.6f, 0f), ("dunegrocer", 98.6f, 221.6f, 0f), ("spicer", 115.4f, 234.8f, 1f), ("rugseller", 93.8f, 231.6f, 1f),
+            ("storyteller", 103.4f, 237.6f, 0f), ("dunekid1", 110.6f, 237.4f, 6f), ("dunekid2", 97.6f, 229.6f, 6f), ("gardener2", 98.4f, 247f, 3f), ("datepicker", 119f, 246f, 3f), ("dunewatch", 144f, 227.6f, 2f),
+            ("dunewatch2", 97.4f, 185f, 2f), ("granary", 118.6f, 200.2f, 1f), ("mapmaker", 119.4f, 214f, 1f), ("potter", 81.6f, 221.4f, 1f), ("w1", 134f, 206f, 3f), ("w2", 79.4f, 201f, 3f),
+            ("w3", 122f, 227.6f, 3f), ("w4", 103.6f, 211f, 3f), ("w5", 70f, 217f, 3f), ("w6", 140.27f, 243.35f, 3f)
+        },
+        lamps = P(145.27f, 228.35f, 134.81f, 225.04f, 125.28f, 230.33f, 101.92f, 216.16f, 100.76f, 206.63f, 97.89f, 197.05f, 98.75f, 186.92f, 136.85f, 217.5f, 135.96f, 207.72f, 127.95f, 201.43f, 118.14f, 198.36f, 108.03f, 200.15f, 89.84f, 225.78f, 82.52f, 219.93f, 77.5f, 211.28f, 80.02f, 202.86f, 86.28f, 196.72f, 118.31f, 216.07f, 119.81f, 205.96f, 91.38f, 216.51f, 87.55f, 207.72f, 142.91f, 211.7f, 144.8f, 202.11f, 139.31f, 193.53f, 72.29f, 216.9f, 67.01f, 223.25f, 72.2f, 230.59f, 80.2f, 236.03f, 90.13f, 234.91f, 98.8f, 242.09f, 94.21f, 249.13f, 85.48f, 254.52f, 77.59f, 247.14f, 72.44f, 239.5f, 119.54f, 241.68f, 121.94f, 251.09f, 131.35f, 250.64f, 140.49f, 246.21f, 140.83f, 236.04f, 102.49f, 250.5f, 112.49f, 250.58f), stalls = P(96.4f, 222.9f, 101f, 221.9f, 112.4f, 221.9f, 117f, 222.9f, 118.6f, 235.2f, 113f, 237f, 100.2f, 237f, 95f, 234.6f)
+    };
 }

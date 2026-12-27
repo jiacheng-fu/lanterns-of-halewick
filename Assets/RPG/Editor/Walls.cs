@@ -2,7 +2,7 @@ using System.Collections.Generic; using System.IO; using System.Linq; using RPG;
 /// Finds invisible walls: places where the walkable ground ends although nothing that can be seen stands there and the ground simply carries on.
 public static class Walls
 {
-    public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak" }) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
+    public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft" }) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
     static void Run(string scene)
     {
         Scout.Open(scene); var bad = Find(scene, GameObject.Find("Player").transform.position, out int total);

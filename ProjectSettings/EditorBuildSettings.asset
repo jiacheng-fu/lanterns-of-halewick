@@ -24,6 +24,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Frostpeak.unity
     guid: 36186730fbb819d48b5b9cf8969fbdb5
   - enabled: 1
+    path: Assets/Scenes/Suncleft.unity
+    guid: 58451ec1ddfca2b42acfc191437362ee
+  - enabled: 1
     path: Assets/Scenes/Interiors.unity
     guid: 99a8926acbfb503478ba02990427f039
   m_configObjects: {}

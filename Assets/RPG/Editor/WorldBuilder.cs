@@ -159,7 +159,7 @@ public static partial class WorldBuilder
     static void Player(Vector3 at)
     {
         var g = new GameObject("Player"); g.transform.SetParent(root); g.transform.position = Snap(at, "player", .3f); Agent(g, .38f); var p = g.AddComponent<PlayerController>(); p.sprite = Body(g.transform, "Fighter-M-01"); p.steps = g.AddComponent<AudioSource>(); p.steps.playOnAwake = false;
-        p.stepClips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Footsteps - Essentials/Footsteps_" + string.Format("{0}/Footsteps_{0}_Walk", zone.id == "game" ? "Rock" : zone.id == "Interiors" ? "Wood" : zone.id == "Saltcove" ? "Sand" : zone.id == "Frostpeak" ? "Snow" : "Grass") }).Take(8).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray();
+        p.stepClips = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Footsteps - Essentials/Footsteps_" + string.Format("{0}/Footsteps_{0}_Walk", zone.id == "game" ? "Rock" : zone.id == "Interiors" ? "Wood" : zone.id == "Saltcove" || zone.id == "Suncleft" ? "Sand" : zone.id == "Frostpeak" ? "Snow" : "Grass") }).Take(8).Select(x => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(x))).ToArray();
         var c = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)); c.tag = "MainCamera"; c.transform.SetParent(root); var cam = c.GetComponent<Camera>(); cam.fieldOfView = 22; cam.nearClipPlane = .3f; cam.farClipPlane = 420; cam.renderingPath = RenderingPath.DeferredShading; cam.allowHDR = true; cam.allowMSAA = false;
         var rig = c.AddComponent<CameraRig>(); rig.pitch = 21; rig.distance = 19; var q = Quaternion.Euler(rig.pitch, rig.yaw, 0); c.transform.SetPositionAndRotation(g.transform.position + Vector3.up - q * Vector3.forward * rig.distance * CameraRig.Lens(cam), q);
         var l = c.AddComponent<PostProcessLayer>(); l.volumeLayer = 1; l.volumeTrigger = c.transform; l.antialiasingMode = PostProcessLayer.Antialiasing.SubpixelMorphologicalAntialiasing;
@@ -213,7 +213,7 @@ public static partial class WorldBuilder
         foreach (var r in Object.FindObjectsOfType<MeshRenderer>().Where(r => r.name == "Far hills")) { var g = new GameObject("Far ground") { layer = 2 }; g.transform.SetParent(set); g.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); g.AddComponent<MeshCollider>().sharedMesh = r.GetComponent<MeshFilter>().sharedMesh; }
         Debug.Log($"[RPG] {n} shapes for the camera");
     }
-    public static void AllShapes() { foreach (var p in new[] { Town, Wood, "Assets/Scenes/Greenhollow.unity", "Assets/Scenes/Saltcove.unity", "Assets/Scenes/Frostpeak.unity" }) { var sc = EditorSceneManager.OpenScene(p); Shapes(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveScene(sc); } }
+    public static void AllShapes() { foreach (var p in new[] { Town, Wood, "Assets/Scenes/Greenhollow.unity", "Assets/Scenes/Saltcove.unity", "Assets/Scenes/Frostpeak.unity", "Assets/Scenes/Suncleft.unity" }) { var sc = EditorSceneManager.OpenScene(p); Shapes(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveScene(sc); } }
     static void Ramp(Vector3 a, Vector3 b, float w) { var g = new GameObject("Hidden ramp"); g.transform.SetParent(root); var d = b - a; g.transform.SetPositionAndRotation((a + b) / 2, Quaternion.LookRotation(d)); var c = g.AddComponent<BoxCollider>(); c.size = new Vector3(w, .1f, d.magnitude + .3f); g.layer = 2; }
     static void Lamps()
     {   // every street lamp and brazier actually gives light
@@ -259,7 +259,7 @@ public static partial class WorldBuilder
     }
 
     public static void Settlements() { BuildFarm(); BuildCoast(); BuildPeak(); }
-    public static void All() { BuildTown(); BuildWood(); BuildFarm(); BuildCoast(); BuildPeak(); BuildInside(); BuildTitle(); }
+    public static void All() { BuildTown(); BuildWood(); BuildFarm(); BuildCoast(); BuildPeak(); BuildDune(); BuildInside(); BuildTitle(); }
     public static void BuildExe()
     {
         string to = System.Environment.GetEnvironmentVariable("RPG_BUILD") ?? "../Builds/Lanterns of Halewick";

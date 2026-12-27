@@ -23,9 +23,12 @@ More monster sprites, by Redshrike, MrBeast, Surt, Blarumyrran, Sharm and Zabin
   https://opengameart.org/content/rpg-enemies-11-dragons
   Licence: CC-BY 3.0. Changes: sheets separated, backgrounds removed, some recoloured.
 
+The desert monsters are made from the monster sprites above: recoloured, and for the Well Scorpion also given claws and a tail
+  (Tools/make_desert_art.py). Same licences as the originals.
+
 Farm animals: "LPC style farm animals" by Daniel Eddeland
   https://opengameart.org/content/lpc-style-farm-animals
-  Licence: CC-BY 3.0. Changes: frames rearranged.
+  Licence: CC-BY 3.0. Changes: frames rearranged. The camels were made from the llama (Tools/make_desert_art.py).
 
 Cats and dogs: "[LPC] Cats and Dogs" by bluecarrot16
   https://opengameart.org/content/lpc-cats-and-dogs
@@ -39,7 +42,8 @@ Item and skill icons by Henrique Lazarini (7Soul1). CC0.
 Map badges: door, signpost and canoe by Delapouite; crossed swords, padlock, bag and boot prints by Lorc.
   https://game-icons.net
   Licence: CC-BY 3.0. Changes: recoloured and set in badges and pins (Tools/make_map_marks.py).
-Music by Juhani Junkala, cynicmusic, Zane Little Music and Brandon Morris. CC0.
+Music by Juhani Junkala, cynicmusic, Zane Little Music, Brandon Morris and yd. CC0.
+  The desert: https://opengameart.org/content/desert-theme by yd. Changes: made louder.
 Sound effects by artisticdude, Kenney, TinyWorlds, RandomMind and Rango Mango. CC0.
 Weapon, spell and hit effects were drawn for this game (Tools/make_battle_art.py).
 Fonts: Almendra by Ana Sanfelippo and Alegreya by Juan Pablo del Peral. SIL Open Font License.

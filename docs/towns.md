@@ -2,7 +2,7 @@
 
 Each walled village starts from the way real places of its kind were laid out. The plan is drawn to scale first, then the game builds it from that drawing.
 
-![Plans of Port Halewick, Applewick, Saltcove and Cinderhearth](town-plans.png)
+![Plans of Port Halewick, Applewick, Saltcove, Cinderhearth and Amberwell](town-plans.png)
 
 Red shapes are houses (darker means taller), brown are barns, blue is the inn, yellow is the church. In Port Halewick the outlined houses come from the original asset pack. North is up.
 
@@ -39,6 +39,15 @@ Tight and irregular, on a slope that faces the sun. Its squares, each with its o
 - **Fountains make neighbourhoods.** In Engadine villages such as Guarda and Ardez, the households sharing a fountain formed a quarter of their own. ([Byre-dwelling](https://en.wikipedia.org/wiki/Byre-dwelling))
 - **Stores on stone feet.** The small raised huts copy the grain stores of [Valais](https://festivation.com/zermatt-historic-valaisan-homes), where flat stones on the posts keep mice out.
 
+## Amberwell, an oasis
+
+Everything starts at the spring. The pool lies in the middle, the houses crowd round its north side, and the palm gardens fill the south, all inside one wall. Channels carry the water from the pool to the gardens. A caravanserai stands outside the west gate, where the road comes in.
+
+- **A town shaped by its water and its shade.** [Ghadames](https://en.wikipedia.org/wiki/Old_town_of_Ghadames) in Libya is a cluster of mudbrick houses packed so tightly that their upper floors cover the lanes, with [palm gardens](https://www.africanworldheritagesites.org/cultural-places/trans-sahara-trading-routes/ghadames.html) around it. Amberwell borrows the close walls, the arches and mats over the lanes, and the pointed corners on the roofs.
+- **Roofs are rooms.** In Ghadames the terraces were [a second street level](https://www.amusingplanet.com/2013/03/the-old-town-of-ghadames.html), used by the women of the town. Here they hold awnings, rugs, jars and washing.
+- **An inn like a small fort.** A [caravanserai](https://en.wikipedia.org/wiki/Caravanserai) was usually a square walled yard with a single gate wide enough for loaded animals, and rooms along the inside.
+- **Lines of mounds in the sand** mark the shafts of an underground water channel, like the [qanat near Maranjab](https://www.learnpersianonline.com/iran/places/maranjab-desert/).
+
 ## What the camera asks for
 
 The camera always looks north, so each town leans south and its main space opens that way. That keeps most house fronts in view and lets the back rows look over the front ones. Streets bend and end on something worth seeing, an old habit of European towns that [Camillo Sitte](https://worksinprogress.co/issue/the-forgotten-formula-for-lovable-cities/) wrote about in 1889.
@@ -55,4 +64,5 @@ Outside the towns every region has one small working place, and a few single cot
 - **Southfold (outside Port Halewick)** puts the house and the open sheep byre [in one row](https://historicengland.org.uk/research/results/reports/8034/OrtonFellsUplandandUplandFringe), as upland farms did.
 - **Charburn (the Whisperwood)** is a charcoal burners' camp. The burners sleep in [small huts of poles and turf](https://astonrowant.wordpress.com/chiltern-charcoal-burners/) whose [doors look at the burning mounds](https://wiki.ironallentownpa.org/Collier_huts).
 - **Gullrest (Saltcove)** is a fishing beach: a hut, net sheds, [drying racks](https://kirj.ee/public/Archaeology/2009/issue_2/arch-2009-2-132-150.pdf), and a winch to haul up the boats, like the pair of [windlasses at Dungeness](https://www.kentarchaeology.org.uk/papers/a-seasonal-fishermens-settlement-at-dungeness).
+- **Thornwell (Suncleft)** is a camp, not a village: three low tents round a fire and a well, with the camels beside them.
 - **Coldpick (Frostpeak)** is a short row of miners' cottages beside the mine, with rails running out to the spoil heaps.
