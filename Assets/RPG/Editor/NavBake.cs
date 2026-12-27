@@ -13,7 +13,8 @@ public static class NavBake
         {   // places outside the designed area, as one long block per run
             float from = float.NaN; for (float x = area.min.x; x <= area.max.x + 3; x += 3) { bool bad = x < area.max.x && off(new Vector2(x + 1.5f, z + 1.5f)); if (bad && float.IsNaN(from)) from = x; if (!bad && !float.IsNaN(from)) { src.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(x - from, 400, 3), transform = Matrix4x4.Translate(new Vector3((from + x) / 2, 0, z + 1.5f)) }); from = float.NaN; } }
         }
-        var s = NavMesh.GetSettingsByID(0); s.agentRadius = .38f; s.agentHeight = 1.7f; s.agentClimb = .62f; s.agentSlope = slope; s.overrideVoxelSize = true; s.voxelSize = .11f; s.minRegionArea = 6; s.buildHeightMesh = true;
+        var s = NavMesh.GetSettingsByID(0); s.agentRadius = .38f; s.agentHeight = 1.7f; s.agentClimb = .62f; s.agentSlope = slope; s.overrideVoxelSize = s.overrideTileSize = true; s.minRegionArea = 6;
+        s.voxelSize = .09f; s.tileSize = 128; s.buildHeightMesh = true;   // coarser grids lose the height of some bridge decks, so people sink through them; finer ones make long paths give up half way. Footing.All checks both
         var d = NavMeshBuilder.BuildNavMeshData(s, src, area, Vector3.zero, Quaternion.identity); d.name = Path.GetFileNameWithoutExtension(asset);
         AssetDatabase.DeleteAsset(asset); AssetDatabase.CreateAsset(d, asset); AssetDatabase.SaveAssets(); return d;
     }

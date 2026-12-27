@@ -64,15 +64,14 @@ namespace RPG
         }
 
         // ---------------------------------------------------------------- the way there
-        static NavMeshPath path;
         public static void Plan()
         {
             Way.Clear(); Target = null; Zone = null; Length = 0; Hint = ""; var p = PlayerController.I; if (!p || !Game.I.InWorld) return; var at = p.transform.position; var t = Find(Game.I.State, SceneManager.GetActiveScene().name, at, out Hint); if (!t.HasValue) return; var to = t.Value;
             if (Boat.Current) { Target = to; Way.Add(at); Way.Add(to); Length = Combat.Flat(to - at).magnitude; return; }
-            if (path == null) path = new NavMeshPath(); bool ok = Walk(at, to); if (!ok) { var b = FindObjectOfType<Boat>(); if (b && Walk(at, b.Shore(at))) { to = b.transform.position; Hint = "Take the rowing boat"; Sign = "m_goal_boat"; } }
-            Target = to; if (path.corners.Length > 1) Way.AddRange(path.corners); else { Way.Add(at); Way.Add(to); } for (int i = 1; i < Way.Count; i++) Length += Vector3.Distance(Way[i - 1], Way[i]);
+            bool ok = Walk(at, to); if (!ok) { var b = FindObjectOfType<Boat>(); if (b && Walk(at, b.Shore(at))) { to = b.transform.position; Hint = "Take the rowing boat"; Sign = "m_goal_boat"; } }
+            Target = to; if (Way.Count < 2) { Way.Clear(); Way.Add(at); Way.Add(to); } for (int i = 1; i < Way.Count; i++) Length += Vector3.Distance(Way[i - 1], Way[i]);
         }
-        static bool Walk(Vector3 a, Vector3 b) => NavMesh.SamplePosition(b, out var h, 4, NavMesh.AllAreas) && NavMesh.CalculatePath(a, h.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;
+        static bool Walk(Vector3 a, Vector3 b) => NavMesh.SamplePosition(b, out var h, 4, NavMesh.AllAreas) && RPG.Zone.Route(a, h.position, Way);
         /// The point this many metres along the way from the player, and the heading there.
         public static Vector3 Along(float d, out Vector3 dir)
         {

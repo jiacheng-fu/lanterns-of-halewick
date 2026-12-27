@@ -190,7 +190,7 @@ namespace RPG
         void Follow(bool pause)
         {
             var p = PlayerController.I; if (!agent.isOnNavMesh || !p) return; if (pause || !Alive || dodge > 0) { agent.isStopped = true; if (dodge <= 0) sprite.Velocity = Vector3.zero; return; }
-            agent.isStopped = false; var lead = p.transform.position; float far = Vector3.Distance(lead, transform.position); if (far > 16) { if ((lost += Time.deltaTime) > .8f && NavMesh.SamplePosition(lead - p.Hero.Facing * 1.5f, out var h, 3, NavMesh.AllAreas)) { agent.Warp(h.position); lost = 0; } } else lost = 0;
+            agent.isStopped = false; var lead = p.transform.position; float far = Vector3.Distance(lead, transform.position); bool cut = far > 2 && !agent.pathPending && agent.hasPath && agent.pathStatus != NavMeshPathStatus.PathComplete && !Zone.Reachable(transform.position, lead); if (far > 16 || cut) { if ((lost += Time.deltaTime) > .8f) { var b = -p.Hero.Facing; agent.Warp(p.Beside(new Vector2(b.x, b.z).normalized)); lost = 0; } } else lost = 0;
             var foe = Combat.Foes.Where(f => f && f.Alive && f.Engaged && Vector3.Distance(f.transform.position, lead) < 15).OrderBy(f => Vector3.Distance(f.transform.position, transform.position)).FirstOrDefault(); Vector3 goal; float stop = .3f;
             var danger = GroundMark.All.FirstOrDefault(g => g.Left < .5f && g.Covers(transform.position)); if (danger && dodgeWait <= 0 && (think -= Time.deltaTime) < 0) { think = .4f; if (Random.value < .55f) { Dodge(Combat.Flat(transform.position - danger.At)); return; } }
             if (foe && far < 14)

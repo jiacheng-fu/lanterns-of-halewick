@@ -21,7 +21,10 @@ namespace RPG
         }
         void OnEnable() => GameState.Changed += Party; void OnDisable() => GameState.Changed -= Party; void Start() => Party();
         public void Warp(Vector3 p) { if (Zone.Snap(p, 12, out var h)) Agent.Warp(h); vel = Vector3.zero; if (CameraRig.I) CameraRig.I.Snap(); foreach (var f in followers) if (f) Place(f.GetComponent<NavMeshAgent>()); }
-        void Place(NavMeshAgent a) { var o = Random.insideUnitCircle.normalized * 1.3f; if (NavMesh.SamplePosition(transform.position + new Vector3(o.x, 0, o.y), out var h, 2, NavMesh.AllAreas)) a.Warp(h.position); else a.Warp(transform.position); }
+        /// A companion's place beside the leader: always one they can walk straight over from, never a closed-off corner behind a wall.
+        void Place(NavMeshAgent a) => a.Warp(Beside(Random.insideUnitCircle.normalized));
+        public Vector3 Beside(Vector2 way)
+        { var me = transform.position; for (int i = 0; i < 8; i++) { var o = Quaternion.Euler(0, i * 45, 0) * new Vector3(way.x, 0, way.y) * 1.3f; if (NavMesh.SamplePosition(me + o, out var h, 1, NavMesh.AllAreas) && Combat.Clear(me, h.position)) return h.position; } return me; }
 
         /// Rebuilds the leader and followers when the party changes.
         public void Party()
