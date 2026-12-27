@@ -43,11 +43,11 @@ public static partial class WorldBuilder
     /// Single houses with a garden, facing the camera, close to a road.
     static void Homesteads(Region r, Style st, int count, Vector3[] avoid)
     {
-        if (st.mats == null) Kitted(st); Physics.SyncTransforms(); int made = 0; var done = new List<Vector2>(); bool snow = st.snow > 0; var k = new Dresser();
-        for (int i = 0; i < 6000 && made < count; i++)
+        if (st.mats == null) Kitted(st); Physics.SyncTransforms(); int made = 0; avoid = avoid.Concat(Yards(r.id, 0)).ToArray(); var done = new List<Vector2>(); bool snow = st.snow > 0; var k = new Dresser();
+        for (int i = 0; i < 24000 && made < count; i++)
         {
-            var p = new Vector2(Random.Range(14f, r.w - 14), Random.Range(14f, r.l - 14)); float road = r.Road(p); if (road < 6.5f || road > 12 || r.Road(p + Vector2.up * 5) > road - 2 || r.Open(p) > 1 || r.noTree(p) || Y(p.x, p.y) < r.water + 1.6f || done.Any(q => (q - p).magnitude < 26) || avoid.Any(a => (new Vector2(a.x, a.y) - p).magnitude < a.z + 6)) continue;
-            float lo = 99, hi = -99; for (int a = -4; a <= 4; a += 2) for (int b = -4; b <= 7; b++) { float h = Y(p.x + a, p.y + b); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); } if (hi - lo > (i < 2500 ? 1.3f : 2.4f)) continue;
+            var p = new Vector2(Random.Range(14f, r.w - 14), Random.Range(14f, r.l - 14)); float road = r.Road(p); if (road < 6.5f || road > 12 || r.Road(p + Vector2.up * 5) > road - 2 || r.Open(p) > 1 || r.noTree(p) || Y(p.x, p.y) < r.water + 1.6f || done.Any(q => (q - p).magnitude < (i < 9000 ? 26 : 19)) || avoid.Any(a => (new Vector2(a.x, a.y) - p).magnitude < a.z + 6)) continue;
+            float lo = 99, hi = -99; for (int a = -4; a <= 4; a += 2) for (int b = -4; b <= 7; b++) { float h = Y(p.x + a, p.y + b); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); } if (hi - lo > (i < 2500 ? 1.3f : i < 9000 ? 2.4f : 3)) continue;
             var box = Physics.OverlapBox(new Vector3(p.x, (lo + hi) / 2 + 2, p.y + 1.5f), new Vector3(5, 2.5f, 6)).Where(c => !(c is TerrainCollider)).ToList(); if (box.Any(c => !Veil.Root(c.transform).name.StartsWith("Tree") && !Veil.Root(c.transform).name.StartsWith("Rock"))) continue; foreach (var c in box) if (c) Object.DestroyImmediate(Veil.Root(c.transform).gameObject);
             done.Add(p); made++; int sil = sills.Count; int floors = 1 + made % 2, w = made % 3 == 0 ? 6 : 4; Cottage(st, p.x, p.y, 0, w, 6, floors, false, .92f, hi + .05f); Boxes(k, sil, snow); Smoke(vents[vents.Count - 1]); float front = p.y + 3.2f;
             foreach (int s in new[] { -1, 1 })

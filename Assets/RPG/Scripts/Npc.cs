@@ -11,7 +11,9 @@ namespace RPG
     public class Npc : MonoBehaviour, IInteractable
     {
         public string id; public CharacterSprite sprite; public float wander = 7, speed = 1.5f;
-        NavMeshAgent agent; Vector3 home; float wait, stuck; bool talking; TextMesh mark;
+        NavMeshAgent agent; Vector3 home; float wait, stuck; bool talking; SpriteRenderer mark; static Material over;
+        /// The sign over their head: a gold ! for the story, a blue ! for a favour, a ? when they wait for you. Null when there is nothing.
+        public string Mark { get; private set; }
         public NpcDef Def => GameData.Npcs[id];
         public string Prompt => "Talk to " + Def.name; public bool Usable => isActiveAndEnabled && !talking; public Vector3 Position => transform.position;
 
@@ -20,7 +22,7 @@ namespace RPG
             agent = GetComponent<NavMeshAgent>(); agent.updateRotation = false; agent.speed = speed; agent.acceleration = 8; agent.stoppingDistance = .25f; sprite.Glances = true;
             agent.avoidancePriority = Random.Range(30, 70);
             var g = new GameObject("Marker"); g.transform.SetParent(transform, false); g.transform.localPosition = Vector3.up * 2.05f;
-            mark = g.AddComponent<TextMesh>(); mark.anchor = TextAnchor.LowerCenter; mark.characterSize = .09f; mark.fontSize = 110; mark.fontStyle = FontStyle.Bold;
+            mark = g.AddComponent<SpriteRenderer>(); g.transform.localScale = Vector3.one * .85f; if (!over) { over = new Material(Canvas.GetDefaultCanvasMaterial()); over.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always); } mark.sharedMaterial = over;   // seen over walls
         }
         void Start() { home = transform.position; if (Zone.Snap(home, 6, out var h)) { agent.Warp(h); home = h; } wait = Random.Range(0f, 4f); Refresh(); }
         void OnEnable() { PlayerController.Interactables.Add(this); GameState.Changed += Refresh; }
@@ -31,14 +33,14 @@ namespace RPG
             if (Game.I == null || mark == null) return; var s = Game.I.State;
             // Recruited friends travel with you instead of standing in town.
             bool gone = s.party.Any(m => m.id == id);
-            foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = !gone; if (gone) { PlayerController.Interactables.Remove(this); mark.text = ""; return; }
+            foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = !gone; if (gone) { PlayerController.Interactables.Remove(this); Mark = null; mark.sprite = null; return; }
             bool turn = GameData.Quests.Any(q => s.Active(q.id) && q.turnIn == id && (s.Ready(q) || q.goals.Any(g => g.goal == Goal.Talk && g.target == id)));
             var offer = GameData.Quests.FirstOrDefault(q => q.giver == id && s.Available(q));
-            mark.text = turn ? "?" : offer != null ? "!" : ""; mark.color = turn || offer != null && offer.main ? new Color(1, .82f, .25f) : new Color(.55f, .85f, 1);
+            Mark = turn ? "m_turn" : offer == null ? null : offer.main ? "m_main" : "m_side"; mark.sprite = Mark == null ? null : UI.Skin(Mark);
         }
         void Update()
         {
-            if (mark.gameObject.activeSelf == (Game.I && Game.I.InCutscene)) mark.gameObject.SetActive(!Game.I.InCutscene); if (Camera.main) mark.transform.rotation = Camera.main.transform.rotation;
+            if (mark.gameObject.activeSelf == (Game.I && Game.I.InCutscene)) mark.gameObject.SetActive(!Game.I.InCutscene); if (Camera.main) { mark.transform.rotation = Camera.main.transform.rotation; var at = mark.transform.localPosition; at.y = 2.05f * CameraRig.Tall(Camera.main) + .5f + Mathf.Sin(Time.time * 2.6f + home.x) * .06f; mark.transform.localPosition = at; }
             bool hold = talking || Game.I == null || Game.I.Busy; if (!agent.isOnNavMesh) return;
             agent.isStopped = hold; sprite.Velocity = hold ? Vector3.zero : agent.velocity; if (hold || wander <= 0) return;
             if (agent.pathPending) return;

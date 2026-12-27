@@ -8,10 +8,10 @@ Red shapes are houses (darker means taller), brown are barns, blue is the inn, y
 
 ## Port Halewick, a trading port
 
-The gate road drops through the east side and crosses the Long Bridge to the island, where the market square opens around the big lantern. The town hall closes the square on the north side. Merchants' houses line the harbour front, the great church stands on its terrace above everything, and the old keep watches the west bank.
+The gate road drops through the west side and crosses the Long Bridge to the island, where the market square opens around the big lantern. The town hall closes the square on the north side. Merchants' houses line the harbour front, the great church stands on its terrace above everything, and the old keep watches the west bank.
 
 - **An island core with the market in it.** [Stralsund](https://en.wikipedia.org/wiki/Stralsund) has its old town on an island, with the town hall on the market, a great church close by and gabled merchants' houses along the streets.
-- **Gate streets run down to the water.** In [Visby](https://whc.unesco.org/en/list/731/) the streets lead from the gates to the harbour, with others parallel to the shore. The plots under the east wall are kept for vegetables, as they were inside Visby's wall.
+- **Gate streets run down to the water.** In [Visby](https://whc.unesco.org/en/list/731/) the streets lead from the gates to the harbour, with others parallel to the shore. The plots under the west wall are kept for vegetables, as they were inside Visby's wall.
 - **The wall follows the edge of the high ground** and stops where the water takes over.
 
 The bridges, canals and quays are those of the original town, so the plan had to fit them. Its largest houses are the asset pack's own, recoloured, on the biggest plots. Smaller kit houses fill the rows between.
@@ -46,3 +46,13 @@ The camera always looks north, so each town leans south and its main space opens
 ## Changing a plan
 
 Edit `tools/towns/towns.py` (or `port.py` for Port Halewick), run `towns.py` to redraw the picture and rewrite `Assets/RPG/Editor/Plans.cs`, then use the `RPG/Rebuild …` menu in Unity.
+
+## In the country
+
+Outside the towns every region has one small working place, and a few single cottages by the road. There are no towers and no tall houses out here: people only build upwards where land is short. Each place is laid out around its work.
+
+- **Nettlecombe (Greenhollow)** is a farm on a [loose courtyard](https://historicengland.org.uk/images-books/publications/historic-farmsteads-manual-for-recording/historic-farmsteads-manual-recording/): house, barn and byre stand apart around an open cattle yard, with the fold beside it.
+- **Southfold (outside Port Halewick)** puts the house and the open sheep byre [in one row](https://historicengland.org.uk/research/results/reports/8034/OrtonFellsUplandandUplandFringe), as upland farms did.
+- **Charburn (the Whisperwood)** is a charcoal burners' camp. The burners sleep in [small huts of poles and turf](https://astonrowant.wordpress.com/chiltern-charcoal-burners/) whose [doors look at the burning mounds](https://wiki.ironallentownpa.org/Collier_huts).
+- **Gullrest (Saltcove)** is a fishing beach: a hut, net sheds, [drying racks](https://kirj.ee/public/Archaeology/2009/issue_2/arch-2009-2-132-150.pdf), and a winch to haul up the boats, like the pair of [windlasses at Dungeness](https://www.kentarchaeology.org.uk/papers/a-seasonal-fishermens-settlement-at-dungeness).
+- **Coldpick (Frostpeak)** is a short row of miners' cottages beside the mine, with rails running out to the spoil heaps.

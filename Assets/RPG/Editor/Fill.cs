@@ -25,7 +25,7 @@ public static partial class WorldBuilder
     /// Solid set pieces in the open ground. Runs before the walkable area is measured, so people walk round them.
     static void Pieces(Region r, int count, Vector3[] avoid, params string[] kinds)
     {
-        Physics.SyncTransforms(); var k = new Dresser(); var done = new List<Vector2>(); var face = Vector3.forward; int made = 0;
+        Physics.SyncTransforms(); avoid = avoid.Concat(Yards(r.id, 2)).ToArray(); var k = new Dresser(); var done = new List<Vector2>(); var face = Vector3.forward; int made = 0;
         for (int i = 0; i < count * 60 && made < count; i++)
         {
             var p = new Vector2(Random.Range(8f, r.w - 8), Random.Range(8f, r.l - 8)); float o = r.Open(p); if (o > 3 || r.Road(p) < 4.2f || r.id == "Outskirts" && r.noTree(p) || Y(p.x, p.y) < r.water + .9f || done.Any(q => (q - p).sqrMagnitude < 72) || avoid.Any(a => (new Vector2(a.x, a.y) - p).magnitude < a.z) || ter.terrainData.GetSteepness(p.x / r.w, p.y / r.l) > 17) continue;
@@ -104,7 +104,7 @@ public static partial class WorldBuilder
     static System.Func<Vector2, bool> Edge(Region r) => p => r.Open(p) > 7.5f || p.x < 5 || p.y < 5 || p.x > r.w - 5 || p.y > r.l - 5;
     static Dictionary<string, (int n, Vector3[] avoid, string[] kinds, int homes, (Vector2 at, Vector2 way, string name, Material cloth, bool shut)[] gates)> Plan => new Dictionary<string, (int, Vector3[], string[], int, (Vector2, Vector2, string, Material, bool)[])>
     {
-        { "Whisperwood", (62, new[] { new Vector3(70, 158, 17), new Vector3(120, 38, 24), new Vector3(190, 128, 11), new Vector3(120, 276, 6) }, new[] { "log", "toadstools", "rocks", "berries", "stones", "rocks", "log", "camp", "berries" }, 3, null) },
+        { "Whisperwood", (62, new[] { new Vector3(70, 158, 17), new Vector3(120, 38, 24), new Vector3(190, 128, 11), new Vector3(70, 268, 9) }, new[] { "log", "toadstools", "rocks", "berries", "stones", "rocks", "log", "camp", "berries" }, 3, null) },
         { "Greenhollow", (58, new[] { new Vector3(188, 44, 15), new Vector3(56, 86, 11), new Vector3(112, 212, 46), new Vector3(112, 242, 56), new Vector3(124, 108, 3), new Vector3(44, 96, 3), new Vector3(152, 60, 3) }, new[] { "hay", "fruit", "patch", "hive", "fruit", "scarecrow", "rocks", "hay", "berries", "camp" }, 6, new[] { (new Vector2(112, 285), Vector2.up, "Port Halewick", Blue, false), (new Vector2(64, 17), Vector2.down, "Frostpeak", Linen, true) }) },
         { "Saltcove", (92, new[] { new Vector3(122, 36, 16), new Vector3(102, 218, 58), new Vector3(158, 158, 9) }, new[] { "palm", "parasol", "palm", "castle", "wreck", "palm", "crates", "palm", "nets", "rocks", "camp", "palm" }, 4, new (Vector2, Vector2, string, Material, bool)[0]) },
         { "Frostpeak", (112, new[] { new Vector3(146, 94, 16), new Vector3(110, 34, 24), new Vector3(116, 172, 11), new Vector3(107, 230, 50), new Vector3(107, 258, 54) }, new[] { "drift", "crystals", "rocks", "drift", "snowman", "stones", "log", "camp", "crystals", "rocks" }, 5, new[] { (new Vector2(106, 300), Vector2.up, "Greenhollow", Green, false) }) },

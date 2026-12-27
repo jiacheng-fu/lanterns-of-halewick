@@ -211,7 +211,7 @@ namespace RPG
             Look("rusk", 2.5f, "m_goblin", C(1, .6f, .3f), summon: "slime"); Enemies["rusk"].tint = C(1, .72f, .66f);
             Look("crow", 2.6f, "m_beast", C(.45f, .3f, .7f), true, summon: "jack"); Look("kraken", 4.2f, "m_giant", C(.3f, .7f, 1), summon: "octo"); Look("reddrake", 4, "m_beast", C(1, .45f, .15f), summon: "harpy"); Look("dragon", 5.6f, "m_beast", C(.6f, .85f, 1), summon: "drake");
             void Place(string where, params string[] ids) { foreach (var i in ids) Enemies[i].place = where; }
-            Place("Lantern Rock", "drowned"); Place("Eastfield", "rusk"); Place("The Whisperwood", "slime", "wasp", "spider", "mushroom", "goblin", "shaman", "warlord", "golem"); Place("The old ruins", "knight", "skeleton", "eye", "cultist", "witch", "demon"); Place("Greenhollow", "jack", "sporeling", "crow"); Place("Saltcove", "octo", "eel", "serpent", "kraken"); Place("Frostpeak", "imp", "harpy", "icegolem", "drake", "reddrake", "dragon");
+            Place("Lantern Rock", "drowned"); Place("Westfield", "rusk"); Place("The Whisperwood", "slime", "wasp", "spider", "mushroom", "goblin", "shaman", "warlord", "golem"); Place("The old ruins", "knight", "skeleton", "eye", "cultist", "witch", "demon"); Place("Greenhollow", "jack", "sporeling", "crow"); Place("Saltcove", "octo", "eel", "serpent", "kraken"); Place("Frostpeak", "imp", "harpy", "icegolem", "drake", "reddrake", "dragon");
         }
 
         /// Random encounter groups by zone tier.
@@ -305,13 +305,13 @@ namespace RPG
                 progress=new[]{"May they sleep soon."},
                 complete=new[]{"I heard the bells ring by themselves this morning. Thank you."} },
             new QuestDef{ id="e1", requires="m1", title="Uninvited Harvesters", giver="tilda", turnIn="tilda", gold=90, xp=80, items=new[]{"potion","bread"},
-                summary="Redcaps are trampling the fields of Eastfield, just outside the town gate. Clear out four.",
+                summary="Redcaps are trampling the fields of Westfield, just outside the town gate. Clear out four.",
                 goals=new[]{ Kill("mushroom",4,"Defeat Redcaps in the hills") },
                 offer=new[]{"You came out by the town gate? Good, then you've seen our fields. What's left of them.","Redcaps. They come down from the hills in a row, like they've been invited. Four fewer would save the barley."},
                 progress=new[]{"The hills are just north of the houses. Follow the lane."},
                 complete=new[]{"The barley's standing up again. I'd swear it looks relieved.","You'll find most people here are easier to please than barley. Most."} },
             new QuestDef{ id="e2", requires="e1", title="The Toll Knight", giver="tilda", turnIn="tilda", gold=320, xp=240, items=new[]{"hipotion","charm1"},
-                summary="A goblin in stolen plate has taken the old watchtower north of Eastfield and charges everyone who passes. Put an end to it.",
+                summary="A goblin in stolen plate has taken the old watchtower north of Westfield and charges everyone who passes. Put an end to it.",
                 goals=new[]{ Kill("rusk",1,"Defeat Sir Rusk, the Toll Knight") },
                 offer=new[]{"There's a goblin up at the old watchtower in a dead man's armour. Calls himself Sir Rusk.","He wants a toll from everyone on the Greenhollow road. Last week he charged a cow.","The armour's good, so don't trade blows with it. Break his guard first."},
                 progress=new[]{"The tower stands by the lane to Greenhollow, on the left as you go up."},
@@ -329,7 +329,7 @@ namespace RPG
                 progress=new[]{"Listen for bells. They like long grass and bad ideas."},
                 complete=new[]{"All three, and only one of them smug about it. Take some bread, it's this morning's."} },
             new QuestDef{ id="g2", title="Bad Seeds", giver="fern", turnIn="fern", gold=160, xp=170, items=new[]{"ether","hipotion"},
-                summary="The pumpkins in the east field have started walking. Fern wants five of them stopped.",
+                summary="The pumpkins in the west field have started walking. Fern wants five of them stopped.",
                 goals=new[]{ Kill("jack",5,"Defeat Grinning Jacks") },
                 offer=new[]{"I planted pumpkins. I got... opinions.","They stand up at dusk and laugh at Papa's hat. Smash five and the rest might get the message."},
                 progress=new[]{"They burn well. I checked."},
@@ -386,7 +386,7 @@ namespace RPG
                 summary="The lamp has shown what the serpents were fleeing. It has come ashore at the wreck.",
                 goals=new[]{ Kill("kraken",1,"Defeat Old Hunger") },
                 offer=new[]{"The light found something. Out past the wreck. The serpents weren't hunting us. They were hiding.","Sailors call it Old Hunger. It has pulled itself up onto the sand."},
-                progress=new[]{"At the wreck, on the south beach. Keep moving when the water falls."},
+                progress=new[]{"At the wreck, on the north beach. Keep moving when the water falls."},
                 complete=new[]{"I heard it go under. The whole sea sighed. You'll drink free in every harbour on this coast."} },
             new QuestDef{ id="f1", title="Cold Hands", giver="hermit", turnIn="hermit", gold=600, xp=650, items=new[]{"tonic","tonic"},
                 summary="Rime Golems block the path to Yorun's woodpile. Break four.",
@@ -449,17 +449,31 @@ namespace RPG
 
         public static readonly Dictionary<string, NpcDef> Npcs = new[]
         {
-            N("tilda","Tilda, Reeve of Eastfield","Adult-F-003","Halewick has walls. We have Tilda. That's what they say, and I'm Tilda."),
+            N("tilda","Tilda, Reeve of Westfield","Adult-F-003","Halewick has walls. We have Tilda. That's what they say, and I'm Tilda."),
             N("ivo","Ivo the Lantern-maker","Old-M-002","A good lantern doesn't chase the dark off. It just gives you somewhere to stand."),
             Shop("pedlar","Saffi the Pedlar","Adult-F-002",new[]{"bread","potion","hipotion","ether","tonic","bow2","mace2"},"Everything on this cart has been to more places than you have."),
             N("ef1","Garth","Adult-M-008","The forest gate is at the end of this road. You can't miss it, it has a roof on."),
-            N("ef2","Merrin","Adult-F-001","North lane for Greenhollow, east road for the wood. South is just the sea being quiet."),
+            N("ef2","Merrin","Adult-F-001","North lane for Greenhollow, west road for the wood. South is just the sea being quiet."),
             N("ef3","Old Peg","Old-F-001","I can see my house from here. That's the best thing about it."),
             N("efkid1","Jory","Child-M-002","I counted all the crows. There were crow."),
             N("efkid2","Bee","Child-F-001","The big lantern in town is full of moths. Real ones!"),
             N("efhand","Dunstan","Adult-M-003","Straight rows. That's the whole secret. That and the rain."),
             new NpcDef{id="halfhost",name="Mags",sprite="Adult-F-006",inn=true,lines=new[]{"The Halfway House! Halfway to where? Depends how far you were going."}},
             N("halfguest","A Dusty Carter","Adult-M-005","Goblins, tolls, and now moths. I only wanted to sell turnips."),
+            N("char1","Bartle, Charcoal Burner","Adult-M-006","You watch a mound for nine days. Take your eyes off it once and you've got a bonfire and no wages.","I hear the goblins before I see them. I smell them before that."),
+            Shop("char2","Mossy Nan","Old-F-001",new[]{"potion","hipotion","ether","tonic"},"I sell what the forest gives me and what travellers drop."),
+            N("char3","Cinder","Child-M-001","I'm not dirty. I'm camouflaged."),
+            N("nettle1","Hob of Nettlecombe","Adult-M-002","My grandfather built this house from the stones in that field. There are still stones in that field."),
+            N("nettle2","Bryony","Adult-F-006","We could move to Applewick. Then we'd have neighbours. So."),
+            N("nettlekid","Little Rue","Child-F-002","I've named all the sheep. They're all called Gerald."),
+            N("rest1","Old Merrin","Old-M-002","Saltcove's too busy for me. They have a street now."),
+            N("rest2","Tegen","Adult-F-005","If you find a pearl out there, put it to your ear. Nothing happens, but you'll look very wise."),
+            N("restkid","Pasco","Child-M-002","I nearly caught a crab. It nearly caught me."),
+            N("pick1","Foreman Brannoc","Adult-M-008","Iron on the left, coal on the right, and you leave the blue stuff alone. The blue stuff hums."),
+            N("pick2","Hild the Pick","Fighter-F-01","The mountain shakes and everybody looks at us. We're digging DOWN. Dragons are up."),
+            N("pick3","Young Osk","Adult-M-001","My first week. Does it always growl like that?"),
+            N("fold1","Aldis of Southfold","Adult-M-004","City folk count sheep to fall asleep. I count them to stay awake."),
+            N("fold2","Mother Wen","Old-F-001","Wool, mutton, weather. That's all the news there is out here, and I like it."),
             N("rambler","Ottoline","Ranger-F-01","Best view on this coast is from the standing stones. Worst wind, too."),
             N("angler","Quiet Finn","Adult-M-006","Shh."),
             N("lampwright","Oriel the Lampwright","Adult-F-005","The gulls have names. That one is Trouble. So is that one."),
@@ -492,7 +506,7 @@ namespace RPG
             N("grandma","Nan Tilly","Old-F-001","Pip! Nell! Boots off in the house!"),
             // people who sit in taverns and shops
             N("gull1","Old Tam","Old-M-002","This stool has been mine since the old mayor's day. The dent is me."), N("gull2","Weary Singer","Dancer-F-01","Three encores last night. One of them was for the gull."), N("forge1","Greta's Apprentice","Child-M-002","I'm allowed to hold the tongs now. Not near anything hot. But I hold them."), N("arm1","Nervous Recruit","Adult-M-006","Do I look taller in this? The last one made me look like a kettle."), N("chapel1","Quiet Widow","Old-F-001","I light one for the boats. Then one more, for whoever forgot to."),
-            N("guild1","Hunter Sela","Ranger-F-01","Rule one: if it glows red, be somewhere else. There is no rule two."), N("guild2","Hunter Bodd","Fighter-M-02","I've mapped every wolf den in the hills. They keep moving. Rude."), N("farm1","Hungry Farmhand","Adult-M-001","One more slice, then the west field. I said that two slices ago."),
+            N("guild1","Hunter Sela","Ranger-F-01","Rule one: if it glows red, be somewhere else. There is no rule two."), N("guild2","Hunter Bodd","Fighter-M-02","I've mapped every wolf den in the hills. They keep moving. Rude."), N("farm1","Hungry Farmhand","Adult-M-001","One more slice, then the east field. I said that two slices ago."),
             N("apple2","Orchard Hand","Adult-M-008","Up a ladder since dawn. The ground feels strange. Very flat."), N("apple3","Card Player","Adult-F-006","He says he's bluffing. That's the bluff."), N("cod2","Net Mender","Adult-F-005","A good net is mostly holes. So is a good story."), N("cod3","Off-duty Sailor","Pirate-F-01","I can still feel the floor moving. It isn't, is it?"),
             N("mitten2","Snowed-in Pedlar","Adult-M-003","The pass opens tomorrow. It has opened tomorrow for nine days."), N("mitten3","Ice Cutter","Adult-F-001","Sit by the fire long enough and you remember you have toes."), N("half2","Barley Farmer","Old-M-001","Good year for barley. Bad year for conversation about anything else."), N("half3","Road Mender","Adult-M-002","I fix the road, the carts break it, the carts pay me. It's a system."),
             N("guest","A Tired Merchant","Adult-M-004","I came for one night. That was in spring."),

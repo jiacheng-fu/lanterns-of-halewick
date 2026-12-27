@@ -7,11 +7,13 @@ public static partial class WorldBuilder
     static Transform root; static Vector3 anchor; static readonly List<Vector3> used = new List<Vector3>(); static Material spriteMat; static Zone zone;
 
     /// The steps of the small bridges and wooden stairs rise at 45 degrees, so the town allows a little more than that.
+    /// The feet of the canal bridges just clear the water. Nobody should end up standing on them.
+    static readonly Bounds[] UnderBridges = { new Bounds(new Vector3(182, -.5f, 170), new Vector3(13, 5, 7.5f)), new Bounds(new Vector3(182, -.5f, 148.7f), new Vector3(13, 5, 7.5f)) };
     public static NavMeshData BakeTown(GameObject plane)
     {
         // one barrel and one fence panel shut the crane dock off from the street
         foreach (var g in Object.FindObjectsOfType<Transform>().Where(g => g.name == "Barrel1" && (g.position - new Vector3(246.9f, 4.1f, 133.7f)).magnitude < 1.5f || g.name == "Fence1" && (g.position - new Vector3(248.7f, 4.2f, 135.8f)).magnitude < 1.6f).ToList()) { Debug.Log("[RPG] cleared " + g.name + g.position); g.gameObject.SetActive(false); }
-        NavMeshData Bake() => NavBake.Bake("Assets/RPG/Nav/Town.asset", new Bounds(new Vector3(243, 14, 168), new Vector3(242, 50, 314)), 1.05f, new[] { plane }, Shut, 47); var d = Bake(); var inst = NavMesh.AddNavMeshData(d); int n = 0;
+        NavMeshData Bake() => NavBake.Bake("Assets/RPG/Nav/Town.asset", new Bounds(new Vector3(243, 14, 168), new Vector3(242, 50, 314)), 1.05f, new[] { plane }, Shut, 47, UnderBridges); var d = Bake(); var inst = NavMesh.AddNavMeshData(d); int n = 0;
         // the top step of each dock ends at a hole in the quay's collision: lay a hidden plank across to the nearest walkable ground
         var town = new Vector3(204, 4.2f, 165); NavMesh.SamplePosition(town, out var t, 5, NavMesh.AllAreas); int mask = ~(1 << 2 | 1 << 4);
         bool Clear(Vector3 a, Vector3 b) { for (float e = 0; e <= 1; e += .1f) { var m = Vector3.Lerp(a, b, e); if (Physics.CheckCapsule(m + Vector3.up * .75f, m + Vector3.up * 1.5f, .25f, mask, QueryTriggerInteraction.Ignore)) return false; } return true; }
@@ -27,7 +29,7 @@ public static partial class WorldBuilder
             Debug.Log($"[RPG] FAIL no way onto the {what}, {from.Count} starts, nearest {near.a} to {near.q}: " + string.Join(" | ", Physics.OverlapCapsule(near.a + Vector3.up, near.q + Vector3.up, .3f, mask, QueryTriggerInteraction.Ignore).Select(c => (c.transform.parent ? c.transform.parent.name + "/" : "") + c.name + c.bounds.center)));
         }
         foreach (var (what, x, y, z) in new[] { ("canal dock", 186.5f, 4.2f, 176.3f), ("south dock", 221.5f, 4.3f, 200.4f), ("crane dock", 243.6f, 4.1f, 134.2f), ("market dock", 257.5f, 4.1f, 175.7f), ("stone dock", 258.5f, 4.1f, 198), ("bridge pier", 247.1f, 4.2f, 160.4f), ("fish pier", 245.6f, 4.2f, 188.4f) }) Join(what, new[] { new Vector3(x, y, z) });
-        inst.Remove(); return n > 0 ? Bake() : d;
+        inst.Remove(); if (n > 0) d = Bake(); inst = NavMesh.AddNavMeshData(d); int low = 0; foreach (var b in UnderBridges) for (float x = b.min.x; x < b.max.x; x += .5f) for (float z = b.min.z; z < b.max.z; z += .5f) if (NavMesh.SamplePosition(new Vector3(x, 1, z), out var h, .9f, NavMesh.AllAreas) && h.position.y < 2 && (h.position - new Vector3(x, h.position.y, z)).magnitude < .3f) low++; Debug.Log($"[RPG] standing room under the bridges: {low}"); inst.Remove(); return d;
     }
 
     [MenuItem("RPG/Rebuild town (relight, repopulate, repath)")] public static void BuildTown()
@@ -38,14 +40,14 @@ public static partial class WorldBuilder
         foreach (var g in sc.GetRootGameObjects().Where(g => dead.Any(d => g.name.StartsWith(d))).ToList()) Object.DestroyImmediate(g);
         Begin("Port Halewick", "game", new Vector3(191.5f, 2.2f, 197)); var sun = Object.FindObjectsOfType<Light>().First(l => l.type == LightType.Directional); Atmosphere(sun, false);
         Ramp(new Vector3(194.9f, 4.18f, 188.8f), new Vector3(197.6f, 3.93f, 188.8f), 1.5f);
-        var plane = GameObject.Find("Plane"); NavMesh.RemoveAllNavMeshData(); Country(); PortTown(); Square();
+        var plane = GameObject.Find("Plane"); NavMesh.RemoveAllNavMeshData(); Settled(Out); Country(); PortTown(); Square();
         zone.navMesh = BakeTown(plane); NavMesh.AddNavMeshData(zone.navMesh); Anchor(new Vector3(204, 4.2f, 165));
         Player(new Vector3(191.5f, 2.2f, 197)); zone.defaultSpawn = Spot("StartSpawn", new Vector3(191.5f, 2.2f, 197)); Spot("InnSpawn", named["inn"] + Vector3.forward * 2); Spot("GateSpawn", V3(345, 151));
 
         Person("edric", new Vector3(193, 4.2f, 194), 0); Person("pirate", new Vector3(197, 4.2f, 191), 3); Person("t11", new Vector3(194, 4.2f, 199), 3); foreach (var q in Harbourtown.folk) if (q.id[0] != '@') Person(q.id, V3(q.x, q.z), q.r);
         Loot("town1", "potion", 2, 0, Mark("town1")); Loot("town2", "ether", 1, 0, Mark("town2")); Loot("town3", null, 0, 120, Mark("town3")); Loot("town4", "revive", 1, 0, Mark("town4")); Loot("town5", "hipotion", 1, 0, Mark("town5")); Loot("town6", "sword2", 1, 0, Mark("town6"));
         var net = Loot("net", "net", 1, 0, Mark("net"), "Fishnet2", .35f, "Pick up the fishing net"); net.needsQuest = "s5";
-        Exit("ToForest", EastGate, Vector2.right, "Whisperwood", "TownSpawn"); CountryFolk();
+        Exit("ToForest", EastGate, Vector2.right, "Whisperwood", "TownSpawn"); CountryFolk(); OutpostFolk("Outskirts");
         Entrance("Inn", named["inn"], "InnBed", "Enter the Drowsy Gull", "bread"); Entrance("Smith", named["smith"], "SmithDoor", "Enter Greta's Forge", "sword2"); Entrance("Armour", named["armour"], "ArmourDoor", "Enter Osric's Armoury", "armor2"); Entrance("Chapel", named["church"], "ChapelDoor", "Enter the chapel", "bell");
         Entrance("Guild", named["guild"], "GuildDoor", "Enter the Hunters' Guild", "t_beasts"); Entrance("Bram", named["bram"], "BramDoor", "Enter Bram's cottage", "fish"); Entrance("Kids", named["kids"], "KidsDoor", "Enter Pip and Nell's house", "key");
         Exit("ToFarm", NorthGate, Vector2.down, "Greenhollow", "TownRoad"); Spot("FarmSpawn", V3(313, 30)); var boat = new GameObject("Wren's boat"); boat.transform.SetParent(root); boat.transform.position = Snap(new Vector3(193, 2.2f, 200), "boat", .3f, 0); var sail = boat.AddComponent<Door>(); sail.scene = "Saltcove"; sail.spawn = "Pier"; sail.label = "Sail to Saltcove"; sail.needs = "m2"; sail.locked = "Captain Wren's boat won't sail until the forest road is open again."; Spot("BoatSpawn", new Vector3(191.5f, 2.2f, 198.5f)); settled = null; Glow(boat.transform, new Color(.5f, .8f, 1), 5, 2);
@@ -54,18 +56,20 @@ public static partial class WorldBuilder
     }
 
     // ---------------------------------------------------------------- forest
-    static readonly Vector2[] Road = { new Vector2(120, 286), new Vector2(116, 258), new Vector2(148, 232), new Vector2(140, 205), new Vector2(96, 190), new Vector2(72, 158), new Vector2(112, 134), new Vector2(132, 104), new Vector2(116, 74), new Vector2(120, 38) };
+    static readonly Vector2[] Road = { new Vector2(55, 268), new Vector2(84, 268), new Vector2(114, 253), new Vector2(148, 232), new Vector2(140, 205), new Vector2(96, 190), new Vector2(72, 158), new Vector2(112, 134), new Vector2(132, 104), new Vector2(116, 74), new Vector2(120, 38) };
     static readonly Vector2[] Side = { new Vector2(112, 134), new Vector2(156, 140), new Vector2(188, 128) };
-    static readonly Vector3[] Clear = { new Vector3(120, 276, 11), new Vector3(148, 230, 12), new Vector3(70, 158, 19), new Vector3(190, 128, 16), new Vector3(120, 38, 25), new Vector3(112, 134, 10) };   // x, z, radius
+    static Vector3[] clearAll; static Vector3[] Clear => clearAll ??= Clear0.Concat(Yards("Whisperwood")).ToArray(); static Vector2[][] waysAll; static Vector2[][] Ways => waysAll ??= new[] { Road, Side }.Concat(Lanes("Whisperwood")).ToArray();
+    static readonly Vector3[] Clear0 = { new Vector3(74, 268, 12), new Vector3(148, 230, 12), new Vector3(70, 158, 19), new Vector3(190, 128, 16), new Vector3(120, 38, 25), new Vector3(112, 134, 10) };   // x, z, radius
     static float Seg(Vector2 p, Vector2 a, Vector2 b) { var d = b - a; return (p - (a + d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude))).magnitude; }
-    static float RoadDist(Vector2 p) { float m = 999; for (int i = 1; i < Road.Length; i++) m = Mathf.Min(m, Seg(p, Road[i - 1], Road[i])); for (int i = 1; i < Side.Length; i++) m = Mathf.Min(m, Seg(p, Side[i - 1], Side[i])); return m; }
+    static float RoadDist(Vector2 p) { float m = 999; foreach (var w in Ways) for (int i = 1; i < w.Length; i++) m = Mathf.Min(m, Seg(p, w[i - 1], w[i])); return m; }
     static float Open(Vector2 p) { float m = RoadDist(p) - 9; foreach (var c in Clear) m = Mathf.Min(m, (p - new Vector2(c.x, c.y)).magnitude - c.z); return m; }  // negative inside playable space
-    static readonly List<(Vector2 p, Vector2 d)> WoodExits = new List<(Vector2, Vector2)> { (new Vector2(120, 283), Vector2.up) };
+    /// The high road from Port Halewick leaves the port going west, so it comes in here on the east side.
+    static readonly Vector2 WoodGate = new Vector2(58, 268); static readonly List<(Vector2 p, Vector2 d)> WoodExits = new List<(Vector2, Vector2)> { (WoodGate, Vector2.left) };
     static float Noise(float x, float z, float s) => Mathf.PerlinNoise(x / s + 31.7f, z / s + 12.3f) - .5f;
     static float Height(float x, float z)
     {
-        var p = new Vector2(x, z); float o = Open(p) + Noise(x, z, 14) * 7; float h = 6 + Noise(x, z, 38) * 3.4f + Noise(x, z, 9) * .35f + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 26, o)) * (11 + Noise(x, z, 22) * 9);
-        float pond = (p - new Vector2(172, 210)).magnitude + Noise(x, z, 10) * 6; float notch = Notch(WoodExits, p); if (notch < 1) h = Mathf.Lerp(6 + Noise(x, WoodExits[0].p.y, 38) * 3.4f, h, notch); h += Bank(Open(p), 3.6f) * notch; return Mathf.Clamp(Mathf.Lerp(h, 1.5f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24, 12, pond))), 0, 39);
+        var p = new Vector2(x, z); float o = Open(p) + Noise(x, z, 14) * 7; float h = 6 + Noise(x, z, 38) * 3.4f + Noise(x, z, 9) * .35f + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 26, o)) * (11 + Noise(x, z, 22) * 9); h = Pads("Whisperwood", x, z, h, (a, b) => 6 + Noise(a, b, 38) * 3.4f);
+        float pond = (p - new Vector2(172, 210)).magnitude + Noise(x, z, 10) * 6; float notch = Notch(WoodExits, p); if (notch < 1) h = Mathf.Lerp(6 + Noise(WoodGate.x, z, 38) * 3.4f, h, notch); h += Bank(Open(p), 3.6f) * notch; return Mathf.Clamp(Mathf.Lerp(h, 1.5f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24, 12, pond))), 0, 39);
     }
 
     [MenuItem("RPG/Rebuild Whisperwood")] public static void BuildWood()
@@ -78,7 +82,7 @@ public static partial class WorldBuilder
         var (grass, dirt, stone, rock) = Classify(orig); rock = 5; var am = new float[A, A, 6];
         for (int j = 0; j < A; j++) for (int i = 0; i < A; i++)
         {
-            float x = i * W / (A - 1f), z = j * L / (A - 1f); var p = new Vector2(x, z); float steep = td.GetSteepness(i / (A - 1f), j / (A - 1f)); float r = Mathf.InverseLerp(3.6f, 1.6f, Mathf.Min(RoadDist(p), p.y > 280 ? Beyond(WoodExits, p) : 99) + Noise(x, z, 5) * 2.2f), k = Mathf.InverseLerp(30, 44, steep), ru = Mathf.InverseLerp(23, 16, (p - new Vector2(120, 38)).magnitude + Noise(x, z, 6) * 9), camp = Mathf.InverseLerp(15, 9, (p - new Vector2(70, 158)).magnitude + Noise(x, z, 6) * 7);
+            float x = i * W / (A - 1f), z = j * L / (A - 1f); var p = new Vector2(x, z); float steep = td.GetSteepness(i / (A - 1f), j / (A - 1f)); float r = Mathf.InverseLerp(3.6f, 1.6f, Mathf.Min(RoadDist(p), p.x < 60 ? Beyond(WoodExits, p) : 99) + Noise(x, z, 5) * 2.2f), k = Mathf.InverseLerp(30, 44, steep), ru = Mathf.InverseLerp(23, 16, (p - new Vector2(120, 38)).magnitude + Noise(x, z, 6) * 9), camp = Mathf.InverseLerp(15, 9, (p - new Vector2(70, 158)).magnitude + Noise(x, z, 6) * 7);
             float d = Mathf.Max(r, camp) * (1 - ru); am[j, i, stone] += ru * (1 - k); am[j, i, dirt] += d * (1 - k); am[j, i, rock] += k; am[j, i, grass] += (1 - ru) * (1 - d) * (1 - k); float sum = 0; for (int q = 0; q < 6; q++) sum += am[j, i, q]; for (int q = 0; q < 6; q++) am[j, i, q] /= Mathf.Max(sum, 1e-4f);
         }
         td.SetAlphamaps(0, 0, am);
@@ -99,23 +103,23 @@ public static partial class WorldBuilder
         // ruins ring
         for (int i = 0; i < 14; i++) { float a = i * Mathf.PI * 2 / 14 + .2f; float x = 120 + Mathf.Cos(a) * 21, z = 38 + Mathf.Sin(a) * 21; if (RoadDist(new Vector2(x, z)) < 5 && z > 45) continue; Put(new[] { "Wallbig1_el1", "Wallbig1_el3", "Wallbig1_el2", "Wall1_el3", "Wallbig1_el4" }[i % 5], x, z, -a * Mathf.Rad2Deg + 90, 1, i % 3 * .7f); }
         foreach (var c in new (string, float, float, float)[] { ("Arch", 118, 63, 0), ("Brazier", 110, 30, 0), ("Brazier", 130, 30, 0), ("Brazier", 110, 47, 0), ("Brazier", 130, 47, 0), ("Rock5", 104, 40, 20), ("Rock4", 135, 36, 70), ("Garbage3", 114, 36, 0), ("Garbage1", 126, 42, 0) }) Put(c.Item1, c.Item2, c.Item3, c.Item4);
-        foreach (var c in new (string, float, float, float)[] { ("Lamp1", 113, 270, 0), ("Signboard1", 124, 266, 180), ("Bench", 154, 232, 90), ("Lamp1", 143, 226, 0), ("Well2", 154, 226, 0), ("Cart_cargo", 106, 196, 40), ("Trunk_Lumber", 100, 184, 0), ("Lamp1", 118, 132, 0) }) Put(c.Item1, c.Item2, c.Item3, c.Item4);
+        foreach (var c in new (string, float, float, float)[] { ("Lamp1", 82, 262, 0), ("Signboard1", 90, 260, 180), ("Bench", 154, 232, 90), ("Lamp1", 143, 226, 0), ("Well2", 154, 226, 0), ("Cart_cargo", 106, 196, 40), ("Trunk_Lumber", 100, 184, 0), ("Lamp1", 118, 132, 0) }) Put(c.Item1, c.Item2, c.Item3, c.Item4);
 
         Vector3 V(float x, float z) => new Vector3(x, Y(x, z), z);
-        Begin("The Whisperwood", "Whisperwood", V(120, 276)); var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.SetParent(root); Atmosphere(sun, true); NavMesh.RemoveAllNavMeshData();
-        WorldBuilder.ter = ter; WorldBuilder.scenery = scenery; var wild = new Region { id = "Whisperwood", w = W, l = L, water = 3.4f, roads = new[] { Road, Side }, clear = Clear }; var turf = orig[grass]; Vector4 dye = turf.diffuseRemapMax; Skirt(wild, turf.diffuseTexture, new Color(dye.x, dye.y, dye.z).gamma, new[] { "Tree1", "Tree2", "Tree3" }); Homesteads(wild, Vale, 3, Plan["Whisperwood"].avoid); Arch(Vale, new Vector2(120, 283), Vector2.up, "Port Halewick", Blue, Open); Furnish(wild);
-        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Whisperwood.asset", new Bounds(new Vector3(W / 2f, 18, L / 2f), new Vector3(W - 6, 44, L - 6)), 3.65f, null, Edge(wild)); NavMesh.AddNavMeshData(zone.navMesh); Anchor(V(120, 272));
-        Player(V(120, 273)); zone.defaultSpawn = Spot("TownSpawn", V(120, 271)); Exit("ToTown", new Vector2(120, 283), Vector2.up, "game", "GateSpawn");
-        Encounters("Outer wood", new Vector3(120, 0, 230), new Vector3(240, 40, 72), 0); Encounters("Deep wood", new Vector3(120, 0, 135), new Vector3(240, 40, 118), 1); Encounters("Ruins", new Vector3(120, 0, 38), new Vector3(240, 40, 76), 2);
+        Begin("The Whisperwood", "Whisperwood", V(74, 268)); var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.SetParent(root); Atmosphere(sun, true); NavMesh.RemoveAllNavMeshData();
+        WorldBuilder.ter = ter; WorldBuilder.scenery = scenery; var wild = new Region { id = "Whisperwood", w = W, l = L, water = 3.4f, roads = Ways, clear = Clear }; withSites.Add(wild); { var yards = Yards("Whisperwood", -1); wild.noTree = p => yards.Any(y => Near(p, y.x, y.y, y.z)); } var turf = orig[grass]; Vector4 dye = turf.diffuseRemapMax; Skirt(wild, turf.diffuseTexture, new Color(dye.x, dye.y, dye.z).gamma, new[] { "Tree1", "Tree2", "Tree3" }); Outposts(wild); Homesteads(wild, Vale, 3, Plan["Whisperwood"].avoid); Arch(Vale, WoodGate, Vector2.left, "Port Halewick", Blue, Open); Furnish(wild);
+        zone.navMesh = NavBake.Bake("Assets/RPG/Nav/Whisperwood.asset", new Bounds(new Vector3(W / 2f, 18, L / 2f), new Vector3(W - 6, 44, L - 6)), 3.65f, null, Edge(wild)); NavMesh.AddNavMeshData(zone.navMesh); Anchor(V(78, 268));
+        Player(V(71, 268)); zone.defaultSpawn = Spot("TownSpawn", V(70, 268)); Exit("ToTown", WoodGate, Vector2.left, "game", "GateSpawn");
+        OutpostFolk("Whisperwood"); Encounters("Outer wood", new Vector3(162, 0, 230), new Vector3(156, 40, 72), 0); Encounters("Deep wood", new Vector3(120, 0, 135), new Vector3(240, 40, 118), 1); Encounters("Ruins", new Vector3(120, 0, 38), new Vector3(240, 40, 76), 2);
         int hn = 0; foreach (var h in new[] { new Vector2(110, 256), new Vector2(156, 224), new Vector2(134, 200), new Vector2(92, 196), new Vector2(118, 142) }) { var l = Loot("herb" + ++hn, "herb", 1, 0, V(h.x, h.y), "Flowers1C", .55f, "Pick Moonherb"); l.needsQuest = "s2"; Glow(l.transform, new Color(.35f, .6f, 1), 3, 4); }
         Loot("wood1", "hipotion", 2, 0, V(160, 236)); Loot("wood2", "ether", 2, 0, V(60, 160)); Loot("wood3", "staff2", 1, 0, V(76, 172)); Loot("wood4", "charm3", 1, 0, V(196, 134)); Loot("wood5", "revive", 1, 0, V(104, 50)); Loot("wood6", null, 0, 250, V(134, 50));
         Boss("m3", "boss_warlord", "Grukk", "warlord", new[] { "goblin", "warlord", "shaman" }, V(66, 154), "You come to MY camp? With THAT little sword?", "Red Lady pays good gold for Halewick. Grukk earn it now!");
         Boss("s6", "boss_golem", "Mossback Sentinel", "golem", new[] { "golem" }, V(190, 126), "The boulder unfolds. Stone eyes open.");
         Boss("m4", "boss_witch", "Morwen the Red", "witch", new[] { "cultist", "witch", "cultist" }, V(120, 34), "Maren's little errand-runner. You are late.", "The circle is drawn. All it lacks is blood, and I am not particular about whose.");
         Boss("m5", "boss_demon", "Azhural", "demon", new[] { "demon" }, V(120, 34), "SHE GAVE HERSELF GLADLY.", "WHAT WILL YOU GIVE, SMALL FLAME?");
-        Person("woodcutter", V(112, 262), 3); Person("scout", V(126, 262), 4); Person("herbalist", V(142, 234), 5); Fireflies(new Vector3(120, 10, 150), new Vector3(130, 5, 250), 220); Lamps(); Dress(V(120, 258), new Vector4(20, 20, 220, 290), 110, false, 0); EditorSceneManager.SaveScene(sc, Wood); End(sc);
+        Person("woodcutter", V(98, 266), 3); Person("scout", V(122, 252), 4); Person("herbalist", V(142, 234), 5); Fireflies(new Vector3(120, 10, 150), new Vector3(130, 5, 250), 220); Lamps(); Dress(V(120, 258), new Vector4(20, 20, 220, 290), 110, false, 0); EditorSceneManager.SaveScene(sc, Wood); End(sc);
     }
-    static (int, int, int, int) Classify(TerrainLayer[] l)
+    public static (int, int, int, int) Classify(TerrainLayer[] l)
     {   // pick ground textures by average colour: greenest = grass, flattest grey = stone
         var c = l.Select(t => { var rt = RenderTexture.GetTemporary(8, 8); Graphics.Blit(t.diffuseTexture, rt); RenderTexture.active = rt; var x = new Texture2D(8, 8); x.ReadPixels(new Rect(0, 0, 8, 8), 0, 0); var p = x.GetPixels(); RenderTexture.active = null; RenderTexture.ReleaseTemporary(rt); return new Color(p.Average(q => q.r), p.Average(q => q.g), p.Average(q => q.b)); }).ToArray();
         var idx = Enumerable.Range(0, l.Length).ToList(); int g = idx.OrderByDescending(i => c[i].g - .5f * (c[i].r + c[i].b)).First(); var rest = idx.Where(i => i != g).OrderBy(i => Mathf.Abs(c[i].r - c[i].b)).ToList();

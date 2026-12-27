@@ -15,6 +15,8 @@ namespace RPG
         public static float Lens(Camera c) => .28675f / Mathf.Tan(c.fieldOfView * Mathf.Deg2Rad / 2);
         /// Real time, so hit stops do not freeze the camera. Fixed steps while a clip is being filmed.
         static float Dt => Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+        /// How much taller upright pictures must be drawn so that people look as tall from a steep angle as they do from the usual low one.
+        public static float Tall(Camera c) => c ? Mathf.Clamp(.93f / Mathf.Max(.2f, Mathf.Cos(c.transform.eulerAngles.x * Mathf.Deg2Rad)), 1, 2) : 1;
         void Awake() { I = this; cam = GetComponent<Camera>(); }
         void Start() { foreach (var v in FindObjectsOfType<PostProcessVolume>()) if (v.profile.TryGetSettings<DepthOfField>(out var d)) blur.Add(d); }
         public static void Kick(float n) { if (I && Settings.Shake.Value == 1) I.shake = Mathf.Max(I.shake, n); }

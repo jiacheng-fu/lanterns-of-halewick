@@ -30,12 +30,12 @@ namespace RPG
         void LateUpdate()
         {
             var cam = Camera.main; if (cam != null) transform.rotation = Quaternion.Euler(0, cam.transform.eulerAngles.y, Lying ? 90 : 0);
-            if (!Application.isPlaying) { if (loaded != sheet) Apply(1); return; }
+            float tall = CameraRig.Tall(cam), up = Lying ? 1 : tall, across = Lying ? tall : 1; if (!Application.isPlaying) { transform.localScale = new Vector3(across, up, 1); if (loaded != sheet) Apply(1); return; }
             float speed = new Vector2(Velocity.x, Velocity.z).magnitude;
             if (speed > .15f) { idle = 0; Face(Velocity); clock += Time.deltaTime * Mathf.Clamp(speed * 1.7f, 4, 13); Apply(cycle[(int)clock % 4]); }
             else { clock = 0; Rest(); }
             float puff = speed > .15f || Lying ? 0 : (Mathf.Sin((Time.time + phase) * 2.7f) + .35f * Mathf.Sin((Time.time + phase) * 1.1f)) * .024f;   // breathing
-            transform.localScale = new Vector3(Shape.x * (1 - puff * .6f), Shape.y * (1 + puff), 1);
+            transform.localScale = new Vector3(Shape.x * (1 - puff * .6f) * across, Shape.y * (1 + puff) * up, 1);
         }
         /// Standing still: breathe, and townspeople look about or shift their weight now and then.
         void Rest()

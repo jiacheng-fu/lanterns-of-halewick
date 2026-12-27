@@ -18,7 +18,7 @@ namespace RPG
             for (int i = 0; i < 8; i++)
             {
                 var o = Random.insideUnitCircle.normalized * Random.Range(first ? 17f : 25f, 46f); var at = me + new Vector3(o.x, 0, o.y); if (!Has(at)) continue; at.y = me.y; if (Physics.Raycast(new Vector3(at.x, 200, at.z), Vector3.down, out var g, 400, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore)) at.y = g.point.y;
-                if (!NavMesh.SamplePosition(at, out var h, 2.5f, NavMesh.AllAreas) || !Zone.Reachable(me, h.position) || Portal.Near(h.position, 13)) continue; var group = GameData.Encounters[tier]; var ids = group[Random.Range(0, group.Length)]; var b = new Bounds(transform.position, new Vector3(size.x, 400, size.z));
+                if (!NavMesh.SamplePosition(at, out var h, 2.5f, NavMesh.AllAreas) || !Zone.Reachable(me, h.position) || Portal.Near(h.position, 13) || Place.At(h.position)) continue; var group = GameData.Encounters[tier]; var ids = group[Random.Range(0, group.Length)]; var b = new Bounds(transform.position, new Vector3(size.x, 400, size.z));
                 foreach (var id in ids) { var c = Random.insideUnitCircle * 2.4f; var e = Combat.Spawn(id, h.position + new Vector3(c.x, 0, c.y), b); if (e) mine.Add(e); } return;
             }
             first = false;

@@ -9,7 +9,8 @@ namespace RPG
     /// Works out where the followed quest leads and the way there, through doors, other areas and across the water. Pressing the guide button lays arrows on the ground for a few seconds.
     public class Guide : MonoBehaviour
     {
-        public static Guide I; public static Vector3? Target; public static string Hint = ""; public static Atlas.Spot Zone; public static readonly List<Vector3> Way = new List<Vector3>(); public static float Length;
+        public static Guide I; public static Vector3? Target; public static string Hint = ""; /// The pin for the next step and for the quest's real goal.
+        public static string Sign = "m_goal", Kind = "m_goal";  public static Atlas.Spot Zone; public static readonly List<Vector3> Way = new List<Vector3>(); public static float Length;
         public const float Stay = 7; public static bool Showing => I && I.left > 0; float next, left, age; readonly SpriteRenderer[] marks = new SpriteRenderer[9]; Transform set;
         void Awake() { I = this; GameState.Changed += Soon; } void OnDestroy() => GameState.Changed -= Soon; void Soon() => next = 0;
 
@@ -17,13 +18,14 @@ namespace RPG
         /// Everything that would move the followed quest on.
         public static List<Atlas.Spot> Wanted(GameState s, out string hint)
         {
-            hint = ""; var q = s.Tracked(); var all = Atlas.I.spots; List<Atlas.Spot> Person(string id) => all.Where(o => o.kind == "npc" && o.id == id).ToList();
+            hint = ""; Kind = "m_goal"; var q = s.Tracked(); var all = Atlas.I.spots; List<Atlas.Spot> Person(string id) => all.Where(o => o.kind == "npc" && o.id == id).ToList();
             if (q == null) { var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); return n != null ? Person(n.giver) : new List<Atlas.Spot>(); }
-            if (s.Ready(q)) return Person(q.turnIn);
+            Kind = "m_goal_talk"; if (s.Ready(q)) return Person(q.turnIn);
             for (int g = 0; g < q.goals.Length; g++)
             {
                 var o = q.goals[g]; if (s.Progress(q, g) >= o.count) continue; if (o.goal == Goal.Talk) return Person(o.target);
-                if (o.goal == Goal.Collect) { var found = all.Where(p => p.kind == "item" && p.id == o.target && !s.Flag(p.extra)).ToList(); if (found.Count > 0) return found; }
+                if (o.goal == Goal.Collect) { var found = all.Where(p => p.kind == "item" && p.id == o.target && !s.Flag(p.extra)).ToList(); if (found.Count > 0) { Kind = "m_goal_item"; return found; } }
+                Kind = "m_goal_fight";
                 var foes = o.goal == Goal.Kill ? new[] { o.target } : GameData.Enemies.Values.Where(e => e.drop == o.target).Select(e => e.id).ToArray();
                 var boss = all.Where(p => p.kind == "boss" && (p.id == q.id || s.Active(p.id) && p.extra.Split(',').Any(foes.Contains))).ToList(); if (boss.Count > 0) return boss;
                 hint = "Search this area"; return all.Where(p => p.kind == "area" && GameData.Encounters[int.Parse(p.id)].Any(grp => grp.Any(foes.Contains))).ToList();
@@ -33,14 +35,14 @@ namespace RPG
         /// The nearest wanted place, or the door or road that leads towards it.
         public static Vector3? Find(GameState s, string scene, Vector3 at, out string hint)
         {
-            var want = Wanted(s, out string search); hint = ""; if (want.Count == 0) return null; string here = Atlas.Node(scene, at);
+            var want = Wanted(s, out string search); hint = ""; Sign = Kind; if (want.Count == 0) return null; string here = Atlas.Node(scene, at);
             foreach (bool locked in new[] { false, true })
             {
                 var first = new Dictionary<string, Atlas.Spot> { { here, null } }; var todo = new Queue<string>(); todo.Enqueue(here);
                 while (todo.Count > 0)
                 {
                     string n = todo.Dequeue(); var hits = want.Where(w => Atlas.Node(w.scene, w.pos) == n).ToList();
-                    if (hits.Count > 0) { var f = first[n]; if (f != null) { hint = f.id == "Interiors" ? f.label : "To " + Atlas.Name(hits[0].scene == "Interiors" ? f.id : hits[0].scene); return f.pos; } return Here(hits, at, search, ref hint); }
+                    if (hits.Count > 0) { var f = first[n]; if (f != null) { Sign = f.id == "Interiors" || scene == "Interiors" ? "m_goal_door" : "m_goal_road"; hint = f.id == "Interiors" ? f.label : "To " + Atlas.Name(hits[0].scene == "Interiors" ? f.id : hits[0].scene); return f.pos; } return Here(hits, at, search, ref hint); }
                     foreach (var w in Atlas.I.spots.Where(w => w.kind == "way" && Atlas.Node(w.scene, w.pos) == n && (locked || string.IsNullOrEmpty(w.needs) || s.Done(w.needs))).OrderBy(w => (w.pos - at).sqrMagnitude))
                     { var to = Atlas.I.spots.FirstOrDefault(p => p.kind == "spawn" && p.scene == w.id && p.id == w.extra); string m = Atlas.Node(w.id, to?.pos ?? Vector3.zero); if (first.ContainsKey(m)) continue; first[m] = first[n] ?? w; todo.Enqueue(m); }
                 }
@@ -67,7 +69,7 @@ namespace RPG
         {
             Way.Clear(); Target = null; Zone = null; Length = 0; Hint = ""; var p = PlayerController.I; if (!p || !Game.I.InWorld) return; var at = p.transform.position; var t = Find(Game.I.State, SceneManager.GetActiveScene().name, at, out Hint); if (!t.HasValue) return; var to = t.Value;
             if (Boat.Current) { Target = to; Way.Add(at); Way.Add(to); Length = Combat.Flat(to - at).magnitude; return; }
-            if (path == null) path = new NavMeshPath(); bool ok = Walk(at, to); if (!ok) { var b = FindObjectOfType<Boat>(); if (b && Walk(at, b.Shore(at))) { to = b.transform.position; Hint = "Take the rowing boat"; } }
+            if (path == null) path = new NavMeshPath(); bool ok = Walk(at, to); if (!ok) { var b = FindObjectOfType<Boat>(); if (b && Walk(at, b.Shore(at))) { to = b.transform.position; Hint = "Take the rowing boat"; Sign = "m_goal_boat"; } }
             Target = to; if (path.corners.Length > 1) Way.AddRange(path.corners); else { Way.Add(at); Way.Add(to); } for (int i = 1; i < Way.Count; i++) Length += Vector3.Distance(Way[i - 1], Way[i]);
         }
         static bool Walk(Vector3 a, Vector3 b) => NavMesh.SamplePosition(b, out var h, 4, NavMesh.AllAreas) && NavMesh.CalculatePath(a, h.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;
@@ -92,7 +94,7 @@ namespace RPG
             for (int i = 0; i < marks.Length; i++)
             {
                 float d = (Boat.Current ? 3.4f : 1.5f) + i * 1.35f; var at = Along(d, out var dir); if (dir.sqrMagnitude < .1f) dir = Vector3.forward; float y = Boat.Current ? p.transform.position.y : at.y; if (!Boat.Current && NavMesh.SamplePosition(at, out var h, 1.5f, NavMesh.AllAreas)) y = h.position.y;
-                marks[i].transform.SetPositionAndRotation(new Vector3(at.x, y + .16f, at.z), Quaternion.LookRotation(Vector3.down, dir)); float glow = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5 - i * 1.1f); marks[i].color = new Color(1, .8f, .3f, d < Length ? (.55f + .45f * glow) * Mathf.Clamp01((age - i * .09f) * 5) * Mathf.Clamp01(left) : 0);   // they run out ahead one after another
+                marks[i].transform.SetPositionAndRotation(new Vector3(at.x, y + .16f, at.z), Quaternion.LookRotation(Vector3.down, dir)); float glow = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5 - i * 1.1f); marks[i].color = new Color(1, .95f, .8f, d < Length ? (.55f + .45f * glow) * Mathf.Clamp01((age - i * .09f) * 5) * Mathf.Clamp01(left) : 0);   // they run out ahead one after another
             }
         }
         void Make() { set = new GameObject("Guide arrows").transform; for (int i = 0; i < marks.Length; i++) { var g = new GameObject("Arrow"); g.transform.SetParent(set); marks[i] = g.AddComponent<SpriteRenderer>(); marks[i].sprite = MapView.Chevron; g.transform.localScale = new Vector3(1.05f, 1.6f, 1);   // stretched, as the camera sees the ground at a low angle

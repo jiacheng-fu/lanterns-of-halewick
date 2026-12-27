@@ -9,6 +9,7 @@ class ArtImport : AssetPostprocessor
         var t = (TextureImporter)assetImporter; t.textureType = TextureImporterType.Default; t.npotScale = TextureImporterNPOTScale.None; t.filterMode = FilterMode.Point;
         t.textureCompression = TextureImporterCompression.Uncompressed; t.mipmapEnabled = false; t.alphaIsTransparency = true; t.wrapMode = TextureWrapMode.Clamp;
         if (assetPath.Contains("/Resources/UI/") || assetPath.EndsWith("logo.png")) t.filterMode = FilterMode.Bilinear;
+        if (assetPath.Contains("/Resources/UI/m_") || assetPath.Contains("/Resources/Maps/") && assetPath.EndsWith(".jpg")) { t.filterMode = FilterMode.Trilinear; t.mipmapEnabled = true; t.mipMapBias = -.4f; }   // shown much smaller than drawn
     }
     void OnPreprocessAudio()
     {
