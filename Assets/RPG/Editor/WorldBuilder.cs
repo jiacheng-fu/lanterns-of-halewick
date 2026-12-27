@@ -36,7 +36,7 @@ public static partial class WorldBuilder
     {
         Settings(); var sc = EditorSceneManager.OpenScene(Town);
         // Old dating-sim and prototype objects.
-        string[] dead = { "Dialogue", "Hearts", "Canvas", "EventSystem", "endTrigger", "goofyNPC", "waterGate", "Edge (1)", "Player", "Camera", "2dFollowCamera", "Footsteps", "OldManAudioSource", "backgroundMusic", "backgroundAmbience", "oldNPC", "RPG", "Button Holder" };
+        string[] dead = { "Dialogue", "Hearts", "Canvas", "EventSystem", "endTrigger", "goofyNPC", "waterGate", "Edge (1)", "Player", "Camera", "2dFollowCamera", "Footsteps", "OldManAudioSource", "backgroundMusic", "backgroundAmbience", "oldNPC", "RPG", "Button Holder", "Water" };
         foreach (var g in sc.GetRootGameObjects().Where(g => dead.Any(d => g.name.StartsWith(d))).ToList()) Object.DestroyImmediate(g);
         Begin("Port Halewick", "game", new Vector3(191.5f, 2.2f, 197)); var sun = Object.FindObjectsOfType<Light>().First(l => l.type == LightType.Directional); Atmosphere(sun, false);
         Ramp(new Vector3(194.9f, 4.18f, 188.8f), new Vector3(197.6f, 3.93f, 188.8f), 1.5f);

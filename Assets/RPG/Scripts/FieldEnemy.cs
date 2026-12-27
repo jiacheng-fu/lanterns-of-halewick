@@ -36,8 +36,9 @@ namespace RPG
             agent.isStopped = false; wait -= dt;
             if (!Engaged) { agent.speed = 1.3f; if (agent.velocity.sqrMagnitude > .05f) Turn(agent.velocity); if (wait > 0) return; wait = Random.Range(2.5f, 6); var c = Random.insideUnitCircle * 6; if (hp < maxHp) hp = Mathf.Min(maxHp, hp + maxHp / 5); if (NavMesh.SamplePosition(spot + new Vector3(c.x, 0, c.y), out var h, 2, NavMesh.AllAreas)) agent.SetDestination(h.position); return; }
             Turn(hero.transform.position - transform.position); float reach = Ranged ? 8.5f : Radius + 1.5f; agent.speed = Speed; var to = Combat.Flat(hero.transform.position - transform.position).normalized;
-            if (dist > reach) agent.SetDestination(hero.transform.position - to * reach * .75f); else if (Ranged && dist < 4 && !Boss) agent.SetDestination(transform.position - to * 3); else agent.ResetPath();
-            bool turnFree = Boss || Combat.Foes.Count(f => f && f.acting) < 2; if (wait <= 0 && turnFree && dist < (Boss ? 13 : reach + .8f)) act = StartCoroutine(Boss ? BossMove(hero) : Move(hero));
+            bool walled = dist > Radius + .8f && !Combat.Clear(transform.position, hero.transform.position);   // a fence or a wall between: come round it rather than fight through it
+            if (walled) agent.SetDestination(hero.transform.position); else if (dist > reach) agent.SetDestination(hero.transform.position - to * reach * .75f); else if (Ranged && dist < 4 && !Boss) agent.SetDestination(transform.position - to * 3); else agent.ResetPath();
+            bool turnFree = Boss || Combat.Foes.Count(f => f && f.acting) < 2; if (wait <= 0 && turnFree && (!walled || Boss || dist < 2.2f) && dist < (Boss ? 13 : reach + .8f)) act = StartCoroutine(Boss ? BossMove(hero) : Move(hero));
         }
         void Turn(Vector3 d) { var cam = Camera.main; if (cam && Mathf.Abs(Vector3.Dot(d.normalized, cam.transform.right)) > .15f) sr.flipX = Vector3.Dot(d, cam.transform.right) < 0 != def.facesLeft; }
 
