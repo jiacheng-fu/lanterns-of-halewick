@@ -46,6 +46,10 @@ def chev():
 save(chev(),'m_arrow')
 im=Image.new('RGBA',(N,N)); g=glyph('lorc_boot-prints',470); full=Image.new('L',(N,N)); full.paste(g,(21,21)); im.alpha_composite(paint(grow(full,11),(255,240,205),(255,240,205))); im.alpha_composite(paint(full,(150,34,24),(150,34,24))); save(im,'m_step')
 im=Image.new('RGBA',(N,N)); m=disc(170); im.alpha_composite(paint(disc(220),INK,INK)); im.alpha_composite(paint(m,(255,240,170),(240,170,60))); bevel(im,m,16); save(im,'m_bead')
+# things to do
+PLUM=((158,112,176),(86,48,108)); SAND=((226,176,92),(150,96,36))
+for n,c,g,z in [('camp',RED,'delapouite_camping-tent',270),('nest',RED,'lorc_spider-web',280),('trial',PLUM,'delapouite_dolmen',280),('rescue',RED,'lorc_crossed-swords',260),('shrine',BLUE,'lorc_prayer',280),('fire',SAND,'lorc_campfire',280),('fish',SEA,'delapouite_fishing-pole',290),('board',WOOD,'lorc_scroll-unfurled',270),('dice',GREEN,'delapouite_dice-six-faces-five',240),('range',GREEN,'lorc_archery-target',280),('music',PLUM,'delapouite_musical-score',270)]: save(badge(*c,name=g,size=z),'m_'+n)
+im=Image.new('RGBA',(N,N)); m=Image.new('L',(N,N)); d=ImageDraw.Draw(m); d.line((96,104,416,420),fill=255,width=78); d.line((410,92,102,414),fill=255,width=70); m=m.filter(ImageFilter.GaussianBlur(9)).point(lambda v:min(255,max(0,(v-110)*6))); im.alpha_composite(paint(grow(m,15),(255,240,205),(255,240,205))); im.alpha_composite(paint(m,(198,40,28),(150,22,18))); save(im,'m_dig')
 import glob; bg=Image.open('Resources/Maps/game.jpg').crop((500,600,1500,1000)).convert('RGBA')
 for i,f in enumerate(sorted(glob.glob(OUT+'/m_*.png'))):
     q=Image.open(f); x,y=(i%9)*108+8,(i//9)*190+8; bg.alpha_composite(q.resize((96,96),1),(x,y)); bg.alpha_composite(q.resize((28,28),1),(x+20,y+110)); bg.alpha_composite(q.resize((20,20),1),(x+60,y+114))

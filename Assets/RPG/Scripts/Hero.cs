@@ -50,7 +50,7 @@ namespace RPG
             step = (step + 1) % 3; combo = .75f;
         }
         void Strike(FieldEnemy f, float power, Element el, bool magic, Vector3 push, bool heavy)
-        { if (!f || !f.Alive || M == null) return; Fx.Play("hit", f.transform.position + Vector3.up * Mathf.Min(f.Tall * .5f, 1.6f) - Facing * .3f, heavy ? 1.1f : .7f, Color.Lerp(Color.white, Tint(el), .5f), Random.Range(0, 90), false, false, 24); bool weak = f.def.weak.Contains(el); int n = Rules.HeroHit(M, f, power * Share, magic, Combat.I.AttackUp, weak); f.Hit(n, el, weak, push, heavy, this); M.sp = Mathf.Min(M.MaxSp, M.sp + (heavy ? 2 : 1)); }
+        { if (!f || !f.Alive || M == null) return; Fx.Play("hit", f.transform.position + Vector3.up * Mathf.Min(f.Tall * .5f, 1.6f) - Facing * .3f, heavy ? 1.1f : .7f, Color.Lerp(Color.white, Tint(el), .5f), Random.Range(0, 90), false, false, 24); bool weak = f.def.weak.Contains(el); int n = Rules.HeroHit(M, f, power * Share, magic, Combat.I.Might, weak); f.Hit(n, el, weak, push, heavy, this); M.sp = Mathf.Min(M.MaxSp, M.sp + (heavy ? 2 : 1)); }
 
         public bool CanCast(SkillDef s) => Alive && s.level <= M.level && M.sp >= s.cost && Cooldown(s) <= 0;
         public float Cooldown(SkillDef s) => ready.TryGetValue(s.id, out var t) ? Mathf.Max(0, t - Time.time) : 0; public static float CooldownLength(SkillDef s) => 1.5f + s.cost * .28f;

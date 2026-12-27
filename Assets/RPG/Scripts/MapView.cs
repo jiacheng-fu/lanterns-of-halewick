@@ -44,6 +44,7 @@ namespace RPG
         {
             l.Clear(); roads.Clear(); string scene = SceneManager.GetActiveScene().name; var s = Game.I.State; foreach (var w in Atlas.I.spots) if (w.scene == scene && w.kind == "way") { if (w.id != "Interiors") roads.Add((w.pos, Atlas.Name(w.id))); l.Add((w.pos, w.id == "Interiors" ? Door : !string.IsNullOrEmpty(w.needs) && !s.Done(w.needs) ? Lock : Road, w.id == "Interiors" ? 19 : 27)); }
             var b = UnityEngine.Object.FindObjectOfType<Boat>(); if (b && !b.Sailing) l.Add((b.transform.position, Ferry, 25));
+            foreach (var a in Attraction.All) { string k = a.Badge; if (k != null && (a.Seen || k == "m_dig")) l.Add((a.Position, k, k == "m_dig" ? 30 : a.Waiting ? 23 : 17)); }
             foreach (var n in UnityEngine.Object.FindObjectsOfType<Npc>()) { if (s.party.Any(m => m.id == n.id)) continue; string k = n.Mark; if (k != null) l.Add((n.transform.position, k, 27)); }
         }
         public static void Tick()
@@ -124,16 +125,21 @@ namespace RPG
             var want = Guide.Wanted(st, out _).Select(o => Abroad(o.scene, o.pos, out var q) ? (Vector3?)q : null).FirstOrDefault(q => q.HasValue); if (want.HasValue) taken.Add(Pinned(At(want.Value)));
             foreach (var o in ways.Where(o => !string.IsNullOrEmpty(o.needs) && !st.Done(o.needs))) { var v = At(Out(o)); Place(Mark(r), v, Lock, 34); var n = Name(r, "Closed", 20, Red, false); Settle(n, v, room, taken, false); }
             foreach (var s in Atlas.I.sheets.Where(s => s.scene != "World")) { var v = At(new Vector3(s.x + s.w / 2 + s.ox, 0, s.z + s.h * (s.scene == "game" ? .2f : s.scene == "Whisperwood" ? .56f : s.scene == "Greenhollow" ? .37f : .5f) + s.oz)); Settle(Name(r, Atlas.Name(s.scene), 34, Red, true), v, room, taken, true); }
+            var dig = Atlas.I.spots.FirstOrDefault(o => o.kind == "cache" && o.id == st.hunt); if (dig != null) Place(Mark(r), At(Out(dig)), "m_dig", 36);
             if (want.HasValue) { var g = Mark(r); g.name = "Goal"; Place(g, At(want.Value), Guide.Kind, 64); }
             var pl = PlayerController.I; down = 0; if (Abroad(scene, pl.transform.position, out var me)) { Place(Mark(r), At(me), You, 54, Turn(pl.Hero.Facing)); down = Mathf.Clamp(h - At(me).y - seen / 2, 0, h - seen); }
         }
+        /// What there is to do in the country, once you have come across it.
+        static readonly (string mark, string name)[] Sights = { ("m_camp", "Camp"), ("m_nest", "Nest"), ("m_trial", "Stone trial"), ("m_rescue", "Traveller"), ("m_shrine", "Shrine"), ("m_fire", "Campfire"), ("m_fish", "Fishing"), ("m_board", "Notices"), ("m_dice", "Dice"), ("m_range", "Archery"), ("m_music", "Musician"), ("m_dig", "Dig here") };
         static void Side(RectTransform pg, bool local)
         {
             if (local) { string[] n = { "This area", "The whole country" }; float x = 1060; UI.Key(pg, UI.K("A", "LB"), new Rect(x - 330, 58, UI.Pad ? 54 : 42, 40), 22); for (int i = 0; i < 2; i++) { bool on = World == (i == 1); var t = UI.Label(pg, n[i], 27, new Rect(x - 270 + i * 160, 58, 260, 40), TextAlignmentOptions.TopLeft, on ? UI.Gold : new Color(.75f, .7f, .64f)); UI.Shadow(t); } UI.Key(pg, UI.K("D", "RB"), new Rect(x + 128, 58, UI.Pad ? 54 : 42, 40), 22); }
             var side = UI.Panel(pg, new Rect(1420, 136, 430, 880)); string body = UI.Objective(out string head); UI.Title(side, "Following", 32, new Rect(44, 40, 350, 46)); UI.Divider(side, 40, 84, 350); float y = 112; void Line(string s, float size, Color c) { if (s.Length == 0) return; var t = UI.Label(side, s, size, new Rect(44, y, 350, 200), TextAlignmentOptions.TopLeft, c); y += t.GetPreferredValues(s, 350, 0).y + 6; } Line(head, 28, UI.Gold); Line(body, 26, UI.Cream); Line(Guide.Hint, 24, Blue); UI.Title(side, "On the map", 32, new Rect(44, 330, 350, 46)); UI.Divider(side, 40, 374, 350);
             var rows = World ? new[] { (You, "You"), (Guide.Kind, "Your quest leads here"), (Bead, "By boat"), (Lock, "Closed for now") } : new[] { (You, "You"), (Guide.Sign, "Your quest leads here"), ("m_main", "Someone needs you"), ("m_side", "Someone could use a hand"), ("m_turn", "Someone awaits your news"), (Road, "Road to another area"), (Door, "Door"), (Ferry, "Rowing boat") };
-            for (int i = 0; i < rows.Length; i++) { var x = Mark(side); x.rectTransform.anchorMin = x.rectTransform.anchorMax = new Vector2(0, 1); Place(x, new Vector2(62, -412 - i * 39), rows[i].Item1, 38); x.rectTransform.pivot = Vector2.one / 2; UI.Label(side, rows[i].Item2, 24, new Rect(94, 396 + i * 39, 310, 40)); }
-            UI.Label(side, "Choose which quest to follow under Quests in the menu.\n" + (tall > seen ? UI.K("Up and Down", "Left stick") + "  Scroll\n" : "") + UI.K("M or Esc", "B") + "  Close", 21, new Rect(44, 718, 345, 120), TextAlignmentOptions.TopLeft, UI.Dim);
+            var here = new List<(Vector3 at, string s, float size)>(); if (!World) Gather(here); var shownRows = rows.Where((r, i) => World || i < 2 || here.Any(h => h.s == r.Item1)).ToList(); y = 396;
+            void Row(string icon, string text, float x, float size, float font) { var m = Mark(side); m.rectTransform.anchorMin = m.rectTransform.anchorMax = new Vector2(0, 1); Place(m, new Vector2(x + 18, -y - 16), icon, size); m.rectTransform.pivot = Vector2.one / 2; UI.Label(side, text, font, new Rect(x + 42, y + (font > 22 ? 0 : 3), 310, 36)); }
+            foreach (var r in shownRows) { Row(r.Item1, r.Item2, 44, 36, 24); y += 35; } if (!World) { y += 6; var fun = Sights.Where(q => here.Any(h => h.s == q.mark)).ToList(); for (int i = 0; i < fun.Count; i++) { Row(fun[i].mark, fun[i].name, i % 2 == 0 ? 44 : 220, 30, 21); if (i % 2 == 1 || i == fun.Count - 1) y += 32; } }
+            y = Mathf.Max(718, y + 8); UI.Label(side, (y < 750 ? "Choose which quest to follow under Quests in the menu.\n" : "") + (tall > seen ? UI.K("Up and Down", "Left stick") + "  Scroll\n" : "") + UI.K("M or Esc", "B") + "  Close", 21, new Rect(44, y, 345, 120), TextAlignmentOptions.TopLeft, UI.Dim);
         }
     }
 }

@@ -109,7 +109,7 @@ public static partial class WorldBuilder
         bool paved = false, dune = zone.id == "Suncleft"; if (dune) pick0 = new[] { new[] { Bit.Pink, Bit.Coral }, new[] { Bit.Coral, Bit.Yellow }, new[] { Bit.Pink, Bit.White } }; var seen = new Dictionary<string, int>(); bool Edge(Vector3 near, out Vector3 at, out Vector3 away, out float wall)
         {
             at = away = default; wall = 99; if (!NavMesh.SamplePosition(near, out var h, 8, NavMesh.AllAreas) || !NavMesh.FindClosestEdge(h.position, out var e, NavMesh.AllAreas) || e.distance < .08f || e.distance > 9) return false; away = e.position - h.position; away.y = 0; if (away.sqrMagnitude < .004f) return false; away.Normalize(); at = e.position;
-            if (skip != null && skip(at)) return false; var q = at; if (keep.Any(p => (p - q).sqrMagnitude < 5) || taken.Any(p => (p - q).sqrMagnitude < .7f)) return false; if (Physics.Raycast(at + Vector3.up * .7f, away, out var w, 3, mask, QueryTriggerInteraction.Ignore)) wall = w.distance;
+            if (skip != null && skip(at) || sown != null && sown(new Vector2(at.x, at.z))) return false; var q = at; if (keep.Any(p => (p - q).sqrMagnitude < 5) || taken.Any(p => (p - q).sqrMagnitude < .7f)) return false; if (Physics.Raycast(at + Vector3.up * .7f, away, out var w, 3, mask, QueryTriggerInteraction.Ignore)) wall = w.distance;
             var foot = at + away * Mathf.Min(.35f, wall * .6f); if (!Physics.Raycast(foot + Vector3.up * 1.2f, Vector3.down, out var g, 2.2f, mask, QueryTriggerInteraction.Ignore) || Mathf.Abs(g.point.y - at.y) > .45f || Loose(g.collider)) return false; at = g.point; paved = Paving(g, snow); return Zone.Reachable(start, h.position);
         }
         for (int i = 0, made = 0; i < groups * 14 && made < groups; i++)

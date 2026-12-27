@@ -11,6 +11,7 @@ namespace RPG
     {
         public string id, name, desc; public ItemKind kind; public int price;
         public int hp, sp, atk, mag, def, spd; public bool revive;
+        public string boon;                    // what a good meal does for a while
         public string onlyFor;                 // member id, or null for anyone
         public Element element;                // damage type for weapons
     }
@@ -34,6 +35,8 @@ namespace RPG
         public string id, name, sprite; public int hp, atk, mag, def, spd, shield, xp, gold;
         public Element[] weak; public string drop; public float dropChance;
         public string special, summon, voice = "m_beast", place; public float specialPower, height = 1.5f; public bool specialAll, boss, flies, facesLeft; public UnityEngine.Color tint, shot;
+        public string walk, style, trait; public bool rooted, champ, split, small; public int tier = -1; public float fill = 1, foot;   // walk: a walking sheet instead of one picture. fill, foot: how much of its frame the figure takes up, and the gap under it
+        public EnemyDef Copy() => (EnemyDef)MemberwiseClone();
     }
 
     public enum Goal { Talk, Kill, Collect }
@@ -54,7 +57,7 @@ namespace RPG
     }
 
     /// All game content lives here. Add an entry and it shows up in game.
-    public static class GameData
+    public static partial class GameData
     {
         static ItemDef Use(string id, string n, int price, string d, int hp = 0, int sp = 0, bool rev = false) =>
             new ItemDef { id = id, name = n, price = price, desc = d, hp = hp, sp = sp, revive = rev, kind = ItemKind.Consumable };
@@ -218,7 +221,7 @@ namespace RPG
         static void Look(string id, float height, string voice, UnityEngine.Color shot = default, bool flies = false, bool left = false, string summon = null) { var e = Enemies[id]; e.height = height; e.voice = voice; e.shot = shot; e.flies = flies; e.facesLeft = left; e.summon = summon; }
         static GameData()
         {
-            UnityEngine.Color C(float r, float g, float b) => new UnityEngine.Color(r, g, b);
+            Life(); UnityEngine.Color C(float r, float g, float b) => new UnityEngine.Color(r, g, b);
             Look("slime", .85f, "m_slime"); Look("wasp", .95f, "m_bug", flies: true); Look("spider", 1.05f, "m_bug"); Look("mushroom", 1.35f, "m_slime", C(.7f, 1, .4f)); Look("goblin", 1.35f, "m_goblin"); Look("shaman", 1.45f, "m_goblin", C(.6f, 1, .35f)); Look("knight", 1.7f, "m_goblin");
             Look("skeleton", 1.6f, "m_shade"); Look("eye", 1, "m_shade", C(1, .4f, .5f), true); Look("cultist", 1.75f, "m_shade", C(.85f, .3f, 1)); Look("warlord", 2.9f, "m_goblin", C(1, .6f, .3f), summon: "goblin"); Look("golem", 3.6f, "m_giant", C(.7f, .9f, .5f)); Look("witch", 2.3f, "m_shade", C(1, .25f, .35f), summon: "cultist"); Look("demon", 4.4f, "m_beast", C(1, .4f, .15f), summon: "skeleton");
             Look("jack", 1.6f, "m_shade", C(1, .6f, .2f)); Look("sporeling", 1.1f, "m_slime", C(.7f, 1, .4f)); Look("octo", 1.4f, "m_slime"); Look("eel", 1.5f, "m_beast", C(.6f, .9f, 1)); Look("serpent", 2.4f, "m_beast", C(.4f, .8f, 1)); Look("imp", 1.15f, "m_shade", C(.6f, .9f, 1), true); Look("harpy", 1.7f, "m_beast", C(.8f, .9f, 1), true); Look("icegolem", 2.5f, "m_giant", C(.6f, .9f, 1)); Look("drake", 2.3f, "m_beast", C(.6f, .9f, 1));

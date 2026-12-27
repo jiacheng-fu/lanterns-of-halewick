@@ -30,6 +30,6 @@ Material:
     - _Speed: 1
     m_Colors:
     - _Deep: {r: 0.03, g: 0.26, b: 0.34, a: 0.97}
-    - _Foam: {r: 0.92, g: 0.97999996, b: 1, a: 1}
+    - _Foam: {r: 0.92, g: 0.98, b: 1, a: 1}
     - _Shallow: {r: 0.2, g: 0.66, b: 0.62, a: 0.8}
   m_BuildTextureStacks: []

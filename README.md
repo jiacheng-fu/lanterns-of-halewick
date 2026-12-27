@@ -20,6 +20,10 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 - Seven outdoor areas (harbour town, forest, farm valley, coast, snowy peak, desert, marsh) and seventeen interiors, with a main town, a hamlet outside its walls, four walled towns and a village on stilts, each with its own look
 - A rowing boat you can steer across the bay, with floating salvage to find and a lighthouse island to explore
 - A main story and side quests, with party members who join along the way
+- Plenty that is not a quest: enemy camps, nests, standing-stone trials and stranded travellers, wayside shrines, torn maps and buried boxes, notice boards with daily hunting work
+- Pastimes: fishing (14 kinds), cooking over open fires, foraging, archery, tavern dice and street musicians, all kept in a journal
+- Champions with traits, night-only creatures, and enemies that burrow, leap, blink, lob, split and call for help
+- Birds, hares, frogs and crabs that scatter as you come near, and townsfolk, children, night watch and travellers going about their day
 - A day and night cycle, weather, animals, and townsfolk who wander and look around
 - Miniature-style picture: long lens, depth blur, sunbeams, drifting cloud and leaf shadows, lamp halos
 - Shops, equipment, bestiary, settings and saving
@@ -52,7 +56,8 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | `Assets/RPG/Editor/Village.cs` | Builds the village houses from kit parts |
 | `Assets/RPG/Editor/Plans.cs`, `Township.cs`, `Port.cs` | The town plans, and the code that turns them into streets, walls, a harbour and gardens. [How they were planned](docs/towns.md) |
 | `tools/towns` | Draws the town plans to scale |
-| `Assets/RPG/Editor/PlayTest.cs` | Automated play tests |
+| `Assets/RPG/Editor/Life.cs` | Places the camps, shrines, fishing spots, notice boards and everything else there is to come across |
+| `Assets/RPG/Editor/PlayTest.cs`, `LifeTest.cs` | Automated play tests |
 
 ## History
 

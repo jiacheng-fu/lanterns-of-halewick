@@ -24,8 +24,8 @@ namespace RPG
             if (Physics.Raycast(next + Vector3.up * 2, Vector3.down, out var h, 5, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore) && h.point.y < next.y + 1.1f) next.y = Mathf.Lerp(next.y, h.point.y + .8f, Time.deltaTime * 14);
             transform.position = next; if ((trail += Time.deltaTime) > .03f) { trail = 0; Sparks.Emit(next, color, 1, .3f, radius * .5f, .3f); }
             if (life <= 0 || Physics.CheckSphere(next, .1f, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore)) { Combat.Burst(next, color, 5, 2, .12f); if (life > 0) Fx.Play(art == "arrow" ? "dust" : "hit", next, .6f, art == "arrow" ? (Color?)null : color); Destroy(gameObject); return; }
-            if (friendly) { foreach (var f in Combat.Foes) if (f && f.Alive && Combat.Flat(f.transform.position - next).magnitude < radius + f.Radius && Mathf.Abs(f.transform.position.y - next.y) < 3 && done.Add(f)) { hitFoe(f); if (!pierce) { Destroy(gameObject); return; } } }
-            else foreach (var a in Combat.Heroes) if (a && a.Alive && Combat.Flat(a.transform.position - next).magnitude < radius + .35f && done.Add(a)) { hitHero(a); if (!a.Dodging) { Destroy(gameObject); return; } }
+            if (friendly) { foreach (var f in Combat.Foes.ToArray()) if (f && f.Alive && Combat.Flat(f.transform.position - next).magnitude < radius + f.Radius && Mathf.Abs(f.transform.position.y - next.y) < 3 && done.Add(f)) { hitFoe(f); if (!pierce) { Destroy(gameObject); return; } } }
+            else foreach (var a in Combat.Heroes.ToArray()) if (a && a.Alive && Combat.Flat(a.transform.position - next).magnitude < radius + .35f && done.Add(a)) { hitHero(a); if (!a.Dodging) { Destroy(gameObject); return; } }
         }
     }
 }

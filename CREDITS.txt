@@ -41,7 +41,8 @@ Village houses: "Medieval Village MegaKit" (Standard) by Quaternius
   Licence: CC0. Changes: textures recoloured for each village.
 
 Item and skill icons by Henrique Lazarini (7Soul1). CC0.
-Map badges: door, signpost and canoe by Delapouite; crossed swords, padlock, bag and boot prints by Lorc.
+Map and journal badges: icons by Delapouite (door, signpost, canoe, tent, dolmen, fishing pole, die and others) and by Lorc (crossed swords, padlock, bag,
+  boot prints, web, prayer, campfire, scroll and others).
   https://game-icons.net
   Licence: CC-BY 3.0. Changes: recoloured and set in badges and pins (Tools/make_map_marks.py).
 Music by Juhani Junkala, cynicmusic, Zane Little Music, Brandon Morris and yd. CC0.
@@ -49,7 +50,7 @@ Music by Juhani Junkala, cynicmusic, Zane Little Music, Brandon Morris and yd. C
   The marsh: https://opengameart.org/content/calm-theme by pebonius. CC0. Changes: made louder.
   Marsh background sound: https://opengameart.org/content/swamp-environment-audio by LokiF. CC0. Changes: made louder.
 Sound effects by artisticdude, Kenney, TinyWorlds, RandomMind and Rango Mango. CC0.
-Weapon, spell and hit effects were drawn for this game (Tools/make_battle_art.py).
+Weapon, spell and hit effects were drawn for this game (Tools/make_battle_art.py), and so were the fish, food, forage and small wild animals (Tools/make_life_art.py).
 Fonts: Almendra by Ana Sanfelippo and Alegreya by Juan Pablo del Peral. SIL Open Font License.
 
 CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/

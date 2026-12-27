@@ -51,7 +51,7 @@ namespace RPG
             var cam = Camera.main.transform; var f = cam.forward; f.y = 0; f.Normalize(); var r = cam.right; r.y = 0; r.Normalize();
             var inp = TestInput + new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")); inp = Vector2.ClampMagnitude(inp, 1); var dir = r * inp.x + f * inp.y; if (Combat.Bot) dir = BotMove(dir);
             bool lb = Input.GetKey(KeyCode.JoystickButton4); bool Btn(int i) => Input.GetKeyDown(KeyCode.JoystickButton0 + i); bool use = Input.GetKeyDown(KeyCode.E) || !lb && (Btn(0) || Btn(3));   // holding LB turns the four buttons into skills
-            bool fast = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) != (Settings.Run.Value == 1) || Input.GetKey(KeyCode.JoystickButton5); float speed = (fast ? run : walk) * (Hero.Busy ? .3f : 1);
+            bool fast = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) != (Settings.Run.Value == 1) || Input.GetKey(KeyCode.JoystickButton5); float speed = (fast ? run : walk) * (Hero.Busy ? .3f : 1) * (Game.I.State.Has("haste") ? 1.14f : 1);
             if (Boat.Current)
             {
                 Boat.Current.Steer(dir, fast); vel = Vector3.zero; float close = 4.6f; foreach (var c in Interactables) { if (!(c is Boat || c is Pickup || c is Readable) || !c.Usable) continue; float d = Vector3.Distance(c.Position, transform.position); if (d < close) { close = d; Focus = c; } }
@@ -84,10 +84,11 @@ namespace RPG
         }
 
         /// Simple automatic player used to test fights: closes in, attacks, uses skills and dodges most warnings.
+        readonly System.Collections.Generic.List<Vector3> botWay = new System.Collections.Generic.List<Vector3>();
         Vector3 BotMove(Vector3 dir)
         {
             var foe = Combat.Nearest(transform.position, 30); botDodge -= Time.deltaTime; if (Hero.M.hp < Hero.M.MaxHp * .4f && botDodge < -.5f) { botDodge = .3f; Drink(); } var m = GroundMark.All.FirstOrDefault(g => g.Left < .28f && g.Covers(transform.position)); if (m && botDodge <= 0) { botDodge = .35f; if (Random.value < .7f) { var away = Combat.Flat(transform.position - m.At); Hero.Dodge(m.Reach > 4 ? Quaternion.Euler(0, 90, 0) * away : away); return Vector3.zero; } }
-            var early = GroundMark.All.FirstOrDefault(g => g.Covers(transform.position)); if (early) return Combat.Flat(transform.position - early.At + Vector3.right * .1f).normalized; if (!foe) return dir; var d = Combat.Flat(foe.transform.position - transform.position); float reach = Hero.Melee ? foe.Radius + 1.5f : 8; if (d.magnitude < reach + .6f) { if (Random.value < .02f) foreach (var s in Hero.M.Skills.Reverse()) if (Hero.CanCast(s) && (!s.heal || Combat.Heroes.Any(h => h.Alive && h.M.hp < h.M.MaxHp * .5f))) { Hero.Cast(s, d); break; } Hero.Attack(d); } return d.magnitude > reach ? d.normalized : Vector3.zero;
+            var early = GroundMark.All.FirstOrDefault(g => g.Covers(transform.position)); if (early) return Combat.Flat(transform.position - early.At + Vector3.right * .1f).normalized; if (!foe) return dir; var d = Combat.Flat(foe.transform.position - transform.position); float reach = Hero.Melee ? foe.Radius + 1.5f : 8; if (d.magnitude < reach + .6f) { if (Random.value < .02f) foreach (var s in Hero.M.Skills.Reverse()) if (Hero.CanCast(s) && (!s.heal || Combat.Heroes.Any(h => h.Alive && h.M.hp < h.M.MaxHp * .5f))) { Hero.Cast(s, d); break; } Hero.Attack(d); } if (d.magnitude > reach && !Combat.Clear(transform.position, foe.transform.position) && Zone.Route(transform.position, foe.transform.position, botWay)) foreach (var w in botWay) if (Combat.Flat(w - transform.position).magnitude > .7f) return Combat.Flat(w - transform.position).normalized; return d.magnitude > reach ? d.normalized : Vector3.zero;
         }
     }
 }

@@ -56,7 +56,7 @@ namespace RPG
         public static Sprite Skin(string n, float border = 0)
         { if (art.TryGetValue(n, out var s) && s) return s; var t = Resources.Load<Texture2D>("UI/" + n); if (!t) return null; bool fine = Fine.Contains(n); if (fine) border *= 2; return art[n] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one / 2, fine ? 200 : 100, 0, SpriteMeshType.FullRect, Vector4.one * border); }
         public static Sprite Icon(string n)
-        { if (string.IsNullOrEmpty(n)) return null; string k = "icon/" + n; if (art.TryGetValue(k, out var s) && s) return s; var t = Resources.Load<Texture2D>("Icons/" + n); if (!t) return null; return art[k] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one / 2, 100, 0, SpriteMeshType.FullRect); }
+        { if (string.IsNullOrEmpty(n)) return null; string k = "icon/" + n; if (art.TryGetValue(k, out var s) && s) return s; var t = Resources.Load<Texture2D>((n.StartsWith("m_") ? "UI/" : "Icons/") + n); if (!t) return null; return art[k] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), Vector2.one / 2, 100, 0, SpriteMeshType.FullRect); }
 
         // ---------------------------------------------------------------- building blocks
         public static RectTransform Node(string n, Transform p) { var g = new GameObject(n, typeof(RectTransform)); g.transform.SetParent(p, false); return (RectTransform)g.transform; }

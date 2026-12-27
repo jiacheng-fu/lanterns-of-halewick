@@ -28,7 +28,7 @@ namespace RPG
         void Start() { if (sun) Shafts.Make(transform, 90); }
         void Update()
         {
-            if (Game.I && !Game.I.Busy && Settings.Time.Value == 1) Game.I.State.hour = (Game.I.State.hour + Time.deltaTime / 60) % 24; Show(Hour);
+            if (Game.I && !Game.I.Busy) { if (Settings.Time.Value == 1) Game.I.State.Pass(Time.deltaTime / 60); else Game.I.State.age += Time.deltaTime / 60; } Show(Hour);
         }
         public void Show(float h)
         {

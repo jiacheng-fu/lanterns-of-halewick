@@ -15,6 +15,7 @@ namespace RPG
         }
         static Renderer Quad(Transform p, Texture2D x, Color c)
         { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(p, false); q.transform.localRotation = Quaternion.Euler(90, 0, 0); var r = q.GetComponent<Renderer>(); r.material = new Material(Shader.Find("RPG/GroundMark")) { mainTexture = x, color = c }; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; return r; }
+        public static Renderer Disc(Transform p, Color c) { if (!disc) disc = Tex(true); return Quad(p, disc, c); }
         static GroundMark Make(Vector3 at, float time, Action land, FieldEnemy owner)
         { var g = new GameObject("Mark"); var m = g.AddComponent<GroundMark>(); m.time = time; m.land = land; m.owner = owner; Vector3 n = Vector3.up; if (Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out var h, 4, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore)) { n = h.normal; at.y = Mathf.Max(at.y, h.point.y); } g.transform.position = at + n * .07f; g.transform.up = n; return m; }
         public static GroundMark Circle(Vector3 at, float radius, float time, FieldEnemy owner, Action land)

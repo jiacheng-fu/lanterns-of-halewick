@@ -41,7 +41,7 @@ namespace RPG
         {
             yield return UI.Choose(new[] { new Option("Rest and save", "20", S.gold >= 20), new Option("Leave") }, new Rect(1090, 620, 600, 130));
             if (UI.Choice != 0) yield break;
-            S.gold -= 20; S.hour = 8; yield return UI.Fade(1, .6f); foreach (var m in S.party) m.Restore(); Game.I.Save(); yield return new WaitForSecondsRealtime(.6f); yield return UI.Fade(0, .6f);
+            S.gold -= 20; S.Pass(Mathf.Repeat(8 - S.hour, 24)); yield return UI.Fade(1, .6f); foreach (var m in S.party) m.Restore(); Game.I.Save(); yield return new WaitForSecondsRealtime(.6f); yield return UI.Fade(0, .6f);
             yield return UI.Say(n.name, face, new[] { "Good morning! You look ten years younger. I look the same." });
         }
     }

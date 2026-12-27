@@ -47,9 +47,24 @@ namespace RPG
         }
     }
 
+    /// A blessing or the glow of a good meal. One of each kind of source can last at a time.
+    [Serializable] public class BoonState { public string id, slot; public float left; }
+    /// Work taken from a notice board: so many of one creature, or one beast with a name.
+    [Serializable] public class Contract { public string id, foe, name, trait; public int tier, need, start, gold, xp; }
+
     [Serializable]
     public class GameState
     {
+        /// Hours of world time since the start. Wild food grows back by it.
+        public float age; public string hunt = ""; public List<BoonState> boons = new List<BoonState>(); public List<Contract> contracts = new List<Contract>();
+        public void Pass(float hours) { age += hours; hour = (hour + hours) % 24; }
+        /// Used up a while ago, or never. The time of use is kept as a tally in tenths of an hour.
+        public bool Fresh(string key, float hours) { int t = Tally("use_" + key); return t == 0 || age * 10 - (t - 1) >= hours * 10; }
+        public void Stamp(string key) { int t = Tally("use_" + key); Count("use_" + key, Mathf.RoundToInt(age * 10) + 1 - t); }
+        public void Best(string key, int v) { int t = Tally(key); if (v > t) Count(key, v - t); }
+        public bool Has(string boon) => boons.Exists(b => b.id == boon && b.left > 0);
+        public void Bless(string boon, string slot, float seconds) { boons.RemoveAll(b => b.slot == slot || b.id == boon); boons.Add(new BoonState { id = boon, slot = slot, left = seconds }); }
+        public int Progress(Contract c) => Mathf.Min(c.need, c.name != null && c.name.Length > 0 ? Tally("wanted_" + c.id) : Tally("kill_" + c.foe) - c.start);
         public int gold = 100; public float playTime, hour = 16.5f; public string leader = "rowan"; public List<ItemStack> counts = new List<ItemStack>();
         /// Tallies such as defeated enemies.
         public void Count(string key, int add) { var c = counts.FirstOrDefault(i => i.id == key); if (c == null) counts.Add(new ItemStack { id = key, count = add }); else c.count += add; }
@@ -108,13 +123,13 @@ namespace RPG
         {
             if (i.kind != ItemKind.Consumable) return false;
             if (i.revive) return m.hp <= 0;
-            return m.hp > 0 && (i.hp > 0 && m.hp < m.MaxHp || i.sp > 0 && m.sp < m.MaxSp);
+            return m.hp > 0 && (i.hp > 0 && m.hp < m.MaxHp || i.sp > 0 && m.sp < m.MaxSp || !string.IsNullOrEmpty(i.boon) && !Game.I.State.Has(i.boon));
         }
         public bool Use(string id, Member m)
         {
             var i = GameData.Items[id];
             if (!CanUse(i, m) || !Remove(id)) return false;
-            m.hp += i.hp; m.sp += i.sp; m.Clamp(); Notify(); return true;
+            m.hp += i.hp; m.sp += i.sp; m.Clamp(); if (!string.IsNullOrEmpty(i.boon)) { Bless(i.boon, "meal", 420); UI.Toast($"{GameData.Boon(i.boon).name} for a while. {GameData.Boon(i.boon).line}", i.id); } Notify(); return true;
         }
 
         // ---- quests ----

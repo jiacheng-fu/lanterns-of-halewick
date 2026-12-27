@@ -7,7 +7,7 @@ namespace RPG
     /// Walk into it to travel to another scene. A gatehouse stands over it, arrows on the ground point through it, and bars close it while the way is shut.
     public class Portal : MonoBehaviour
     {
-        public string scene, spawn, label, needs, locked; public float radius = 2.2f; public Vector3 way; public GameObject bars; float armed; static readonly List<Portal> all = new List<Portal>(); readonly SpriteRenderer[] marks = new SpriteRenderer[3];
+        public string scene, spawn, label, needs, locked; public float radius = 2.2f; public Vector3 way; public GameObject bars; float armed; public static readonly List<Portal> all = new List<Portal>(); readonly SpriteRenderer[] marks = new SpriteRenderer[3];
         void OnEnable() { armed = 0; all.Add(this); GameState.Changed += Look; } void OnDisable() { all.Remove(this); GameState.Changed -= Look; }
         public static bool Near(Vector3 p, float r) => all.Any(a => Vector3.Distance(a.transform.position, p) < r);
         public bool Shut => Game.I != null && Game.I.State != null && !string.IsNullOrEmpty(needs) && !Game.I.State.Done(needs);

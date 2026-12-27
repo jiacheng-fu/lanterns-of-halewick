@@ -34,7 +34,13 @@ namespace RPG
             return hands.TryGetValue(name, out var a) ? a[row * Poses + pose] : new Vector2(.4f, .75f);
         }
         public static Sprite Face(string n) => Single("Faces/" + n);
-        public static Sprite Monster(string n) => Single("Monsters/" + n);
+        public static Sprite Monster(string n) => string.IsNullOrEmpty(n) ? null : n[0] == '@' ? Walk(n.Substring(1))[7] : Single("Monsters/" + n);
+        /// Small animals: a strip of frames, all facing right.
+        public static Sprite[] Critter(string n)
+        {
+            string k = "critter/" + n; if (walk.TryGetValue(k, out var s) && s[0]) return s; Texture2D t = null; int c = 0; for (int i = 1; i <= 4 && !t; i++) { t = Resources.Load<Texture2D>($"Critters/{n}_{i}"); c = i; } if (!t) return null;
+            s = new Sprite[c]; int w = t.width / c; for (int i = 0; i < c; i++) s[i] = Sprite.Create(t, new Rect(i * w, 0, w, t.height), new Vector2(.5f, 0), 22, 0, SpriteMeshType.FullRect); return walk[k] = s;
+        }
         static Sprite Single(string path)
         {
             if (single.TryGetValue(path, out var s) && s != null) return s;
