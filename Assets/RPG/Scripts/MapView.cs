@@ -90,6 +90,8 @@ namespace RPG
             { var c = v + off; var b = new Rect(c.x - tw / 2, c.y - th / 2, tw, th); if (b.xMin < 12 || b.xMax > room.x - 12 || b.yMin < 12 || b.yMax > room.y - 12 || taken.Any(x => x.Overlaps(b))) continue; taken.Add(b); q.anchoredPosition = c; if (t.fontSize < 24) { var back = Mark(q.parent); back.sprite = UI.Skin("bar", 12); back.type = Image.Type.Sliced; back.color = new Color(.97f, .91f, .77f, .9f); back.rectTransform.anchoredPosition = c; back.rectTransform.sizeDelta = new Vector2(tw + 8, th); back.transform.SetSiblingIndex(t.transform.GetSiblingIndex()); } return true; }
             t.gameObject.SetActive(false); return false;
         }
+        /// The room a quest pin takes up, so no name ends up under it.
+        static Rect Pinned(Vector2 v) => new Rect(v.x - 25, v.y - 2, 50, 66);
         static void Heading(RectTransform pg, string text) { var t = UI.Title(pg, text, 50, new Rect(74, 40, 1000, 72)); UI.Shadow(t); }
         static void Area(RectTransform pg, string scene)
         {
@@ -100,7 +102,7 @@ namespace RPG
             }
             for (float d = 4; d < Guide.Length - 2; d += 4.5f) { var v = At(Guide.Along(d, out var dir)); Place(Mark(r), v, Step, 19, Turn(dir)); }
             var l = new List<(Vector3 at, string s, float size)>(); Gather(l); foreach (var f in l) Place(Mark(r), At(f.at), f.s, f.size * 1.3f);
-            var taken = l.Select(f => { var v = At(f.at); return new Rect(v.x - 13, v.y - 13, 26, 26); }).ToList(); var ways = Atlas.I.spots.Where(o => o.kind == "way" && o.scene == scene).ToList(); var room = new Vector2(w, h);
+            var taken = l.Select(f => { var v = At(f.at); return new Rect(v.x - 13, v.y - 13, 26, 26); }).ToList(); if (Guide.Target.HasValue) taken.Add(Pinned(At(Guide.Target.Value))); { var v = At(PlayerController.I.transform.position); taken.Add(new Rect(v.x - 19, v.y - 19, 38, 38)); } var ways = Atlas.I.spots.Where(o => o.kind == "way" && o.scene == scene).ToList(); var room = new Vector2(w, h);
             foreach (var o in ways.Where(o => o.id != "Interiors")) Settle(Name(r, "To " + Atlas.Name(o.id).Replace("The ", "the "), 27, Green, true), At(o.pos), room, taken, false);
             if (Game.I.Zone && Game.I.Zone.outdoors) foreach (var o in UnityEngine.Object.FindObjectsOfType<Place>()) if (!string.IsNullOrEmpty(o.title)) Settle(Name(r, o.title, 31, Red, true), At(o.transform.position), room, taken, true);
             foreach (var o in ways.Where(o => o.id == "Interiors")) { string t = System.Text.RegularExpressions.Regex.Replace(o.label, "^Enter (the )?", ""); if (t.Length > 0) Settle(Name(r, char.ToUpper(t[0]) + t.Substring(1), 20, Brown, false), At(o.pos), room, taken, false); }
@@ -112,9 +114,10 @@ namespace RPG
             var m = Atlas.Of("World"); Heading(pg, "The Halewick Coast"); float k = Mathf.Min(1290 / m.w, 880 * 1.55f / m.h), w = m.w * k, h = m.h * k; var r = Framed(pg, "World", w, h); Vector2 At(Vector3 p) => Vector2.Scale(Uv(m, p), new Vector2(w, h)); Vector3 Out(Atlas.Spot o) { var s = Atlas.Of(o.scene); return o.pos + new Vector3(s.ox, 0, s.oz); } var taken = new List<Rect>(); var room = new Vector2(w, h); var st = Game.I.State;
             var ways = Atlas.I.spots.Where(o => o.kind == "way" && o.id != "Interiors" && o.scene != "Interiors").ToList(); var from = ways.FirstOrDefault(o => o.scene == "game" && o.id == "Saltcove"); var to = ways.FirstOrDefault(o => o.scene == "Saltcove" && o.id == "game");
             if (from != null && to != null) { Vector2 a = At(Out(from)), b = At(Out(to)), mid = (a + b) / 2 + Vector2.down * h * .03f; float len = (b - a).magnitude; for (float d = 8; d < len - 4; d += 15) { float t = d / len; Place(Mark(r), Vector2.Lerp(Vector2.Lerp(a, mid, t), Vector2.Lerp(mid, b, t), t), Bead, 10); } var n = Name(r, "By boat", 20, Brown, false); n.rectTransform.anchoredPosition = mid + Vector2.down * 20; }
+            var want = Guide.Wanted(st, out _).Select(o => Abroad(o.scene, o.pos, out var q) ? (Vector3?)q : null).FirstOrDefault(q => q.HasValue); if (want.HasValue) taken.Add(Pinned(At(want.Value)));
             foreach (var o in ways.Where(o => !string.IsNullOrEmpty(o.needs) && !st.Done(o.needs))) { var v = At(Out(o)); Place(Mark(r), v, Lock, 34); var n = Name(r, "Closed", 20, Red, false); Settle(n, v, room, taken, false); }
             foreach (var s in Atlas.I.sheets.Where(s => s.scene != "World")) { var v = At(new Vector3(s.x + s.w / 2 + s.ox, 0, s.z + s.h * (s.scene == "game" ? .2f : s.scene == "Whisperwood" ? .56f : s.scene == "Greenhollow" ? .37f : .5f) + s.oz)); Settle(Name(r, Atlas.Name(s.scene), 34, Red, true), v, room, taken, true); }
-            var want = Guide.Wanted(st, out _).Select(o => Abroad(o.scene, o.pos, out var q) ? (Vector3?)q : null).FirstOrDefault(q => q.HasValue); if (want.HasValue) { var g = Mark(r); g.name = "Goal"; Place(g, At(want.Value), Guide.Kind, 64); }
+            if (want.HasValue) { var g = Mark(r); g.name = "Goal"; Place(g, At(want.Value), Guide.Kind, 64); }
             var pl = PlayerController.I; down = 0; if (Abroad(scene, pl.transform.position, out var me)) { Place(Mark(r), At(me), You, 54, Turn(pl.Hero.Facing)); down = Mathf.Clamp(h - At(me).y - seen / 2, 0, h - seen); }
         }
         static void Side(RectTransform pg, bool local)

@@ -4,7 +4,7 @@ public static class NavBake
 {
     public static NavMeshData Bake(string asset, Bounds area, float waterTop, IEnumerable<GameObject> skip = null, System.Func<Vector2, bool> off = null, float slope = 42, IEnumerable<Bounds> pits = null)
     {
-        Physics.SyncTransforms(); var src = new List<NavMeshBuildSource>();
+        Sizes.Fit(); Physics.SyncTransforms(); var src = new List<NavMeshBuildSource>();
         var marks = (skip ?? new GameObject[0]).Where(g => g).Select(g => new NavMeshBuildMarkup { root = g.transform, ignoreFromBuild = true }).ToList();
         NavMeshBuilder.CollectSources(area, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, marks, src);
         if (waterTop > -999) src.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(4000, 60, 4000), transform = Matrix4x4.TRS(new Vector3(area.center.x, waterTop - 30, area.center.z), Quaternion.identity, Vector3.one) });

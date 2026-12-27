@@ -30,12 +30,12 @@ public static partial class WorldBuilder
     }
     static Material Lighter(Material from)
     {
-        if (!from || from.name.StartsWith("Quay ")) return from; string p = $"Assets/RPG/World/Quay {from.name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (!m) { m = new Material(from); AssetDatabase.CreateAsset(m, p); } m.CopyPropertiesFromMaterial(from); if (m.HasProperty("_Color")) m.color = new Color(from.color.r * 1.5f, from.color.g * 1.42f, from.color.b * 1.3f, from.color.a); m.enableInstancing = true; EditorUtility.SetDirty(m); return m;
+        if (!from || from.name.StartsWith("Quay ")) return from; string p = $"Assets/RPG/World/Quay {from.name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (!m) { m = new Material(from); AssetDatabase.CreateAsset(m, p); } m.CopyPropertiesFromMaterial(from); if (from.shader.name == "Standard") { m.shader = Shader.Find("RPG/Worn"); if (!from.IsKeywordEnabled("_EMISSION")) m.SetColor("_EmissionColor", Color.black); m.renderQueue = -1; } if (m.HasProperty("_Color")) m.color = new Color(from.color.r * 1.5f, from.color.g * 1.42f, from.color.b * 1.3f, from.color.a); m.enableInstancing = true; EditorUtility.SetDirty(m); return m;
     }
     /// Lighter paving on the streets and squares, trodden earth between the houses, grass in the gardens.
     static void Pavement(Layout v)
     {
-        var td = ter.terrainData; int A = td.alphamapResolution, had = td.terrainLayers.Length; float W = td.size.x, L = td.size.z; TerrainLayer Lay(string k, Texture2D t, float tile) { var to = "Assets/RPG/World/Town" + k + ".terrainlayer"; var c = AssetDatabase.LoadAssetAtPath<TerrainLayer>(to); if (!c) { c = new TerrainLayer(); AssetDatabase.CreateAsset(c, to); } c.diffuseTexture = t; c.tileSize = Vector2.one * tile; c.smoothness = 0; c.metallic = 0; EditorUtility.SetDirty(c); return c; }
+        var td = ter.terrainData; int A = td.alphamapResolution, had = td.terrainLayers.Length; float W = td.size.x, L = td.size.z; TerrainLayer Lay(string k, Texture2D t, float tile) { var to = "Assets/RPG/World/Town" + k + ".terrainlayer"; var c = AssetDatabase.LoadAssetAtPath<TerrainLayer>(to); if (!c) { c = new TerrainLayer(); AssetDatabase.CreateAsset(c, to); } c.diffuseTexture = t; c.tileSize = Vector2.one * Wide(t, tile); c.smoothness = Sheer(t) ? 1 : 0; c.metallic = Laid(t) ? 1 : 0; EditorUtility.SetDirty(c); return c; }
         var (grass, _, _, _) = Classify(td.terrainLayers); var was = td.GetAlphamaps(0, 0, A, A); td.terrainLayers = td.terrainLayers.Append(Lay("Paving", AssetDatabase.LoadAssetAtPath<Texture2D>(Vil + "PortPave.png"), 3.2f)).ToArray(); var am = new float[A, A, had + 1]; int dirt = had - 3, bank = had - 1;   // Land adds track, field and bank, in that order
         for (int j = 0; j < A; j++) for (int i = 0; i < A; i++)
             {

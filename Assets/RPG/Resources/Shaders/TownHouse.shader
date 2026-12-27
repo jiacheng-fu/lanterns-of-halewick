@@ -7,9 +7,10 @@ Shader "RPG/Town House"
         Tags { "RenderType"="Opaque" }
         CGPROGRAM
         #pragma surface surf Standard addshadow fullforwardshadows vertex:vert
-        #pragma target 3.0
+        #pragma target 3.5
         #include "Vanish.cginc"
-        sampler2D _MainTex, _BumpMap; fixed4 _Color; half4 _Roof, _Wall; half _Glossiness; struct Input { float2 uv_MainTex; float4 screenPos; float up; };
+        #include "Worn.cginc"
+        sampler2D _MainTex, _BumpMap; fixed4 _Color; half4 _Roof, _Wall; half _Glossiness; struct Input { float2 uv_MainTex; float4 screenPos; float3 worldPos; float up; };
         void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.up = UnityObjectToWorldNormal(v.normal).y; }
         void surf (Input i, inout SurfaceOutputStandard o)
         {
@@ -18,7 +19,7 @@ Shader "RPG/Town House"
             #endif
             half3 c = tex2D(_MainTex, i.uv_MainTex).rgb * _Color.rgb; half l = dot(c, half3(.3, .59, .11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
             half roof = smoothstep(.22, .42, i.up) * (1 - smoothstep(.95, .985, i.up)), pale = smoothstep(.2, .34, l) * (1 - smoothstep(.1, .22, sat)) * (1 - roof);
-            o.Albedo = lerp(lerp(c, l * _Roof.rgb * 2, roof * .82), c * _Wall.rgb, pale); o.Normal = UnpackNormal(tex2D(_BumpMap, i.uv_MainTex)); o.Smoothness = _Glossiness; o.Alpha = 1;
+            o.Albedo = lerp(lerp(c, l * _Roof.rgb * 2, roof * .82), c * _Wall.rgb, pale); o.Albedo = WornWall(o.Albedo, i.worldPos, i.up, 1); o.Normal = UnpackNormal(tex2D(_BumpMap, i.uv_MainTex)); o.Smoothness = _Glossiness; o.Alpha = 1;
         }
         ENDCG
     }

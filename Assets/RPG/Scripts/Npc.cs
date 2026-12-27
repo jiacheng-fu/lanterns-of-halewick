@@ -40,7 +40,7 @@ namespace RPG
         }
         void Update()
         {
-            if (mark.gameObject.activeSelf == (Game.I && Game.I.InCutscene)) mark.gameObject.SetActive(!Game.I.InCutscene); if (Camera.main) { mark.transform.rotation = Camera.main.transform.rotation; var at = mark.transform.localPosition; at.y = 2.05f * CameraRig.Tall(Camera.main) + .5f + Mathf.Sin(Time.time * 2.6f + home.x) * .06f; mark.transform.localPosition = at; }
+            if (mark.gameObject.activeSelf == (Game.I && Game.I.InCutscene)) mark.gameObject.SetActive(!Game.I.InCutscene); if (Camera.main) { mark.transform.rotation = Camera.main.transform.rotation; var at = mark.transform.localPosition; at.y = 2.05f * CameraRig.Tall(Camera.main, transform.position) + .5f + Mathf.Sin(Time.time * 2.6f + home.x) * .06f; mark.transform.localPosition = at; }
             bool hold = talking || Game.I == null || Game.I.Busy; if (!agent.isOnNavMesh) return;
             agent.isStopped = hold; sprite.Velocity = hold ? Vector3.zero : agent.velocity; if (hold || wander <= 0) return;
             if (agent.pathPending) return;

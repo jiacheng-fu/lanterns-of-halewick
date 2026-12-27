@@ -8,6 +8,9 @@ namespace RPG
     public class SelfTest : MonoBehaviour
     {
         static string folder; int errors;
+        /// Silent from before the first scene, so checking a build never makes a sound.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Hush() { if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-selftest") >= 0) { AudioListener.volume = 0; AudioListener.pause = true; } }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {

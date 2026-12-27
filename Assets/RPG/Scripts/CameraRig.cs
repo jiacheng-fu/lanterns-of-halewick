@@ -16,7 +16,11 @@ namespace RPG
         /// Real time, so hit stops do not freeze the camera. Fixed steps while a clip is being filmed.
         static float Dt => Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Time.unscaledDeltaTime;
         /// How much taller upright pictures must be drawn so that people look as tall from a steep angle as they do from the usual low one.
-        public static float Tall(Camera c) => c ? Mathf.Clamp(.93f / Mathf.Max(.2f, Mathf.Cos(c.transform.eulerAngles.x * Mathf.Deg2Rad)), 1, 2) : 1;
+        /// Somebody near the bottom of the screen is seen from more steeply above than somebody in the middle, so the place matters too.
+        public static float Tall(Camera c, Vector3 at)
+        {
+            if (!c) return 1; var p = c.transform.InverseTransformPoint(at); float tilt = c.transform.eulerAngles.x * Mathf.Deg2Rad; return Mathf.Clamp(.93f / Mathf.Max(.3f, Mathf.Cos(tilt) + (p.z > 1 ? Mathf.Clamp(p.y / p.z, -.35f, .35f) : 0) * Mathf.Sin(tilt)), 1, 2.6f);
+        }
         void Awake() { I = this; cam = GetComponent<Camera>(); }
         void Start() { foreach (var v in FindObjectsOfType<PostProcessVolume>()) if (v.profile.TryGetSettings<DepthOfField>(out var d)) blur.Add(d); }
         public static void Kick(float n) { if (I && Settings.Shake.Value == 1) I.shake = Mathf.Max(I.shake, n); }

@@ -10,7 +10,7 @@ namespace RPG
         public string sheet = "Fighter-M-01"; public Material material;
         public Vector3 Velocity { get; set; } public bool Lying, Glances; [System.NonSerialized] public int Pose = -1; public int Row => row; [System.NonSerialized] public Vector2 Shape = Vector2.one;
         public void Reload() { if (!sr) sr = GetComponent<SpriteRenderer>(); Apply(1); }
-        SpriteRenderer sr; string loaded; float clock, idle, phase, glance; int row = 2, home = 2;
+        UnityEngine.AI.NavMeshAgent feet; bool walks; static readonly RaycastHit[] under = new RaycastHit[12]; SpriteRenderer sr; string loaded; float clock, idle, phase, glance, stand; int row = 2, home = 2;
         static readonly int[] cycle = { 0, 1, 2, 1 };
 
         void OnEnable() { sr = GetComponent<SpriteRenderer>(); sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; sr.receiveShadows = true; loaded = null; phase = Random.value * 6; glance = Random.Range(2f, 7f); Apply(1); }
@@ -30,12 +30,24 @@ namespace RPG
         void LateUpdate()
         {
             var cam = Camera.main; if (cam != null) transform.rotation = Quaternion.Euler(0, cam.transform.eulerAngles.y, Lying ? 90 : 0);
-            float tall = CameraRig.Tall(cam), up = Lying ? 1 : tall, across = Lying ? tall : 1; if (!Application.isPlaying) { transform.localScale = new Vector3(across, up, 1); if (loaded != sheet) Apply(1); return; }
-            float speed = new Vector2(Velocity.x, Velocity.z).magnitude;
+            float tall = CameraRig.Tall(cam, transform.position), up = Lying ? 1 : tall, across = Lying ? tall : 1; if (!Application.isPlaying) { transform.localScale = new Vector3(across, up, 1); if (loaded != sheet) Apply(1); return; }
+            Stand(); float speed = new Vector2(Velocity.x, Velocity.z).magnitude;
             if (speed > .15f) { idle = 0; Face(Velocity); clock += Time.deltaTime * Mathf.Clamp(speed * 1.7f, 4, 13); Apply(cycle[(int)clock % 4]); }
             else { clock = 0; Rest(); }
             float puff = speed > .15f || Lying ? 0 : (Mathf.Sin((Time.time + phase) * 2.7f) + .35f * Mathf.Sin((Time.time + phase) * 1.1f)) * .024f;   // breathing
             transform.localScale = new Vector3(Shape.x * (1 - puff * .6f) * across, Shape.y * (1 + puff) * up, 1);
+        }
+        /// The walking map is coarser than steps and kerbs, so feet are put on the ground that is really there.
+        void Stand()
+        {
+            if (!walks) { walks = true; feet = GetComponentInParent<UnityEngine.AI.NavMeshAgent>(); } if (!feet || !feet.enabled || !feet.isOnNavMesh) return;
+            if ((Time.frameCount + (int)(phase * 100)) % 5 == 0)
+            {
+                var at = feet.transform.position; float best = -99; int n = Physics.RaycastNonAlloc(at + Vector3.up * .6f, Vector3.down, under, 1.1f, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++) if (under[i].point.y > best && under[i].normal.y > .6f && !under[i].collider.GetComponentInParent<UnityEngine.AI.NavMeshAgent>()) best = under[i].point.y;
+                stand = best < -90 ? 0 : Mathf.Clamp(feet.baseOffset + best - at.y, -.35f, .35f);
+            }
+            feet.baseOffset = Mathf.Abs(feet.baseOffset - stand) < .01f ? feet.baseOffset : Mathf.Lerp(feet.baseOffset, stand, 1 - Mathf.Exp(-12 * Time.deltaTime));
         }
         /// Standing still: breathe, and townspeople look about or shift their weight now and then.
         void Rest()
