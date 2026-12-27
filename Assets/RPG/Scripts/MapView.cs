@@ -12,7 +12,7 @@ namespace RPG
     /// The small map in the corner and the full map on M. Both are turned to match the camera, so up on the map is up on the screen.
     public static class MapView
     {
-        const float Size = 232, Metres = 78; static RectTransform box, face; static RawImage pic; static readonly List<Image> pool = new List<Image>(); static int used; static Image me; static string shown; static TMP_Text keyT; static float next; static readonly List<(Vector3 at, string s, float size)> fixedMarks = new List<(Vector3, string, float)>();
+        const float Size = 232, Metres = 78; static RectTransform box, face; static RawImage pic; static readonly List<Image> pool = new List<Image>(); static int used, named; static Image me; static readonly List<(Vector3 at, string s)> roads = new List<(Vector3, string)>(); static readonly List<TMP_Text> names = new List<TMP_Text>(); static string shown; static TMP_Text keyT; static float next; static readonly List<(Vector3 at, string s, float size)> fixedMarks = new List<(Vector3, string, float)>();
         static readonly Color Blue = new Color(.5f, .85f, 1);
         public static float Bottom => box && box.gameObject.activeSelf ? Size + 62 : 0;
 
@@ -31,12 +31,18 @@ namespace RPG
         }
         static Image Mark(Transform p) { var n = UI.Node("Mark", p); n.anchorMin = n.anchorMax = Vector2.zero; n.pivot = Vector2.one / 2; var i = n.gameObject.AddComponent<Image>(); i.raycastTarget = false; return i; }
         static void Place(Image i, Vector2 at, string s, float size, float turn = 0) { var r = i.rectTransform; r.pivot = new Vector2(.5f, s.StartsWith("m_goal") ? .03f : .5f); r.anchoredPosition = at; r.sizeDelta = Vector2.one * size; r.localEulerAngles = new Vector3(0, 0, turn); i.sprite = UI.Skin(s); if (!i.enabled) i.enabled = true; }
+        /// The name of the place a road leads to, beside its mark on the side away from you, and always whole inside the round frame.
+        static void Label(string s, Vector2 v, Vector3 at)
+        {
+            if (named == names.Count) { var n = Name(pic.transform, s, 20, Brown, true); n.name = "Road name"; names.Add(n); } var t = names[named++]; if (!t.enabled) t.enabled = true; if (t.text != s) { t.text = s; t.rectTransform.sizeDelta = new Vector2(t.preferredWidth + 8, 26); }
+            const float R = Size / 2; float half = t.rectTransform.sizeDelta.x / 2; v -= Vector2.one * R; bool pin = Guide.Target.HasValue && (new Vector2(at.x - Guide.Target.Value.x, at.z - Guide.Target.Value.z) * (Size / Metres) - v).magnitude < 34 && v.y < 12; float out1 = v.y < 0 || pin ? -28 : 28, y = v.y + out1; if (Mathf.Abs(y) > R - 28) y = v.y - out1; float wide = Mathf.Max(0, Mathf.Sqrt(R * R - Mathf.Pow(Mathf.Abs(y) + 11, 2)) - half - 6); t.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(v.x, -wide, wide) + R, y + R); t.transform.SetAsLastSibling();
+        }
         static float Turn(Vector3 f) => Mathf.Atan2(-f.z, -f.x) * Mathf.Rad2Deg - 90;
 
         /// People with something to say, ways out and the boat. The followed goal is drawn apart from these.
         static void Gather(List<(Vector3 at, string s, float size)> l)
         {
-            l.Clear(); string scene = SceneManager.GetActiveScene().name; var s = Game.I.State; foreach (var w in Atlas.I.spots) if (w.scene == scene && w.kind == "way") l.Add((w.pos, w.id == "Interiors" ? Door : !string.IsNullOrEmpty(w.needs) && !s.Done(w.needs) ? Lock : Road, w.id == "Interiors" ? 19 : 27));
+            l.Clear(); roads.Clear(); string scene = SceneManager.GetActiveScene().name; var s = Game.I.State; foreach (var w in Atlas.I.spots) if (w.scene == scene && w.kind == "way") { if (w.id != "Interiors") roads.Add((w.pos, Atlas.Name(w.id))); l.Add((w.pos, w.id == "Interiors" ? Door : !string.IsNullOrEmpty(w.needs) && !s.Done(w.needs) ? Lock : Road, w.id == "Interiors" ? 19 : 27)); }
             var b = UnityEngine.Object.FindObjectOfType<Boat>(); if (b && !b.Sailing) l.Add((b.transform.position, Ferry, 25));
             foreach (var n in UnityEngine.Object.FindObjectsOfType<Npc>()) { if (s.party.Any(m => m.id == n.id)) continue; string k = n.Mark; if (k != null) l.Add((n.transform.position, k, 27)); }
         }
@@ -54,6 +60,7 @@ namespace RPG
                 var v = Local(Guide.Target.Value); if (In(v, 12)) Place(Next(), v, Guide.Sign, 40 + Mathf.Sin(Time.unscaledTime * 5) * 3);
                 else { var o = v - Vector2.one * Size / 2; o = o.normalized * (Size / 2 - 17); Place(Next(), o + Vector2.one * Size / 2, "m_way", 30, Mathf.Atan2(o.y, o.x) * Mathf.Rad2Deg - 90); }
             }
+            named = 0; foreach (var o in roads) { var v = Local(o.at); if (In(v, 4)) Label(o.s, v, at); } for (int i = named; i < names.Count; i++) if (names[i].enabled) names[i].enabled = false;
             for (int i = used; i < pool.Count; i++) if (pool[i].enabled) pool[i].enabled = false; Place(me, Vector2.one * (Size / 2 + 8), You, 36, Turn(p.Hero.Facing));
         }
 

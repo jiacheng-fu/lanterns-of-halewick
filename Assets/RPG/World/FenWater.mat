@@ -26,10 +26,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _Depth: 1.9
-    - _Shore: 0.4
+    - _Shore: 0.3
     - _Speed: 1
     m_Colors:
     - _Deep: {r: 0.05, g: 0.2, b: 0.22, a: 0.97}
-    - _Foam: {r: 0.92, g: 0.97999996, b: 1, a: 1}
+    - _Foam: {r: 0.92, g: 0.97999996, b: 1, a: 0.34}
     - _Shallow: {r: 0.3, g: 0.5, b: 0.42, a: 0.74}
   m_BuildTextureStacks: []

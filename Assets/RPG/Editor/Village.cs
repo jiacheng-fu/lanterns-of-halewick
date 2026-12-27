@@ -52,8 +52,8 @@ public static partial class WorldBuilder
         }
         public GameObject Done(string name, Transform parent)
         {
-            var g = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); g.transform.SetParent(parent, false); var per = new List<CombineInstance>(); foreach (var l in by.Values) { var one = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; one.CombineMeshes(l.ToArray(), true, true); per.Add(new CombineInstance { mesh = one }); }
-            var me = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; me.CombineMeshes(per.ToArray(), false, false); me.tangents = null; me.colors = null; me.uv2 = me.uv3 = me.uv4 = null; me.Optimize(); me.RecalculateBounds(); foreach (var p in per) Object.DestroyImmediate(p.mesh); g.GetComponent<MeshFilter>().sharedMesh = me; g.GetComponent<MeshRenderer>().sharedMaterials = by.Keys.ToArray(); g.isStatic = true; return g;
+            var g = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); g.transform.SetParent(parent, false); var per = new List<CombineInstance>(); var wide = by.Values.Sum(l => l.Sum(q => q.mesh.vertexCount)) > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16; foreach (var l in by.Values) { var one = new Mesh { indexFormat = wide }; one.CombineMeshes(l.ToArray(), true, true); per.Add(new CombineInstance { mesh = one }); }
+            var me = new Mesh { name = name, indexFormat = wide }; me.CombineMeshes(per.ToArray(), false, false); me.tangents = null; me.colors = null; me.uv2 = me.uv3 = me.uv4 = null; me.Optimize(); me.RecalculateBounds(); foreach (var p in per) Object.DestroyImmediate(p.mesh); g.GetComponent<MeshFilter>().sharedMesh = me; g.GetComponent<MeshRenderer>().sharedMaterials = by.Keys.ToArray(); g.isStatic = true; return g;
         }
     }
     /// w and d are in metres and even. The gable faces local +z. With side = true the door sits in the long right-hand wall instead. Returns the spot in front of the door.

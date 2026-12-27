@@ -46,8 +46,8 @@ Shader "RPG/Water"
                 float2 bend = float2(sin(p.y * .9 + t * .6) + sin(p.y * 2.3 - t * .4) * .5, cos(p.x * .8 - t * .5) + sin(p.x * 2.1 + t * .3) * .5) * .22;
                 float w1 = cells(p * float2(.5, .85) + bend + float2(t * .1, t * .04), t * .6), w2 = cells(p * float2(1.1, 1.7) - bend - float2(t * .08, 0), t * .8 + 3), patch = .5 + .5 * sin(p.x * .21 + sin(p.y * .17 + t * .1) * 2 + t * .15);
                 float web = (smoothstep(.07, .02, w1) * .6 + smoothstep(.05, .01, w2) * .4) * patch; c.rgb *= .92 + .16 * w1; c.rgb += web * lerp(.13, .05, k) * float3(.8, 1, 1);
-                float edge = _Shore * (1 + .5 * sin(t * 1.3 + p.x * .7 + p.y * .5)); float wet = step(.001, under), line1 = step(under, edge * (.12 + .3 * w1)) * wet;                      // a thin line where the water touches, then a lace that thins out to sea
-                float lace = step(w1, .12 * saturate(1 - under / (edge * 1.25))) * wet; c = lerp(c, _Foam, max(line1 * .75, lace * .5));
+                float edge = _Shore * (1 + .5 * sin(t * 1.3 + p.x * .7 + p.y * .5)); float wet = step(.001, under), reach = edge * (.16 + .3 * w1), line1 = (ceil(saturate(1 - under / reach) * 3) / 3) * wet;                      // a thin line where the water touches, then a lace that thins out to sea
+                float lace = step(w1, .12 * saturate(1 - under / (edge * 1.25))) * wet; c = lerp(c, _Foam, max(line1 * .7, lace * .4) * _Foam.a);
                 float3 light = _LightColor0.rgb * .62 + ShadeSH9(float4(0, 1, 0, 1)) * .75; float3 v = normalize(-ray); float rim = pow(1 - saturate(v.y), 4); c.rgb = c.rgb * light + rim * unity_FogColor.rgb * .35;
                 float3 n = normalize(float3(sin(p.x * 2.1 + t) * .12 + (w2 - .3) * .3, 1, cos(p.y * 1.9 + t * .8) * .12)); float glint = pow(saturate(dot(n, normalize(v + _WorldSpaceLightPos0.xyz))), 240); c.rgb += glint * _LightColor0.rgb * 1.6; c.a = saturate(c.a + glint);
                 UNITY_APPLY_FOG(i.fogCoord, c); return c;

@@ -40,7 +40,7 @@ public static partial class WorldBuilder
         new Site { region = "Fenmere", title = "Blackspade", x = 146, z = 80, r = 13, road = P2(143, 62), fire = P2(-20, -20),
             houses = new[] { ("hut", -6.5f, -5f, 25f), ("hut", 0f, -7f, 0f) },
             props = new[] { ("Cart", 8.5f, 4.5f, 60f), ("Trunk_Lumber", -10f, 0f, 15f), ("Barrel1", 3f, -6.6f, 0f) },
-            folk = new[] { ("peatboss", -2f, 1f, 2f), ("peat2", 4f, -2.4f, 2f), ("peat3", 2f, 4f, 5f) }, beasts = new[] { ("dog", "dog_black", -3f, 3f) }, sign = "Blackspade", pages = new[] { "Blackspade Peat. If you find a coin, it is yours. If you find a person, put the turf back and tell Mattock." }, prize = ("tonic", 1, 0, -9.5f, -3f) },
+            folk = new[] { ("peatboss", -2f, 1f, 2f), ("peat2", 4f, -2.4f, 2f), ("peat3", 2f, 4f, 5f) }, beasts = new[] { ("dog", "dog_black", 5.4f, .6f) }, sign = "Blackspade", pages = new[] { "Blackspade Peat. If you find a coin, it is yours. If you find a person, put the turf back and tell Mattock." }, prize = ("tonic", 1, 0, -9.5f, -3f) },
         new Site { region = "Outskirts", title = "Southfold", x = 326, z = 206, r = 13, road = P2(311, 205), fire = P2(-20, -20),
             houses = new[] { ("house 6 8", -5.5f, -7f, 0f), ("byre 4 8", 4.5f, -7.5f, 0f) },
             props = new[] { ("Lamp1", -.4f, -4.4f, 0f), ("Trough", 5f, -3.4f, 0f), ("Barrel1", -10f, -5f, 0f), ("Cart", -8.5f, 1.6f, 30f) }, walls = new[] { (P2(9.4f, -5.5f), P2(9.4f, 5)), (P2(9.4f, 5), P2(1, 5)), (P2(1, 5), P2(1, 1.2f)) },

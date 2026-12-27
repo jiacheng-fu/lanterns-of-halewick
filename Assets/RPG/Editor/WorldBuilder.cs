@@ -138,8 +138,10 @@ public static partial class WorldBuilder
     /// Moves the generated meshes out of the scene file.
     static void Box(Scene s)
     {
-        if (s.path == Town) return; string p = $"Assets/RPG/World/{s.name}Meshes.asset"; AssetDatabase.DeleteAsset(p); var box = ScriptableObject.CreateInstance<MeshBox>(); AssetDatabase.CreateAsset(box, p);
-        foreach (var f in s.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).Where(f => f.sharedMesh && !EditorUtility.IsPersistent(f.sharedMesh))) { f.sharedMesh.hideFlags = HideFlags.None; MeshUtility.SetMeshCompression(f.sharedMesh, ModelImporterMeshCompression.Off); AssetDatabase.AddObjectToAsset(f.sharedMesh, box); }
+        if (s.path == Town) return; string Path(int i) => $"Assets/RPG/World/{s.name}Meshes{(i == 0 ? "" : (i + 1).ToString())}.asset"; for (int i = 0; i < 9; i++) AssetDatabase.DeleteAsset(Path(i)); MeshBox box = null; int n = 0; long held = 0;   // several files when there is a lot, so none grows past what GitHub takes gladly
+        foreach (var f in s.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).Where(f => f.sharedMesh && !EditorUtility.IsPersistent(f.sharedMesh))) { f.sharedMesh.hideFlags = HideFlags.None; MeshUtility.SetMeshCompression(f.sharedMesh, ModelImporterMeshCompression.Off);
+            var me = f.sharedMesh; long size = 0; for (int i = 0; i < me.vertexBufferCount; i++) size += (long)me.GetVertexBufferStride(i) * me.vertexCount; for (int i = 0; i < me.subMeshCount; i++) size += me.GetIndexCount(i) * (me.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16 ? 2 : 4); if (!box || held + size > 40_000_000) { box = ScriptableObject.CreateInstance<MeshBox>(); AssetDatabase.CreateAsset(box, Path(n++)); held = 0; } held += size;
+            AssetDatabase.AddObjectToAsset(f.sharedMesh, box); }
     }
     static void End(Scene s) { Box(s); if (s.path != Menu && zone && zone.outdoors) { Leaves(); Settle(); Border(); Mow(); Hang(); Shapes(); } EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
 

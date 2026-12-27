@@ -101,7 +101,7 @@ public static partial class WorldBuilder
         float Land(Vector3 p, float y) => Physics.Raycast(new Vector3(p.x, y + 1.5f, p.z), Vector3.down, out var h, 4, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore) ? h.point.y : y;
         foreach (var (p, d, by) in bad)
         {
-            if (by != "area limit" || zone.id == "Fenmere" && OnDeck(new Vector2(p.x, p.z), .4f) || gates.Any(g => (g - p).sqrMagnitude < 30)) continue; var at = p + d * .62f; at.y = Land(at, p.y); if (put.Any(q => (q - at).sqrMagnitude < .62f)) continue; put.Add(at); n++; var along = Vector3.Cross(Vector3.up, d).normalized; float kind = Mathf.PerlinNoise(p.x * .07f + 31, p.z * .07f + 7), r = Random.value;
+            if (by != "area limit" || zone.id == "Fenmere" && OnDeck(new Vector2(p.x, p.z), .4f) || gates.Any(g => (g - p).sqrMagnitude < 20)) continue; var at = p + d * .62f; at.y = Land(at, p.y); if (put.Any(q => (q - at).sqrMagnitude < .62f)) continue; put.Add(at); n++; var along = Vector3.Cross(Vector3.up, d).normalized; float kind = Mathf.PerlinNoise(p.x * .07f + 31, p.z * .07f + 7), r = Random.value;
             if (dune)
             {   // field stones half buried, with whatever grows in their lee
                 if (kind < .55f) for (int i = 0; i < 4; i++) { var f = at + along * (i * .29f - .43f) + d * Random.Range(-.1f, .1f); f.y = Land(f, at.y) - .1f; k.Box(Bit.Clay, Bit.Clay, f, .36f, Random.Range(.3f, .62f), .42f, Quaternion.Euler(0, Random.Range(-16f, 16f), 0) * -d); }
