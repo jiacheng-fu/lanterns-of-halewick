@@ -171,7 +171,8 @@ namespace RPG
         public void SetFlag(string f) { if (!flags.Contains(f)) flags.Add(f); }
 
         // ---- saving ----
-        public static string SavePath => Path.Combine(Application.persistentDataPath, "save.json");
+        /// Runs inside the editor, tests included, keep their save in their own project folder. Only the finished game touches the player's file.
+        public static string SavePath => Application.isEditor ? Path.Combine(Application.dataPath, "..", "Logs", "editor save.json") : Path.Combine(Application.persistentDataPath, "save.json");
         public static bool HasSave => File.Exists(SavePath);
         public void Save()
         {

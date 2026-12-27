@@ -118,6 +118,7 @@ namespace RPG
             Mat("cheese","Greenhollow Wheel",0,"A cheese the size of a cartwheel. Marta is waiting for it.",ItemKind.Key),
             Mat("pearl","Moon Pearl",0,"Pale, and always cool.",ItemKind.Key),
             Mat("lens","Lens Shard",0,"A slice of thick, clear glass. It bends the light even now.",ItemKind.Key),
+            Mat("moth","Lantern Moth",0,"It glows like a wick that has just been trimmed.",ItemKind.Key),
             Mat("egg","Speckled Egg",0,"Still warm. Somebody is very proud of it.",ItemKind.Key),
             Mat("map","Water-stained Chart",0,"Half the coast is missing. The other half is mostly thumbprint.",ItemKind.Key),
             Mat("letter","Frozen Letter",0,"The ink never ran. It just froze.",ItemKind.Key),
@@ -191,6 +192,7 @@ namespace RPG
             Foe("reddrake","Skarn, the Pass Warden","reddrake",9000,84,72,28,14,8,1000,1000,W(Element.Ice,Element.Bow,Element.Light),"charm6",1f,"Falling Embers",1.25f,true,true),
             Foe("dragon","Vharoth, the Last Winter","dragon",24000,112,104,38,17,11,3000,5000,W(Element.Fire,Element.Light,Element.Sword),"elixir",1f,"Sky of Knives",1.3f,true,true),
             Foe("drowned","The Drowned Captain","skeleton",2800,54,44,18,11,6,340,380,W(Element.Light,Element.Fire,Element.Staff),"charm3",1f,"Undertow",1.25f,true,true),
+            Foe("rusk","Sir Rusk, the Toll Knight","knight",1300,36,10,16,9,5,190,220,W(Element.Staff,Element.Fire,Element.Ice),"charm2",1f,"Heavy Lunge",1.3f,true,true),
             Foe("warlord","Grukk, Goblin Warlord","warlord",2900,52,14,18,10,6,220,260,W(Element.Bow,Element.Ice,Element.Dagger),"charm4",1f,"Ground Slam",1.25f,true,true),
             Foe("golem","Mossback Sentinel","golem",2500,54,14,24,6,7,300,320,W(Element.Staff,Element.Ice,Element.Fire),"core",1f,"Rockfall",1.3f,true,true),
             Foe("witch","Morwen the Red","witch",6000,32,58,22,15,7,1000,600,W(Element.Sword,Element.Bow,Element.Light),"sigil",1f,"Crimson Rite",1.25f,true,true),
@@ -206,9 +208,10 @@ namespace RPG
             Look("skeleton", 1.6f, "m_shade"); Look("eye", 1, "m_shade", C(1, .4f, .5f), true); Look("cultist", 1.75f, "m_shade", C(.85f, .3f, 1)); Look("warlord", 2.9f, "m_goblin", C(1, .6f, .3f), summon: "goblin"); Look("golem", 3.6f, "m_giant", C(.7f, .9f, .5f)); Look("witch", 2.3f, "m_shade", C(1, .25f, .35f), summon: "cultist"); Look("demon", 4.4f, "m_beast", C(1, .4f, .15f), summon: "skeleton");
             Look("jack", 1.6f, "m_shade", C(1, .6f, .2f)); Look("sporeling", 1.1f, "m_slime", C(.7f, 1, .4f)); Look("octo", 1.4f, "m_slime"); Look("eel", 1.5f, "m_beast", C(.6f, .9f, 1)); Look("serpent", 2.4f, "m_beast", C(.4f, .8f, 1)); Look("imp", 1.15f, "m_shade", C(.6f, .9f, 1), true); Look("harpy", 1.7f, "m_beast", C(.8f, .9f, 1), true); Look("icegolem", 2.5f, "m_giant", C(.6f, .9f, 1)); Look("drake", 2.3f, "m_beast", C(.6f, .9f, 1));
             Look("drowned", 2.7f, "m_shade", C(.4f, .9f, 1), summon: "octo"); Enemies["drowned"].tint = C(.6f, .95f, 1);
+            Look("rusk", 2.5f, "m_goblin", C(1, .6f, .3f), summon: "slime"); Enemies["rusk"].tint = C(1, .72f, .66f);
             Look("crow", 2.6f, "m_beast", C(.45f, .3f, .7f), true, summon: "jack"); Look("kraken", 4.2f, "m_giant", C(.3f, .7f, 1), summon: "octo"); Look("reddrake", 4, "m_beast", C(1, .45f, .15f), summon: "harpy"); Look("dragon", 5.6f, "m_beast", C(.6f, .85f, 1), summon: "drake");
             void Place(string where, params string[] ids) { foreach (var i in ids) Enemies[i].place = where; }
-            Place("Lantern Rock", "drowned"); Place("The Whisperwood", "slime", "wasp", "spider", "mushroom", "goblin", "shaman", "warlord", "golem"); Place("The old ruins", "knight", "skeleton", "eye", "cultist", "witch", "demon"); Place("Greenhollow", "jack", "sporeling", "crow"); Place("Saltcove", "octo", "eel", "serpent", "kraken"); Place("Frostpeak", "imp", "harpy", "icegolem", "drake", "reddrake", "dragon");
+            Place("Lantern Rock", "drowned"); Place("Eastfield", "rusk"); Place("The Whisperwood", "slime", "wasp", "spider", "mushroom", "goblin", "shaman", "warlord", "golem"); Place("The old ruins", "knight", "skeleton", "eye", "cultist", "witch", "demon"); Place("Greenhollow", "jack", "sporeling", "crow"); Place("Saltcove", "octo", "eel", "serpent", "kraken"); Place("Frostpeak", "imp", "harpy", "icegolem", "drake", "reddrake", "dragon");
         }
 
         /// Random encounter groups by zone tier.
@@ -301,6 +304,24 @@ namespace RPG
                 offer=new[]{"Those bones in the ruins were our own people once.","Would you lay six of them to rest? Light and fire are kindest."},
                 progress=new[]{"May they sleep soon."},
                 complete=new[]{"I heard the bells ring by themselves this morning. Thank you."} },
+            new QuestDef{ id="e1", requires="m1", title="Uninvited Harvesters", giver="tilda", turnIn="tilda", gold=90, xp=80, items=new[]{"potion","bread"},
+                summary="Redcaps are trampling the fields of Eastfield, just outside the town gate. Clear out four.",
+                goals=new[]{ Kill("mushroom",4,"Defeat Redcaps in the hills") },
+                offer=new[]{"You came out by the town gate? Good, then you've seen our fields. What's left of them.","Redcaps. They come down from the hills in a row, like they've been invited. Four fewer would save the barley."},
+                progress=new[]{"The hills are just north of the houses. Follow the lane."},
+                complete=new[]{"The barley's standing up again. I'd swear it looks relieved.","You'll find most people here are easier to please than barley. Most."} },
+            new QuestDef{ id="e2", requires="e1", title="The Toll Knight", giver="tilda", turnIn="tilda", gold=320, xp=240, items=new[]{"hipotion","charm1"},
+                summary="A goblin in stolen plate has taken the old watchtower north of Eastfield and charges everyone who passes. Put an end to it.",
+                goals=new[]{ Kill("rusk",1,"Defeat Sir Rusk, the Toll Knight") },
+                offer=new[]{"There's a goblin up at the old watchtower in a dead man's armour. Calls himself Sir Rusk.","He wants a toll from everyone on the Greenhollow road. Last week he charged a cow.","The armour's good, so don't trade blows with it. Break his guard first."},
+                progress=new[]{"The tower stands by the lane to Greenhollow, on the left as you go up."},
+                complete=new[]{"He tried to charge you too, didn't he? I can see it on your face.","The road's free again. The cow sends her regards."} },
+            new QuestDef{ id="e3", requires="m1", title="Lantern Moths", giver="ivo", turnIn="ivo", gold=150, xp=140, items=new[]{"ether","tonic"},
+                summary="Ivo the lantern-maker needs four Lantern Moths. They rest at old places outside the walls of Halewick.",
+                goals=new[]{ Get("moth",4,"Catch Lantern Moths outside the walls") },
+                offer=new[]{"See the big lantern in the square? My grandfather built it. No oil in it, never was. It's moths.","They leave in autumn and somebody has to ask them back. They like old stones, high places and quiet water.","Four would do it. Cup your hands. They don't mind, they're very polite."},
+                progress=new[]{"Try the standing stones, the watchtower, the old chapel, and the cove to the south."},
+                complete=new[]{"Oh, there you are, you beauties. Yes. In you go.","Come by the square tonight and look up. That's you, that is. That light's yours."} },
             new QuestDef{ id="g1", title="The Wandering Flock", giver="farmer", turnIn="farmer", gold=110, xp=110, items=new[]{"bread","bread"},
                 summary="Three of Odo's sheep slipped the fence. Find them around Greenhollow and send them home.",
                 goals=new[]{ Get("bell",3,"Send stray sheep home") },
@@ -428,6 +449,19 @@ namespace RPG
 
         public static readonly Dictionary<string, NpcDef> Npcs = new[]
         {
+            N("tilda","Tilda, Reeve of Eastfield","Adult-F-003","Halewick has walls. We have Tilda. That's what they say, and I'm Tilda."),
+            N("ivo","Ivo the Lantern-maker","Old-M-002","A good lantern doesn't chase the dark off. It just gives you somewhere to stand."),
+            Shop("pedlar","Saffi the Pedlar","Adult-F-002",new[]{"bread","potion","hipotion","ether","tonic","bow2","mace2"},"Everything on this cart has been to more places than you have."),
+            N("ef1","Garth","Adult-M-008","The forest gate is at the end of this road. You can't miss it, it has a roof on."),
+            N("ef2","Merrin","Adult-F-001","North lane for Greenhollow, east road for the wood. South is just the sea being quiet."),
+            N("ef3","Old Peg","Old-F-001","I can see my house from here. That's the best thing about it."),
+            N("efkid1","Jory","Child-M-002","I counted all the crows. There were crow."),
+            N("efkid2","Bee","Child-F-001","The big lantern in town is full of moths. Real ones!"),
+            N("efhand","Dunstan","Adult-M-003","Straight rows. That's the whole secret. That and the rain."),
+            new NpcDef{id="halfhost",name="Mags",sprite="Adult-F-006",inn=true,lines=new[]{"The Halfway House! Halfway to where? Depends how far you were going."}},
+            N("halfguest","A Dusty Carter","Adult-M-005","Goblins, tolls, and now moths. I only wanted to sell turnips."),
+            N("rambler","Ottoline","Ranger-F-01","Best view on this coast is from the standing stones. Worst wind, too."),
+            N("angler","Quiet Finn","Adult-M-006","Shh."),
             N("lampwright","Oriel the Lampwright","Adult-F-005","The gulls have names. That one is Trouble. So is that one."),
             N("edric","Old Edric","Old-M-001","There's a rowing boat by the steps. Take it out. The old lighthouse has been dark too long.","The sea gives, the sea takes. Mostly it takes hats."),
             new NpcDef{id="mayor",name="Harbourmaster Maren",sprite="Noble-F-02",lines=new[]{"Halewick stands because its people do."},afterQuest="m5",afterLines=new[]{"To the heroes of Port Halewick! Stay as long as you like."}},
@@ -456,6 +490,11 @@ namespace RPG
             N("registrar","Registrar Penn","Noble-F-03","Notices are on the board. Complaints go in the fire."),
             N("hunter","Old Hunter Garrick","Fighter-F-02","Every beast has something it hates. Find it, and hit it with that."),
             N("grandma","Nan Tilly","Old-F-001","Pip! Nell! Boots off in the house!"),
+            // people who sit in taverns and shops
+            N("gull1","Old Tam","Old-M-002","This stool has been mine since the old mayor's day. The dent is me."), N("gull2","Weary Singer","Dancer-F-01","Three encores last night. One of them was for the gull."), N("forge1","Greta's Apprentice","Child-M-002","I'm allowed to hold the tongs now. Not near anything hot. But I hold them."), N("arm1","Nervous Recruit","Adult-M-006","Do I look taller in this? The last one made me look like a kettle."), N("chapel1","Quiet Widow","Old-F-001","I light one for the boats. Then one more, for whoever forgot to."),
+            N("guild1","Hunter Sela","Ranger-F-01","Rule one: if it glows red, be somewhere else. There is no rule two."), N("guild2","Hunter Bodd","Fighter-M-02","I've mapped every wolf den in the hills. They keep moving. Rude."), N("farm1","Hungry Farmhand","Adult-M-001","One more slice, then the west field. I said that two slices ago."),
+            N("apple2","Orchard Hand","Adult-M-008","Up a ladder since dawn. The ground feels strange. Very flat."), N("apple3","Card Player","Adult-F-006","He says he's bluffing. That's the bluff."), N("cod2","Net Mender","Adult-F-005","A good net is mostly holes. So is a good story."), N("cod3","Off-duty Sailor","Pirate-F-01","I can still feel the floor moving. It isn't, is it?"),
+            N("mitten2","Snowed-in Pedlar","Adult-M-003","The pass opens tomorrow. It has opened tomorrow for nine days."), N("mitten3","Ice Cutter","Adult-F-001","Sit by the fire long enough and you remember you have toes."), N("half2","Barley Farmer","Old-M-001","Good year for barley. Bad year for conversation about anything else."), N("half3","Road Mender","Adult-M-002","I fix the road, the carts break it, the carts pay me. It's a system."),
             N("guest","A Tired Merchant","Adult-M-004","I came for one night. That was in spring."),
             N("pilgrim","A Pilgrim","Healer-F-01","I walked here from the capital. My feet have written to complain."),
             N("bard","Finnian","Bard-M-01","I'm writing a ballad about you. What rhymes with 'Rowan'?","Everything I sing is true, except the good parts."),
@@ -495,7 +534,7 @@ namespace RPG
             N("alder","Alder, Reeve of Applewick","Adult-M-008","Every house here leans a little. We call it character. The carpenter calls it Tuesday."),
             N("miller","Miller","Adult-M-003","Flour in the hair means honest work. Or a very bad sneeze."),
             N("weaver","Weaver","Adult-F-001","Red for weddings, blue for boats, brown for everyone who can't decide."),
-            N("appleboy","Rusk","Child-M-001","I can climb every roof in Applewick. I've only fallen off most of them."),
+            N("appleboy","Rudd","Child-M-001","I can climb every roof in Applewick. I've only fallen off most of them."),
             N("applegirl","Posy","Child-F-002","The chicken with the mean face is called Mayor."),
             N("oldapple","Granny Pippin","Old-F-001","I planted the first tree. Then the second, to keep it company."),
             N("cartman","Carter","Adult-M-005","The road to Halewick is open again. My knees wish it wasn't."),

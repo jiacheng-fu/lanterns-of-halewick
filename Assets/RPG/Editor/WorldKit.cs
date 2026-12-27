@@ -13,9 +13,9 @@ public static partial class WorldBuilder
         Directory.CreateDirectory(TexDir); string p = TexDir + name + ".png"; var t = new Texture2D(size, size, TextureFormat.RGB24, false); for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) t.SetPixel(x, y, f(x, y)); File.WriteAllBytes(p, t.EncodeToPNG()); AssetDatabase.ImportAsset(p);
         var i = (TextureImporter)AssetImporter.GetAtPath(p); i.filterMode = smooth ? FilterMode.Bilinear : FilterMode.Point; i.wrapMode = TextureWrapMode.Repeat; i.textureCompression = TextureImporterCompression.Uncompressed; i.mipmapEnabled = true; i.anisoLevel = 4; i.SaveAndReimport(); return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
     }
-    static Material Mat(string name, System.Func<int, int, Color> f, float tile = 1, Color? glow = null)
+    static Material Mat(string name, System.Func<int, int, Color> f, float tile = 1, Color? glow = null, int size = 32)
     {
-        if (mats.TryGetValue(name, out var m) && m) return m; string p = TexDir + name + ".mat"; var tex = Tex(name, 32, f); m = AssetDatabase.LoadAssetAtPath<Material>(p); if (!m) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, p); }
+        if (mats.TryGetValue(name, out var m) && m) return m; string p = TexDir + name + ".mat"; var tex = Tex(name, size, f); m = AssetDatabase.LoadAssetAtPath<Material>(p); if (!m) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, p); }
         m.mainTexture = tex; m.mainTextureScale = Vector2.one * tile; m.SetFloat("_Glossiness", 0); m.SetFloat("_Metallic", 0); m.SetFloat("_SpecularHighlights", 0); m.enableInstancing = true; if (glow.HasValue) { m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", tex); m.SetColor("_EmissionColor", glow.Value); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; } EditorUtility.SetDirty(m); return mats[name] = m;
     }
     static Color C(float r, float g, float b) => new Color(r, g, b);
@@ -47,6 +47,18 @@ public static partial class WorldBuilder
                 bool flip = Vector3.Dot(Vector3.Cross(f.b, f.a), f.n) < 0; p.t.AddRange(flip ? new[] { i, i + 2, i + 1, i, i + 3, i + 2 } : new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
             }
             if (solid) Solid(x, y, z, sx, sy, sz, yaw);
+        }
+        /// Round thing between two points: barrels, plates, bottles, poles. The lid picture is stretched once over each end.
+        public void Prism(Material m, Vector3 a, Vector3 b, float ra, float rb, int n = 8, Material lid = null)
+        {
+            var ax = (b - a).normalized; var s = Mathf.Abs(ax.y) > .9f ? Vector3.right : Vector3.Cross(Vector3.up, ax).normalized; var t = Vector3.Cross(ax, s); float len = (b - a).magnitude; Vector3 D(float k) { float w = (k + .5f) / n * Mathf.PI * 2; return s * Mathf.Cos(w) + t * Mathf.Sin(w); }
+            void Tri(Material q, Vector3 x, Vector3 y, Vector3 z, Vector2 ux, Vector2 uy, Vector2 uz, Vector3 nor) { if (!parts.TryGetValue(q, out var p)) parts[q] = p = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<int>()); int i = p.v.Count; bool ok = Vector3.Dot(Vector3.Cross(y - x, z - x), nor) > 0; p.v.AddRange(new[] { x, y, z }); p.n.AddRange(new[] { nor, nor, nor }); p.u.AddRange(new[] { ux, uy, uz }); p.t.AddRange(ok ? new[] { i, i + 1, i + 2 } : new[] { i, i + 2, i + 1 }); }
+            float round = Mathf.Max(1, Mathf.Round(Mathf.PI * (ra + rb) * 2)) * .5f;
+            for (int k = 0; k < n; k++)
+            {
+                var d = D(k); var e = D(k + 1); var nor = (d + e).normalized; float u = (float)k / n * round, w = (k + 1f) / n * round, v = len * .5f; Tri(m, a + d * ra, b + d * rb, b + e * rb, new Vector2(u, 0), new Vector2(u, v), new Vector2(w, v), nor); Tri(m, a + d * ra, b + e * rb, a + e * ra, new Vector2(u, 0), new Vector2(w, v), new Vector2(w, 0), nor);
+                Vector2 U(Vector3 q) => new Vector2(.5f + Vector3.Dot(q, s) * .5f, .5f + Vector3.Dot(q, t) * .5f); var c = lid ? lid : m; if (rb > .01f) Tri(c, b, b + d * rb, b + e * rb, Vector2.one / 2, U(d), U(e), ax); if (ra > .01f) Tri(c, a, a + d * ra, a + e * ra, Vector2.one / 2, U(d), U(e), -ax);
+            }
         }
         public void Solid(float x, float y, float z, float sx, float sy, float sz, float yaw = 0) { var g = new GameObject("Keep block"); g.transform.SetParent(root, false); g.transform.localPosition = new Vector3(x, y + sy / 2, z); g.transform.localRotation = Quaternion.Euler(0, yaw, 0); g.AddComponent<BoxCollider>().size = new Vector3(sx, sy, sz); }
         public void Finish(string name)

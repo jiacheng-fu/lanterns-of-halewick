@@ -28,7 +28,7 @@ public static partial class WorldBuilder
         Physics.SyncTransforms(); var k = new Dresser(); var done = new List<Vector2>(); var face = Vector3.forward; int made = 0;
         for (int i = 0; i < count * 60 && made < count; i++)
         {
-            var p = new Vector2(Random.Range(8f, r.w - 8), Random.Range(8f, r.l - 8)); float o = r.Open(p); if (o > 3 || r.Road(p) < 4.2f || Y(p.x, p.y) < r.water + .9f || done.Any(q => (q - p).sqrMagnitude < 72) || avoid.Any(a => (new Vector2(a.x, a.y) - p).magnitude < a.z) || ter.terrainData.GetSteepness(p.x / r.w, p.y / r.l) > 17) continue;
+            var p = new Vector2(Random.Range(8f, r.w - 8), Random.Range(8f, r.l - 8)); float o = r.Open(p); if (o > 3 || r.Road(p) < 4.2f || r.id == "Outskirts" && r.noTree(p) || Y(p.x, p.y) < r.water + .9f || done.Any(q => (q - p).sqrMagnitude < 72) || avoid.Any(a => (new Vector2(a.x, a.y) - p).magnitude < a.z) || ter.terrainData.GetSteepness(p.x / r.w, p.y / r.l) > 17) continue;
             var at = V3(p.x, p.y); if (Physics.OverlapSphere(at + Vector3.up, 2.7f).Any(c => !(c is TerrainCollider))) continue; done.Add(p); made++; string kind = kinds[made % kinds.Length]; Vector3 G(float x, float z) => V3(p.x + x, p.y + z);
             switch (kind)
             {
@@ -93,7 +93,7 @@ public static partial class WorldBuilder
     {
         var k = new Dresser(); int n = 0; for (int i = 0; i < count * 12 && n < count; i++)
         {
-            var p = new Vector2(Random.Range(6f, r.w - 6), Random.Range(6f, r.l - 6)); float o = r.Open(p); if (o > 12 || r.Road(p) < 2.4f || Y(p.x, p.y) < r.water + .3f || Mathf.PerlinNoise(p.x * .11f, p.y * .11f) < .4f) continue; n++; var at = V3(p.x, p.y); float pick = Random.value; bool green = p.x < 104;
+            var p = new Vector2(Random.Range(6f, r.w - 6), Random.Range(6f, r.l - 6)); float o = r.Open(p); if (o > (r.id == "Outskirts" ? 6 : 12) || r.Road(p) < 2.4f || r.id == "Outskirts" && r.noTree(p) || Y(p.x, p.y) < r.water + .3f || Mathf.PerlinNoise(p.x * .11f, p.y * .11f) < .4f) continue; n++; var at = V3(p.x, p.y); float pick = Random.value; bool green = p.x < 104;
             if (r.id == "Frostpeak") { if (pick < .5f) for (int q = 0; q < 5; q++) k.Puff(Bit.Snow, at + new Vector3(Random.Range(-.4f, .4f), .08f, Random.Range(-.2f, .2f)), Vector3.up, Random.Range(.16f, .3f)); else if (pick < .8f) Fern(k, at, Bit.Pine, Random.Range(.25f, .5f)); else k.Bush(at + Vector3.up * .2f, new Vector3(.4f, .28f, .3f), new[] { Bit.Pine, Bit.LeafB }, Berries[n % 3], .35f, .13f); }
             else if (r.id == "Saltcove" && !green) { if (pick < .55f) Shell(k, at); else if (pick < .85f) for (int q = 0; q < 6; q++) { float h = Random.Range(.3f, .7f); k.Quad(Bit.Reed, at + new Vector3(Random.Range(-.35f, .35f), h, Random.Range(-.2f, .2f)), Vector3.right * .16f, new Vector3(Random.Range(-.12f, .12f), h, 0), Vector3.forward + Vector3.up, true); } else k.Bush(at + Vector3.up * .15f, new Vector3(.4f, .22f, .3f), new[] { Bit.LeafC, Bit.LeafA }, Beds[2], .5f, .12f); }
             else if (pick < .5f) Fern(k, at, Bit.LeafC, Random.Range(.3f, .6f)); else if (pick < .7f) for (int q = 0; q < 3; q++) Toad(k, at + new Vector3(Random.Range(-.4f, .4f), 0, Random.Range(-.25f, .25f)), Random.Range(.08f, .18f)); else k.Bush(at + Vector3.up * .22f, new Vector3(.45f, .3f, .36f), Greens, Beds[Random.Range(0, Beds.Length)], .55f, .13f);
@@ -102,12 +102,12 @@ public static partial class WorldBuilder
     }
     /// Keeps everyone inside the designed part of an area. Without this people could climb to the edge of the land.
     static System.Func<Vector2, bool> Edge(Region r) => p => r.Open(p) > 7.5f || p.x < 5 || p.y < 5 || p.x > r.w - 5 || p.y > r.l - 5;
-    static readonly Dictionary<string, (int n, Vector3[] avoid, string[] kinds)> Plan = new Dictionary<string, (int, Vector3[], string[])>
+    static Dictionary<string, (int n, Vector3[] avoid, string[] kinds, int homes, (Vector2 at, Vector2 way, string name, Material cloth, bool shut)[] gates)> Plan => new Dictionary<string, (int, Vector3[], string[], int, (Vector2, Vector2, string, Material, bool)[])>
     {
-        { "Whisperwood", (62, new[] { new Vector3(70, 158, 17), new Vector3(120, 38, 24), new Vector3(190, 128, 11), new Vector3(120, 276, 6) }, new[] { "log", "toadstools", "rocks", "berries", "stones", "rocks", "log", "camp", "berries" }) },
-        { "Greenhollow", (58, new[] { new Vector3(188, 44, 15), new Vector3(56, 86, 11), new Vector3(112, 212, 42) }, new[] { "hay", "fruit", "patch", "hive", "fruit", "scarecrow", "rocks", "hay", "berries", "camp" }) },
-        { "Saltcove", (92, new[] { new Vector3(122, 36, 16), new Vector3(134, 204, 6), new Vector3(104, 203, 40), new Vector3(158, 158, 9) }, new[] { "palm", "parasol", "palm", "castle", "wreck", "palm", "crates", "palm", "nets", "rocks", "camp", "palm" }) },
-        { "Frostpeak", (112, new[] { new Vector3(146, 94, 16), new Vector3(110, 34, 24), new Vector3(116, 172, 11), new Vector3(108, 236, 42) }, new[] { "drift", "crystals", "rocks", "drift", "snowman", "stones", "log", "camp", "crystals", "rocks" }) },
+        { "Whisperwood", (62, new[] { new Vector3(70, 158, 17), new Vector3(120, 38, 24), new Vector3(190, 128, 11), new Vector3(120, 276, 6) }, new[] { "log", "toadstools", "rocks", "berries", "stones", "rocks", "log", "camp", "berries" }, 3, null) },
+        { "Greenhollow", (58, new[] { new Vector3(188, 44, 15), new Vector3(56, 86, 11), new Vector3(112, 212, 46), new Vector3(112, 242, 56), new Vector3(124, 108, 3), new Vector3(44, 96, 3), new Vector3(152, 60, 3) }, new[] { "hay", "fruit", "patch", "hive", "fruit", "scarecrow", "rocks", "hay", "berries", "camp" }, 6, new[] { (new Vector2(112, 285), Vector2.up, "Port Halewick", Blue, false), (new Vector2(64, 17), Vector2.down, "Frostpeak", Linen, true) }) },
+        { "Saltcove", (92, new[] { new Vector3(122, 36, 16), new Vector3(102, 218, 58), new Vector3(158, 158, 9) }, new[] { "palm", "parasol", "palm", "castle", "wreck", "palm", "crates", "palm", "nets", "rocks", "camp", "palm" }, 4, new (Vector2, Vector2, string, Material, bool)[0]) },
+        { "Frostpeak", (112, new[] { new Vector3(146, 94, 16), new Vector3(110, 34, 24), new Vector3(116, 172, 11), new Vector3(107, 230, 50), new Vector3(107, 258, 54) }, new[] { "drift", "crystals", "rocks", "drift", "snowman", "stones", "log", "camp", "crystals", "rocks" }, 5, new[] { (new Vector2(106, 300), Vector2.up, "Greenhollow", Green, false) }) },
     };
     static void Furnish(Region r) { var p = Plan[r.id]; Pieces(r, p.n, p.avoid, p.kinds); Cover(r, r.id == "Frostpeak" ? 900 : 640); }
 }

@@ -4,14 +4,16 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 
 ![The harbour at dusk](docs/harbour-dusk.jpg)
 
-| Midday in town | Night |
+| Midday in Port Halewick | Evening in Cinderhearth |
 | --- | --- |
-| ![Market square by day](docs/town-day.jpg) | ![Market square by night](docs/town-night.jpg) |
+| ![Market square by day](docs/town-day.jpg) | ![The fire square in the snow](docs/cinderhearth.jpg) |
+
+![Applewick from above](docs/applewick.jpg)
 
 ## What's in it
 
 - Real-time combat: attack, dodge, four skills per hero, elemental weaknesses, guards to break, and swapping between party members mid-fight
-- Five outdoor areas (harbour town, forest, farm valley, coast, snowy peak) and fourteen interiors, with a main town and three villages that each have their own look
+- Five outdoor areas (harbour town, forest, farm valley, coast, snowy peak) and fifteen interiors, with a main town, a hamlet outside its walls and three walled villages that each have their own look
 - A rowing boat you can steer across the bay, with floating salvage to find and a lighthouse island to explore
 - A main story and side quests, with party members who join along the way
 - A day and night cycle, weather, animals, and townsfolk who wander and look around
@@ -37,9 +39,13 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | --- | --- |
 | `Assets/RPG/Scripts` | The game. `GameData.cs` holds every item, enemy, skill, quest and character |
 | `Assets/RPG/Editor/WorldBuilder.cs` | Generates the town, forest, lighting, people and walkable areas |
-| `Assets/RPG/Editor/Wild.cs`, `Interiors.cs`, `Dress.cs` | Generate the other areas, the rooms, and the flowers, market goods and bunting |
+| `Assets/RPG/Editor/Wild.cs`, `Dress.cs` | Generate the other areas, and the flowers, market goods and bunting |
+| `Assets/RPG/Editor/Interiors.cs`, `Decor.cs` | Generate the rooms: patterned walls and floors, furniture, window light and shade |
+| `Assets/RPG/Editor/Outskirts.cs`, `Gates.cs` | Generate the land outside the harbour town, and the gatehouses and homesteads |
 | `Assets/RPG/Editor/Isle.cs`, `Fill.cs` | Generate the lighthouse island and sea finds, and the set pieces and far hills in every area |
-| `Assets/RPG/Editor/Village.cs` | Builds the village houses from kit parts, and places the villages |
+| `Assets/RPG/Editor/Village.cs` | Builds the village houses from kit parts |
+| `Assets/RPG/Editor/Plans.cs`, `Township.cs`, `Port.cs` | The town plans, and the code that turns them into streets, walls, a harbour and gardens. [How they were planned](docs/towns.md) |
+| `tools/towns` | Draws the town plans to scale |
 | `Assets/RPG/Editor/PlayTest.cs` | Automated play tests |
 
 ## History

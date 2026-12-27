@@ -3,12 +3,12 @@ using System.Collections.Generic; using System.IO; using System.Linq; using RPG;
 /// Flowers, climbing roses, produce, market tables, cypresses and bunting. Everything is made in code from one small pixel texture and merged into a few meshes.
 public static partial class WorldBuilder
 {
-    const int Cells = 8, Px = 16; enum Bit { LeafA, LeafB, LeafC, Pine, Rose, Pink, White, Yellow, Lilac, Coral, Apple, Orange, Pumpkin, Cabbage, Grape, Lemon, Wood, Cloth, Clay, Rope, Flag0, Flag1, Flag2, Flag3, Flag4, RedCloth, Basket, Soil, Straw, Cap, Toad, Frond, Coco, Sand, Shell, Star, Reed, Snow, Ice, Stone, Coal }
+    const int Cells = 8, Px = 16; enum Bit { LeafA, LeafB, LeafC, Pine, Rose, Pink, White, Yellow, Lilac, Coral, Apple, Orange, Pumpkin, Cabbage, Grape, Lemon, Wood, Cloth, Clay, Rope, Flag0, Flag1, Flag2, Flag3, Flag4, RedCloth, Basket, Soil, Straw, Cap, Toad, Frond, Coco, Sand, Shell, Star, Reed, Snow, Ice, Stone, Coal, Ban0, Ban1, Ban2, Tail0, Tail1, Tail2 }
     static Material dressMat; static Material DressMat
     {
         get
         {
-            if (dressMat) return dressMat; Directory.CreateDirectory(TexDir); int n = Cells * Px; var t = new Texture2D(n, n, TextureFormat.RGBA32, false); var none = new Color(0, 0, 0, 0); for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { int id = x / Px + y / Px * Cells; t.SetPixel(x, y, id <= (int)Bit.Coal ? Pixel((Bit)id, x % Px, y % Px) : none); }
+            if (dressMat) return dressMat; Directory.CreateDirectory(TexDir); int n = Cells * Px; var t = new Texture2D(n, n, TextureFormat.RGBA32, false); var none = new Color(0, 0, 0, 0); for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { int id = x / Px + y / Px * Cells; t.SetPixel(x, y, id <= (int)Bit.Tail2 ? Pixel((Bit)id, x % Px, y % Px) : none); }
             string p = TexDir + "dressing.png"; File.WriteAllBytes(p, t.EncodeToPNG()); AssetDatabase.ImportAsset(p); var i = (TextureImporter)AssetImporter.GetAtPath(p); i.filterMode = FilterMode.Point; i.mipmapEnabled = false; i.textureCompression = TextureImporterCompression.Uncompressed; i.alphaIsTransparency = true; i.wrapMode = TextureWrapMode.Clamp; i.SaveAndReimport();
             string mp = TexDir + "dressing.mat"; dressMat = AssetDatabase.LoadAssetAtPath<Material>(mp); if (!dressMat) { dressMat = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(dressMat, mp); }
             dressMat.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(p); dressMat.SetFloat("_Mode", 1); dressMat.SetOverrideTag("RenderType", "TransparentCutout"); dressMat.EnableKeyword("_ALPHATEST_ON"); dressMat.SetFloat("_Cutoff", .5f); dressMat.renderQueue = 2450; dressMat.SetFloat("_Glossiness", 0); dressMat.SetFloat("_SpecularHighlights", 0); EditorUtility.SetDirty(dressMat); return dressMat;
@@ -33,6 +33,11 @@ public static partial class WorldBuilder
             case Bit.Frond: { float w = 7.4f * Mathf.Sin(Mathf.Clamp01((y + 1.5f) / 17f) * Mathf.PI); if (Mathf.Abs(u) > w || Mathf.Abs(u) > 1 && (y + (int)Mathf.Abs(u)) % 3 == 0) return none; return Tone(C(.36f, .62f, .24f), Mathf.Abs(u) < 1 ? 1.25f : .78f + .3f * n); } case Bit.Coco: return Ball(C(.3f, .2f, .14f), 6.5f, false); case Bit.Sand: return Tone(C(.93f, .79f, .52f), (y > 12 && x / 3 % 2 == 0 ? .8f : 1) - .1f * n); case Bit.Shell: return r > 6.6f || v < -5 ? none : Tone(C(1, .82f, .76f), .8f + .25f * Mathf.Abs(Mathf.Cos(Mathf.Atan2(u, v + 7) * 9)));
             case Bit.Star: return r > 3.1f + 4 * Mathf.Pow(Mathf.Abs(Mathf.Cos(a * 2.5f)), 1.6f) ? none : Tone(C(.98f, .5f, .3f), .85f + .25f * n); case Bit.Reed: return (x == 3 && y < 11 || x == 7 || x == 8 && y < 13 || x == 12 && y < 9) ? Tone(C(.72f, .7f, .36f), .75f + y * .025f) : none; case Bit.Snow: return r > 7.2f + Mathf.Cos(a * 5) * .5f ? none : Tone(C(.88f, .93f, 1), .9f + v * .015f + .06f * n); case Bit.Ice: return Mathf.Abs(u) > Mathf.Min(7, (16 - y) * .8f) ? none : Tone(C(.6f, .86f, 1), (u < -1 ? 1.2f : u < 2 ? .95f : .72f) + (y == 5 || y == 11 ? .08f : 0)); case Bit.Stone: return Tone(C(.5f, .52f, .5f), .75f + .35f * H(x / 3, y / 3, 81) + .1f * n); case Bit.Coal: return Tone(C(.16f, .15f, .2f), .9f + .3f * n);
             case Bit.Soil: return Tone(C(.3f, .2f, .14f), .8f + n * .4f);
+        }
+        if (b >= Bit.Ban0)
+        {   // cloth banners with a pale edge and a gold lantern; the tail is cut to two points
+            bool tail = b >= Bit.Tail0; var dye = new[] { C(.62f, .12f, .14f), C(.14f, .25f, .5f), C(.14f, .38f, .28f) }[(b - Bit.Ban0) % 3]; float side = Mathf.Abs(x - 7.5f); if (tail && y < 9 - side * 1.1f) return none; bool edge = side > 6 || tail && y < 11 - side * 1.1f;
+            bool sign = !tail && (side < 2.6f && y > 3 && y < 11 || side < 1.6f && y >= 11 && y < 13 || side < .6f && y < 15 && y >= 13); return Tone(edge ? C(.9f, .8f, .56f) : sign ? C(.95f, .74f, .28f) : dye, .9f + .1f * Mathf.Sin(x * 1.1f) + .05f * n);
         }
         var flag = new[] { C(.86f, .2f, .16f), C(.98f, .74f, .2f), C(.2f, .58f, .36f), C(.36f, .32f, .78f), C(.96f, .92f, .82f) }[b - Bit.Flag0]; return Mathf.Abs(u) > (y + 1) * .5f ? none : Tone(flag, y > 13 ? .75f : .95f + .1f * n - Mathf.Abs(u) * .015f);
     }

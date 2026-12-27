@@ -1,0 +1,48 @@
+# How the towns were planned
+
+Each walled village starts from the way real places of its kind were laid out. The plan is drawn to scale first, then the game builds it from that drawing.
+
+![Plans of Port Halewick, Applewick, Saltcove and Cinderhearth](town-plans.png)
+
+Red shapes are houses (darker means taller), brown are barns, blue is the inn, yellow is the church. In Port Halewick the outlined houses come from the original asset pack. North is up.
+
+## Port Halewick, a trading port
+
+The gate road drops through the east side and crosses the Long Bridge to the island, where the market square opens around the big lantern. The town hall closes the square on the north side. Merchants' houses line the harbour front, the great church stands on its terrace above everything, and the old keep watches the west bank.
+
+- **An island core with the market in it.** [Stralsund](https://en.wikipedia.org/wiki/Stralsund) has its old town on an island, with the town hall on the market, a great church close by and gabled merchants' houses along the streets.
+- **Gate streets run down to the water.** In [Visby](https://whc.unesco.org/en/list/731/) the streets lead from the gates to the harbour, with others parallel to the shore. The plots under the east wall are kept for vegetables, as they were inside Visby's wall.
+- **The wall follows the edge of the high ground** and stops where the water takes over.
+
+The bridges, canals and quays are those of the original town, so the plan had to fit them. Its largest houses are the asset pack's own, recoloured, on the biggest plots. Smaller kit houses fill the rows between.
+
+## Applewick, a farm village
+
+The road from the harbour comes in at the south gate and widens into a green, which narrows again towards the church. The church stands on a walled mound at the far end, so it closes the view from the moment you walk in.
+
+- **Houses in front, gardens behind.** Medieval farm plots had the house and sheds in front (the toft) and a long garden behind (the croft), often with a back lane linking the far ends. The church and manor usually had larger plots at the end of the village. ([English Heritage, *Medieval Settlements*](https://medieval-settlement.com/wp-content/uploads/2022/01/engher-medievalsettlements.pdf))
+- **The market is a wide bit of road.** Many market places were just the main street made broader, and some narrowed like a funnel. ([Weobley](https://en.wikipedia.org/wiki/Weobley), [Highworth](http://users.trytel.com/~tristan/towns/market/wiltshire/highworth.html))
+- **The wall comes last.** It follows the back lane, with the barns between the two.
+
+## Saltcove, a harbour
+
+The town wraps round a stone basin cut in from the sea. The best plots are the ones on the quay, so the merchants' houses stand there side by side with their gables to the water. Everyone else lives up the hill, with the chapel at the top where ships can see it.
+
+- **Gables to the water.** The wharf houses of [Bryggen in Bergen](https://whc.unesco.org/en/list/59) are the model for the row on the north quay.
+- **Packed onto a slope.** In Robin Hood's Bay the lack of flat ground pushed houses up the hillside, and the dock serves as the village square. ([Conservation area appraisal](https://www.northyorkmoors.org.uk/planning/building-conservation/conservation-areas/conservation-area-appraisal-and-management-plans/Robin-Hoods-Bay-PDF.pdf))
+
+## Cinderhearth, a mountain village
+
+Tight and irregular, on a slope that faces the sun. Its squares, each with its own fountain, are joined by lanes that wind uphill to the church. Behind the church is a stone prow that would split an avalanche.
+
+- **A cluster, not a grid.** The [Haufendorf](https://en.wikipedia.org/wiki/Haufendorf) of the Alps has irregular plots of very different sizes inside a fence.
+- **Fountains make neighbourhoods.** In Engadine villages such as Guarda and Ardez, the households sharing a fountain formed a quarter of their own. ([Byre-dwelling](https://en.wikipedia.org/wiki/Byre-dwelling))
+- **Stores on stone feet.** The small raised huts copy the grain stores of [Valais](https://festivation.com/zermatt-historic-valaisan-homes), where flat stones on the posts keep mice out.
+
+## What the camera asks for
+
+The camera always looks north, so each town leans south and its main space opens that way. That keeps most house fronts in view and lets the back rows look over the front ones. Streets bend and end on something worth seeing, an old habit of European towns that [Camillo Sitte](https://worksinprogress.co/issue/the-forgotten-formula-for-lovable-cities/) wrote about in 1889.
+
+## Changing a plan
+
+Edit `tools/towns/towns.py` (or `port.py` for Port Halewick), run `towns.py` to redraw the picture and rewrite `Assets/RPG/Editor/Plans.cs`, then use the `RPG/Rebuild …` menu in Unity.
