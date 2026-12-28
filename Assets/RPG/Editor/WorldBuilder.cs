@@ -44,13 +44,13 @@ public static partial class WorldBuilder
         zone.navMesh = BakeTown(plane); NavMesh.AddNavMeshData(zone.navMesh); Anchor(new Vector3(204, 4.2f, 165));
         Player(new Vector3(191.5f, 2.2f, 197)); zone.defaultSpawn = Spot("StartSpawn", new Vector3(191.5f, 2.2f, 197)); Spot("InnSpawn", named["inn"] + Vector3.forward * 2); Spot("GateSpawn", V3(345, 151));
 
-        Person("edric", new Vector3(193, 4.2f, 194), 0); Person("pirate", new Vector3(197, 4.2f, 191), 3); Person("t11", new Vector3(194, 4.2f, 199), 3); foreach (var q in Harbourtown.folk) if (q.id[0] != '@') Person(q.id, V3(q.x, q.z), q.r);
+        Person("edric", new Vector3(193, 4.2f, 194), 0); Person("pirate", new Vector3(222, 2.2f, 201.5f), 0); Person("t11", new Vector3(200.5f, 4.2f, 190), 3); foreach (var q in Harbourtown.folk) if (q.id[0] != '@') Person(q.id, V3(q.x, q.z), q.r);
         Loot("town1", "potion", 2, 0, Mark("town1")); Loot("town2", "ether", 1, 0, Mark("town2")); Loot("town3", null, 0, 120, Mark("town3")); Loot("town4", "revive", 1, 0, Mark("town4")); Loot("town5", "hipotion", 1, 0, Mark("town5")); Loot("town6", "sword2", 1, 0, Mark("town6"));
         var net = Loot("net", "net", 1, 0, Mark("net"), "Fishnet2", .35f, "Pick up the fishing net"); net.needsQuest = "s5";
         Exit("ToForest", EastGate, Vector2.right, "Whisperwood", "TownSpawn"); CountryFolk(); OutpostFolk("Outskirts");
         Entrance("Inn", named["inn"], "InnBed", "Enter the Drowsy Gull", "bread"); Entrance("Smith", named["smith"], "SmithDoor", "Enter Greta's Forge", "sword2"); Entrance("Armour", named["armour"], "ArmourDoor", "Enter Osric's Armoury", "armor2"); Entrance("Chapel", named["church"], "ChapelDoor", "Enter the chapel", "bell");
         Entrance("Guild", named["guild"], "GuildDoor", "Enter the Hunters' Guild", "t_beasts"); Entrance("Bram", named["bram"], "BramDoor", "Enter Bram's cottage", "fish"); Entrance("Kids", named["kids"], "KidsDoor", "Enter Pip and Nell's house", "key");
-        Exit("ToFarm", NorthGate, Vector2.down, "Greenhollow", "TownRoad"); Spot("FarmSpawn", V3(313, 30)); var boat = new GameObject("Wren's boat"); boat.transform.SetParent(root); boat.transform.position = Snap(new Vector3(193, 2.2f, 200), "boat", .3f, 0); var sail = boat.AddComponent<Door>(); sail.scene = "Saltcove"; sail.spawn = "Pier"; sail.label = "Sail to Saltcove"; sail.needs = "m2"; sail.locked = "Captain Wren's boat won't sail until the forest road is open again."; Spot("BoatSpawn", new Vector3(191.5f, 2.2f, 198.5f)); settled = null; Glow(boat.transform, new Color(.5f, .8f, 1), 5, 2);
+        Exit("ToFarm", NorthGate, Vector2.down, "Greenhollow", "TownRoad"); Spot("FarmSpawn", V3(313, 30)); var boat = new GameObject("Wren's boat"); boat.transform.SetParent(root); boat.transform.position = Snap(new Vector3(224.2f, 2.2f, 205), "boat", .3f, 0); var sail = boat.AddComponent<Door>(); sail.scene = "Saltcove"; sail.spawn = "Pier"; sail.label = "Sail to Saltcove"; sail.needs = "m2"; sail.locked = "Captain Wren's boat won't sail until the forest road is open again."; Spot("BoatSpawn", new Vector3(222, 2.2f, 204)); Ferry(new Vector3(227.6f, 1.2f, 205)); settled = null; Glow(boat.transform, new Color(.5f, .8f, 1), 5, 2);
         void B(string k, string s, string at, float w) => Beast(k, s, Mark(at), w); B("cat", "cat_black", "cat1", 7); B("cat", "cat_white", "cat2", 6); B("cat", "cat_brown", "cat3", 4); B("dog", "dog_brown", "dog1", 10); B("dog", "dog_white", "dog2", 9); B("chicken", "chicken", "hen1", 4); B("chicken", "chicken", "hen2", 4); B("chicken", "chicken", "hen3", 4);
         if (plane) plane.GetComponent<Renderer>().sharedMaterial = WaterMat("TownWater", new Color(.2f, .6f, .6f, .7f), new Color(.04f, .27f, .38f, .95f), 3.5f, .35f); Isle(); Lamps(); Dress(new Vector3(204, 4.2f, 165), new Vector4(160, 90, 300, 205), 230, true, 34); Dress(V3(336, 151), new Vector4(298, 24, 358, 240), 130, false, 0); Dress(V3(336, 151), new Vector4(210, 48, 298, 74), 30, false, 0); Dress(IsleLand, new Vector4(160, 274, 206, 314), 22, true, 0); if (NavMesh.SamplePosition(new Vector3(308, 1.4f, 262), out var far, 6, NavMesh.AllAreas)) { Dress(far.position, new Vector4(272, 206, 322, 312), 44, false, 0); Debug.Log("[RPG] far shore joined to town: " + Zone.Reachable(far.position, new Vector3(204, 4.2f, 165))); } End(sc);
     }
@@ -66,10 +66,12 @@ public static partial class WorldBuilder
     /// The high road from Port Halewick leaves the port going west, so it comes in here on the east side.
     static readonly Vector2 WoodGate = new Vector2(58, 268), FenGate = new Vector2(150, 284); static readonly List<(Vector2 p, Vector2 d)> WoodExits = new List<(Vector2, Vector2)> { (WoodGate, Vector2.left), (FenGate, Vector2.up) };
     static float Noise(float x, float z, float s) => Mathf.PerlinNoise(x / s + 31.7f, z / s + 12.3f) - .5f;
+    /// The pool drains south to the Fenmere.
+    static readonly Vector2[] Brook = { new Vector2(172, 210), new Vector2(178, 234), new Vector2(188, 252), new Vector2(193, 276), new Vector2(201, 304) };
     static float Height(float x, float z)
     {
-        var p = new Vector2(x, z); float o = Open(p) + Noise(x, z, 14) * 7; float h = 6 + Noise(x, z, 38) * 3.4f + Noise(x, z, 9) * .35f + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 26, o)) * (11 + Noise(x, z, 22) * 9); h = Pads("Whisperwood", x, z, h, (a, b) => 6 + Noise(a, b, 38) * 3.4f);
-        float pond = (p - new Vector2(172, 210)).magnitude + Noise(x, z, 10) * 6; float notch = Notch(WoodExits, p); if (notch < 1) h = Mathf.Lerp(6 + (p.x < 100 ? Noise(WoodGate.x, z, 38) : Noise(x, FenGate.y, 38)) * 3.4f, h, notch); h += Bank(Open(p), 3.6f) * notch; return Mathf.Clamp(Mathf.Lerp(h, 1.5f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24, 12, pond))), 0, 39);
+        var p = new Vector2(x, z); float o = Open(p) + Noise(x, z, 14) * 7; float h = 6 + Noise(x, z, 38) * 2.2f + Noise(x, z, 9) * .25f + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(3, 26, o)) * (11 + Noise(x, z, 22) * 9); h = Pads("Whisperwood", x, z, h, (a, b) => 6 + Noise(a, b, 38) * 2.2f);
+        float pond = (p - new Vector2(172, 210)).magnitude + Noise(x, z, 10) * 6; float notch = Notch(WoodExits, p); if (notch < 1) h = Mathf.Lerp(6 + (p.x < 100 ? Noise(WoodGate.x, z, 38) : Noise(x, FenGate.y, 38)) * 2.2f, h, notch); h += Bank(Open(p), 3.6f) * notch; h = Mathf.Lerp(h, 1.5f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(24, 12, pond))); float brook = 99; for (int i = 1; i < Brook.Length; i++) brook = Mathf.Min(brook, Seg(p + new Vector2(Noise(x, z, 12), Noise(x + 40, z, 12)) * 7, Brook[i - 1], Brook[i])); h = Mathf.Min(h, Mathf.Lerp(2.2f, 5.2f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(2, 6, brook))) + Mathf.Max(0, brook - 6) * .75f); return Mathf.Clamp(h, 0, 39);
     }
 
     [MenuItem("RPG/Rebuild Whisperwood")] public static void BuildWood()
@@ -92,7 +94,7 @@ public static partial class WorldBuilder
 
         var scenery = new GameObject("Scenery").transform; float Y(float x, float z) => ter.SampleHeight(new Vector3(x, 0, z));
         GameObject Put(string prefab, float x, float z, float yaw, float scale = 1, float sink = 0) { if (prefab.StartsWith("Signboard")) return Signpost(new Vector3(x, Y(x, z), z)); var a = AssetDatabase.LoadAssetAtPath<GameObject>(Pack + prefab + ".prefab"); if (!a) throw new FileNotFoundException(prefab); var g = (GameObject)PrefabUtility.InstantiatePrefab(a, scenery); g.transform.SetPositionAndRotation(new Vector3(x, Y(x, z) - sink, z), Quaternion.Euler(0, yaw, 0) * a.transform.rotation); g.transform.localScale = a.transform.localScale * scale; return g; }
-        Water(new Vector3(172, 3.4f, 210), 70, 70, WaterMat("WoodWater", new Color(.25f, .56f, .45f, .7f), new Color(.06f, .22f, .24f, .95f), 2.4f, .3f));
+        Water(new Vector3(178, 3.4f, 232), 82, 156, WaterMat("WoodWater", new Color(.25f, .56f, .45f, .7f), new Color(.06f, .22f, .24f, .95f), 2.4f, .3f));
         // trees thicken away from the road and leave the road and clearings open
         var spots = new List<Vector2>();
         for (int i = 0; i < 9000 && spots.Count < 620; i++)
@@ -143,7 +145,7 @@ public static partial class WorldBuilder
             var me = f.sharedMesh; long size = 0; for (int i = 0; i < me.vertexBufferCount; i++) size += (long)me.GetVertexBufferStride(i) * me.vertexCount; for (int i = 0; i < me.subMeshCount; i++) size += me.GetIndexCount(i) * (me.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16 ? 2 : 4); if (!box || held + size > 40_000_000) { box = ScriptableObject.CreateInstance<MeshBox>(); AssetDatabase.CreateAsset(box, Path(n++)); held = 0; } held += size;
             AssetDatabase.AddObjectToAsset(f.sharedMesh, box); }
     }
-    static void End(Scene s) { if (s.path != Menu && zone && zone.outdoors) Finds(); Box(s); if (s.path != Menu && zone && zone.outdoors) { Leaves(); Settle(); Border(); Mow(); Hang(); Shapes(); } EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); sown = null; }
+    static void End(Scene s) { if (s.path != Menu && zone && zone.outdoors) Finds(); Box(s); if (s.path != Menu && zone && zone.outdoors) { Leaves(); Settle(); Border(); Wildflowers(); Mow(); Hang(); Shapes(); } EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); sown = null; land = ""; }
 
     /// Nearest open point that can be walked to from the middle of the zone.
     static Vector3 Snap(Vector3 want, string who, float clear = .55f, float gap = 1.4f)
@@ -151,7 +153,7 @@ public static partial class WorldBuilder
         var path = new NavMeshPath(); for (float r = 0; r < 22; r += .8f) for (int k = 0; k < (r == 0 ? 1 : 14); k++)
         {
             var o = Quaternion.Euler(0, k * 360f / 14, 0) * Vector3.forward * r; if (!NavMesh.SamplePosition(want + o, out var h, 3.5f, NavMesh.AllAreas)) continue; if (used.Any(u => (u - h.position).sqrMagnitude < gap * gap)) continue;
-            if (!NavMesh.FindClosestEdge(h.position, out var e, NavMesh.AllAreas) || e.distance < clear) continue; if (!NavMesh.CalculatePath(anchor, h.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+            if (!NavMesh.FindClosestEdge(h.position, out var e, NavMesh.AllAreas) || e.distance < clear) continue; if ((!NavMesh.CalculatePath(anchor, h.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) && !Zone.Reachable(anchor, h.position)) continue;   // one search gives up on a long way over many boards
             used.Add(h.position); if (r > 6) Debug.Log($"[RPG] {who} moved {r:0}m to {h.position}"); return h.position;
         }
         throw new System.Exception($"No reachable place for {who} near {want}");
@@ -168,7 +170,7 @@ public static partial class WorldBuilder
         l.Init(AssetDatabase.FindAssets("t:PostProcessResources").Select(x => AssetDatabase.LoadAssetAtPath<PostProcessResources>(AssetDatabase.GUIDToAssetPath(x))).First());
     }
     static void Person(string id, Vector3 at, float wander)
-    { var g = new GameObject("NPC " + GameData.Npcs[id].name + " (" + id + ")"); g.transform.SetParent(root); g.transform.position = Snap(at, id); Agent(g, .34f); var n = g.AddComponent<Npc>(); n.id = id; n.wander = wander; n.speed = id.StartsWith("kid") ? 2.4f : 1.4f; n.sprite = Body(g.transform, GameData.Npcs[id].sprite); }
+    { var g = new GameObject("NPC " + GameData.Npcs[id].name + " (" + id + ")"); g.transform.SetParent(root); g.transform.position = Snap(at, id); Agent(g, .34f); var n = g.AddComponent<Npc>(); n.id = id; n.wander = wander; n.speed = id.StartsWith("kid") ? 2.4f : 1.4f; n.sprite = Body(g.transform, GameData.Wears(id, zone.id)); }
     static Transform Spot(string n, Vector3 at) { var g = new GameObject(n); g.transform.SetParent(root); g.transform.position = Snap(at, n, .3f, 0); used.RemoveAt(used.Count - 1); return g.transform; }
     static Pickup Loot(string flag, string item, int count, int gold, Vector3 at, string prefab = "Crate1", float scale = .55f, string label = "Open the supply crate")
     {

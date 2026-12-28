@@ -23,19 +23,19 @@ namespace RPG
         }
         void Awake() { I = this; cam = GetComponent<Camera>(); }
         void Start() { foreach (var v in FindObjectsOfType<PostProcessVolume>()) if (v.profile.TryGetSettings<DepthOfField>(out var d)) blur.Add(d); }
-        public static void Kick(float n) { if (I && Settings.Shake.Value == 1) I.shake = Mathf.Max(I.shake, n); }
+        public static void Kick(float n) { Pads.Rumble(n * 1.4f, .1f + n * .2f); if (I && Settings.Shake.Value == 1) I.shake = Mathf.Max(I.shake, n); }
         public void Snap() { if (PlayerController.I) focus = PlayerController.I.transform.position; lift = want = indoors ? 0 : Clear(focus, yaw, pitch, Reach * Lens(cam), height) - pitch; Place(); check = 0; last = Vector3.one * 99999; }
         void LateUpdate()
         {
             if (PlayerController.I == null) return; var aim = PlayerController.I.transform.position; float w = Boat.Current ? 1.3f : 1; if (Combat.I && Combat.I.Boss) { var b = Combat.I.Boss.transform.position; if (Vector3.Distance(aim, b) < 24) { aim = Vector3.Lerp(aim, b, .28f); w = 1.18f; } } wide = Mathf.Lerp(wide, w, Dt * 2);
-            focus = Vector3.Lerp(focus, aim, 1 - Mathf.Exp(-smooth * Dt)); lift = Mathf.Lerp(lift, want, 1 - Mathf.Exp(-3.2f * Dt)); Place();
+            focus = Vector3.Lerp(focus, aim, 1 - Mathf.Exp(-smooth * Dt)); lift = Mathf.Lerp(lift, want, 1 - Mathf.Exp(-1.6f * Dt)); Place();
             bool cut = (transform.position - last).sqrMagnitude > 16; last = transform.position; if (cut) check = 0;   // the picture jumped, so nobody should see a fade
             if ((check -= Dt) <= 0) { check = .1f; Rise(); Veil.Look(Script?.at ?? focus, cam); } Veil.Step(cut ? 1 : Dt / .4f);
         }
         /// Looks around for a better angle ten times a second, and only moves when it is clearly better.
         void Rise()
         {
-            if (indoors) return; float dist = Reach * Lens(cam), to = Clear(focus, yaw, pitch, dist, height) - pitch; if (to > want + 1) { if (to > want + 8 || (calm += .1f) > .25f) { want = to; calm = 0; } } else if (to < want - 1) { if ((calm += .1f) > .8f) { want = to; calm = 0; } } else calm = 0;
+            if (indoors) return; float dist = Reach * Lens(cam), to = Clear(focus, yaw, pitch, dist, height) - pitch; if (to > want + 3) { if ((calm += .1f) > (to > 34 - pitch ? .25f : .6f)) { want = to; calm = 0; } } else if (to < want - 3) { if ((calm += .1f) > .9f) { want = to; calm = 0; } } else calm = 0;
         }
         static readonly Vector2[] body = { new Vector2(0, .12f), new Vector2(0, 1), new Vector2(-.6f, .2f), new Vector2(.6f, .2f) };
         const int See = ~(1 << 4);
@@ -47,9 +47,9 @@ namespace RPG
             float best = pitch, cost = 99;
             for (float p = pitch; p < 60 || cost >= 3 && p < 78; p += 4)   // steeper than 60 only where a hillside would hide the player otherwise
             {
-                var q = Quaternion.Euler(p, yaw, 0); var cam = at + Vector3.up * height - q * Vector3.forward * dist; float c = (p - pitch) / 39 * .5f; if (c >= cost) break;
+                var q = Quaternion.Euler(p, yaw, 0); var cam = at + Vector3.up * height - q * Vector3.forward * dist; float c = (p - pitch) / 39 * (p > 37 ? 2.4f : 1.3f); if (c >= cost) break;   // buildings in the way fade, so tilting is the last resort
                 foreach (var o in body) { var from = at + Vector3.up * o.y + side * o.x; var d = cam + Vector3.down * 1.4f - from; /* room for the tall grass on a bank */ int n = Physics.RaycastNonAlloc(from, d.normalized, land, d.magnitude, See, QueryTriggerInteraction.Ignore); for (int k = 0; k < n; k++) { var h = land[k].collider; if (h is TerrainCollider || h.name == "Far ground" || h.name == "Keep solid" && o.y < .9f) { c += o.y > .9f ? 3 : .8f; break; } } }
-                for (int i = 0; i < m; i++) if (Physics.Linecast(around[i], cam, See, QueryTriggerInteraction.Ignore)) c += .9f / m;
+                for (int i = 0; i < m; i++) if (Physics.Linecast(around[i], cam, See, QueryTriggerInteraction.Ignore)) c += .45f / m;
                 if (c < cost - .001f) { cost = c; best = p; }
             }
             return best;

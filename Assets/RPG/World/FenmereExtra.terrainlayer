@@ -7,7 +7,7 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: FenmereExtra
-  m_DiffuseTexture: {fileID: 2800000, guid: 0910961080dd3834f9721f774bbb8cdf, type: 3}
+  m_DiffuseTexture: {fileID: 2800000, guid: 3c32dd5951489e040bb332af51d06cc0, type: 3}
   m_NormalMapTexture: {fileID: 0}
   m_MaskMapTexture: {fileID: 0}
   m_TileSize: {x: 10, y: 10}

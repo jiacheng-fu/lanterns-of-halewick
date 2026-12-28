@@ -40,12 +40,13 @@ public static partial class WorldBuilder
     {
         ter = Object.FindObjectOfType<Terrain>(); var td = ter.terrainData; string now = AssetDatabase.GetAssetPath(td), first = now.Replace(".asset", " Untouched.asset"); if (!File.Exists(first)) { AssetDatabase.CopyAsset(now, first); AssetDatabase.Refresh(); } var src = AssetDatabase.LoadAssetAtPath<TerrainData>(first);
         int N = td.heightmapResolution, A = td.alphamapResolution; float W = td.size.x, L = td.size.z, H0 = td.size.y; var was = td.GetHeights(0, 0, N, N); var h = src.GetHeights(0, 0, N, N); var soft = Blur(h, 14, 3); var made = new float[N, N];
-        var flats = new[] { new Vector4(336, 147, 17, 10.4f), new Vector4(342, 104, 13, 12.2f), new Vector4(338, 58, 9, 13), new Vector4(224, 59, 9, 11.8f), new Vector4(338, 170, 11, 11) }.Concat(In("Outskirts").Select(s => new Vector4(s.x, s.z, s.r, Y0(soft, (s.At + s.road) / 2, W, L, N) * H0))).ToArray();
+        var flats = new[] { new Vector4(335, 147, 23, 10.4f), new Vector4(342, 104, 13, 12.2f), new Vector4(338, 58, 9, 13), new Vector4(224, 59, 9, 11.8f), new Vector4(338, 170, 11, 11) }.Concat(In("Outskirts").Select(s => new Vector4(s.x, s.z, s.r, Y0(soft, (s.At + s.road) / 2, W, L, N) * H0))).ToArray();
         for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
             {
                 var p = new Vector2(i * W / (N - 1), j * L / (N - 1)); float v = h[j, i] * H0, k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.5f, 9, Away(p))); made[j, i] = h[j, i]; if (k <= 0) continue; float o = Out.Open(p), notch = Notch(OutExits, p), g = Mathf.Lerp(v, soft[j, i] * H0, Mathf.InverseLerp(6, 1, o) * .9f);
                 foreach (var f in flats) g = Mathf.Lerp(g, f.w, Mathf.SmoothStep(1, 0, Mathf.InverseLerp(f.z, f.z + 9, (p - new Vector2(f.x, f.y)).magnitude)));
-                if (v > 2.6f) { g += Bank(o + Noise(p.x, p.y, 7) * .8f, 3.8f) * notch + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(9, 40, o)) * (5 + Noise(p.x, p.y, 30) * 7) * notch; if (notch < 1 && o > -2) g = Mathf.Lerp(g, Y0(soft, NearestExit(p), W, L, N) * H0, (1 - notch) * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-2, 4.5f, o))); }   // eased, or the road breaks where the open land ends made[j, i] = Mathf.Lerp(v, g, k) / H0;
+                if (v > 2.6f) { g += Bank(o + Noise(p.x, p.y, 7) * .8f, 3.8f) * notch + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(9, 40, o)) * (5 + Noise(p.x, p.y, 30) * 7) * notch; if (notch < 1 && o > -2) g = Mathf.Lerp(g, Y0(soft, NearestExit(p), W, L, N) * H0, (1 - notch) * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-2, 4.5f, o))); }   // eased, or the road breaks where the open land ends
+                made[j, i] = Mathf.Lerp(v, g, k) / H0;
             }
         // whatever stands out there moves with the ground
         var things = Object.FindObjectsOfType<Transform>().Where(t => PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject) && Away(new Vector2(t.position.x, t.position.z)) > 1.5f && !t.name.StartsWith("Lighthouse")).ToList(); var old = things.ToDictionary(t => t, t => ter.SampleHeight(t.position)); td.SetHeights(0, 0, made); int moved = 0, gone = 0;

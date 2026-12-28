@@ -50,6 +50,14 @@ public static partial class WorldBuilder
     /// The way out that belongs to a gatehouse.
     static Portal Exit(string n, Vector2 at, Vector2 way, string scene, string spawn) { var p = Gate(n, V3(at.x, at.y), scene, spawn); p.way = new Vector3(way.x, 0, way.y); if (barred.TryGetValue(at, out var b)) p.bars = b; if (new Vector2(p.transform.position.x - at.x, p.transform.position.z - at.y).magnitude > 1.5f) Debug.Log($"[RPG] WARN gate {n} is off its arch: {p.transform.position} wanted {at}"); return p; }
 
+    /// Levels the ground for a house and its garden and lets it run out into the land around it.
+    static void Plot(Vector2 at, float w, float l, float h, float ease)
+    {
+        var d = ter.terrainData; var o = ter.transform.position; int n = d.heightmapResolution; float sx = d.size.x / (n - 1), sz = d.size.z / (n - 1); int x0 = Mathf.Clamp(Mathf.FloorToInt((at.x - w - ease - o.x) / sx), 0, n - 1), x1 = Mathf.Clamp(Mathf.CeilToInt((at.x + w + ease - o.x) / sx), 0, n - 1), z0 = Mathf.Clamp(Mathf.FloorToInt((at.y - l - ease - o.z) / sz), 0, n - 1), z1 = Mathf.Clamp(Mathf.CeilToInt((at.y + l + ease - o.z) / sz), 0, n - 1);
+        var near = scenery.Cast<Transform>().Where(t => Mathf.Abs(t.position.x - at.x) < w + ease && Mathf.Abs(t.position.z - at.y) < l + ease && Mathf.Abs(t.position.y - Y(t.position.x, t.position.z)) < 1.5f).Select(t => (t, up: t.position.y - Y(t.position.x, t.position.z))).ToList();   // whatever already grows here keeps its feet on the ground
+        var hs = d.GetHeights(x0, z0, x1 - x0 + 1, z1 - z0 + 1); for (int j = 0; j <= z1 - z0; j++) for (int i = 0; i <= x1 - x0; i++) { float dx = Mathf.Max(0, Mathf.Abs((x0 + i) * sx + o.x - at.x) - w), dz = Mathf.Max(0, Mathf.Abs((z0 + j) * sz + o.z - at.y) - l); hs[j, i] = Mathf.Lerp((h - o.y) / d.size.y, hs[j, i], Mathf.SmoothStep(0, 1, new Vector2(dx, dz).magnitude / ease)); }
+        d.SetHeights(x0, z0, hs); foreach (var (t, up) in near) t.position = new Vector3(t.position.x, Y(t.position.x, t.position.z) + up, t.position.z); Physics.SyncTransforms();
+    }
     /// Single houses with a garden, facing the camera, close to a road.
     static void Homesteads(Region r, Style st, int count, Vector3[] avoid)
     {
@@ -59,7 +67,7 @@ public static partial class WorldBuilder
             var p = new Vector2(Random.Range(14f, r.w - 14), Random.Range(14f, r.l - 14)); float road = r.Road(p); if (road < 6.5f || road > 12 || r.Road(p + Vector2.up * 5) > road - 2 || r.Open(p) > 1 || r.noTree(p) || Y(p.x, p.y) < r.water + 1.6f || done.Any(q => (q - p).magnitude < (i < 9000 ? 26 : 19)) || avoid.Any(a => (new Vector2(a.x, a.y) - p).magnitude < a.z + 6)) continue;
             float lo = 99, hi = -99; for (int a = -4; a <= 4; a += 2) for (int b = -4; b <= 7; b++) { float h = Y(p.x + a, p.y + b); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); } if (hi - lo > (i < 2500 ? 1.3f : i < 9000 ? 2.4f : 3)) continue;
             var box = Physics.OverlapBox(new Vector3(p.x, (lo + hi) / 2 + 2, p.y + 1.5f), new Vector3(5, 2.5f, 6)).Where(c => !(c is TerrainCollider)).ToList(); if (box.Any(c => !Veil.Root(c.transform).name.StartsWith("Tree") && !Veil.Root(c.transform).name.StartsWith("Rock"))) continue; foreach (var c in box) if (c) Object.DestroyImmediate(Veil.Root(c.transform).gameObject);
-            done.Add(p); made++; int sil = sills.Count; int floors = 1 + made % 2, w = made % 3 == 0 ? 6 : 4; Cottage(st, p.x, p.y, 0, w, 6, floors, false, .92f, hi + .05f); Boxes(k, sil, snow); Smoke(vents[vents.Count - 1]); float front = p.y + 3.2f;
+            Plot(new Vector2(p.x, p.y + 2.2f), 7.2f, 6.8f, lo = hi = (lo + hi) / 2, 5); done.Add(p); made++; int sil = sills.Count; int floors = 1 + made % 2, w = made % 3 == 0 ? 6 : 4; Cottage(st, p.x, p.y, 0, w, 6, floors, false, .92f, hi + .05f); Boxes(k, sil, snow); Smoke(vents[vents.Count - 1]); float front = p.y + 3.2f;
             foreach (int s in new[] { -1, 1 })
             {   // fenced garden on both sides of the path
                 for (float x = 1.3f; x < 5; x += 1.15f) Rail(k, new Vector2(p.x + s * x, front + 4), new Vector2(p.x + s * (x + 1.15f), front + 4), snow); for (float z = 0; z < 4; z += 1) Rail(k, new Vector2(p.x + s * 5.9f, front + z), new Vector2(p.x + s * 5.9f, front + z + 1), snow); Block(V3(p.x + s * 3.6f, front + 4), new Vector3(4.7f, 1, .25f)); Block(V3(p.x + s * 5.9f, front + 2), new Vector3(.25f, 1, 4));

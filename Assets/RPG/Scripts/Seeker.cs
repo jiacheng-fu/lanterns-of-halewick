@@ -10,7 +10,7 @@ namespace RPG
     public class Seeker : Attraction
     {
         public static bool Playing; const float Limit = 80; class Kid { public CharacterSprite s; public NavMeshAgent a; public bool found; public float hint; } readonly List<Kid> kids = new List<Kid>(); CharacterSprite me; float left, call = 3; RectTransform sheet; TMPro.TMP_Text text;
-        public IEnumerable<Vector3> Hiding => kids.Where(k => !k.found && k.s).Select(k => k.s.transform.parent.position); static readonly string[] Sheets = { "Child-F-001", "Child-M-001", "Child-F-002", "Child-M-002" }, Giggles = { "Hihi!", "Shh!", "*giggle*", "Don't breathe!" };
+        public IEnumerable<Vector3> Hiding => kids.Where(k => !k.found && k.s).Select(k => k.s.transform.parent.position); static string[] Sheets => GameData.Players[GameData.Dress(Region)]; static readonly string[] Giggles = { "Hihi!", "Shh!", "*giggle*", "Don't breathe!" };
         bool Day => DayNight.Hour > 7 && DayNight.Hour < 19.5f; public override string Prompt => "Play hide and seek"; public override string Badge => null; public override bool Usable => base.Usable && !Playing && Day && S.Fresh(id, 12) && Happenings.I && !Happenings.I.Thief; public override bool Waiting => Usable;
         void Awake() { id = Region + "_seek"; kind = "seek"; } void Start() { me = Happenings.Person("Child", Sheets[Random.Range(0, 4)], transform.position, transform, out _); me.Glances = true; }
         protected override void OnDisable() { base.OnDisable(); if (sheet) Destroy(sheet.gameObject); if (kids.Count > 0) Playing = false; }

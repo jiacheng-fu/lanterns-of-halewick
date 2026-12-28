@@ -3,10 +3,15 @@
 #ifndef RPG_WORN
 #define RPG_WORN
 float WHash(float2 p) { float3 q = frac(p.xyx * float3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
-float WNoise(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(WHash(i), WHash(i + float2(1, 0)), f.x), lerp(WHash(i + float2(0, 1)), WHash(i + 1), f.x), f.y); }
-float WCloud(float2 p) { return WNoise(p) * .52 + WNoise(p * 2.13 + 7.7) * .3 + WNoise(p * 4.41 + 3.1) * .18; }
+/// The same numbers from a small picture (see WornNoise.cs), for whole p. Working them out for every dot took two thirds of the time on a laptop's graphics chip.
+sampler2D _WornNoise;
+float WCell(float2 p) { return tex2Dlod(_WornNoise, float4((p + .5) / 256, 0, 0)).r; }
+float WNoise(float2 p) { float2 i = floor(p), f = p - i; f = f * f * (3 - 2 * f); return tex2Dlod(_WornNoise, float4((i + f + .5) / 256, 0, 0)).r; }
+/// Three sizes of that noise on top of each other, already added up.
+sampler2D _WornCloud;
+float WCloud(float2 p) { return tex2Dlod(_WornCloud, float4(p / 128, 0, 0)).r; }
 /// Grain is dropped where the squares get smaller than the screen's own dots, or it would shimmer.
-float WGrain(float2 p, float per) { float2 q = p * per; return (WHash(floor(q)) - .5) * saturate(1.6 - length(fwidth(q))); }
+float WGrain(float2 p, float per) { float2 q = p * per; return (WCell(floor(q)) - .5) * saturate(1.6 - length(fwidth(q))); }
 
 /// Ground: broad light and dark, dry and damp patches, then grain.
 half3 WornGround(half3 c, float2 p)

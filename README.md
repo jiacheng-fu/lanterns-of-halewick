@@ -23,7 +23,11 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 - Twelve bosses, each with a move of its own, and counters for dodging at the last moment
 - Seven outdoor areas (harbour town, forest, farm valley, coast, snowy peak, desert, marsh) and seventeen interiors, with a main town, a hamlet outside its walls, four walled towns and a village on stilts, each with its own look
 - A rowing boat you can steer across the bay, with floating salvage to find and a lighthouse island to explore
-- A main story and side quests, with party members who join along the way
+- A main story told in chapters, about seven lights that keep the dark off Halewick, with side quests and party members who join along the way
+- A first hour that teaches as you play: one hint at a time, a straw man to practise on, and a How to play page to look things up in
+- Every region has its own monsters, townspeople, plants and battle music
+- Stone waylights to travel between, once you have found them
+- Controller support, keys you can change, larger speech and other danger colours, three save slots
 - Plenty that is not a quest: enemy camps, nests, standing-stone trials and stranded travellers, wayside shrines, torn maps and buried boxes, notice boards with daily hunting work
 - Pastimes: fishing (14 kinds), cooking over open fires, foraging, archery, tavern dice and street musicians, all kept in a journal
 - Things that happen on the way: children who want a game of hide and seek, pickpockets to chase through the streets, a packman on the country roads, and eight named beasts that turn up when the birds go quiet
@@ -32,6 +36,7 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 - A day and night cycle, weather, animals, and townsfolk who wander and look around
 - Miniature-style picture: long lens, depth blur, sunbeams, drifting cloud and leaf shadows, lamp halos
 - Shops, equipment, bestiary, settings and saving
+- Runs on Windows, Linux and Mac, with picture settings that reach down to laptops without a graphics card of their own
 - Automated play tests that walk every map, finish the story and measure fight balance
 
 ## What's not in it
@@ -59,7 +64,9 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | `Assets/RPG/Editor/Outskirts.cs`, `Gates.cs` | Generate the land outside the harbour town, and the gatehouses and homesteads |
 | `Assets/RPG/Editor/Isle.cs`, `Fill.cs` | Generate the lighthouse island and sea finds, and the set pieces and far hills in every area |
 | `Assets/RPG/Editor/Dune.cs` | Generates the desert: mudbrick houses, the spring and its channels, the caravanserai |
-| `Assets/RPG/Editor/Fen.cs` | Generates the marsh: the causeway, the boardwalks and stilt houses, the reed hall, boats and water plants |
+| `Assets/RPG/Editor/Fen.cs`, `Marsh.cs` | Generate the marsh: the causeway, the boardwalks and stilt houses, the reed hall, boats and water plants |
+| `Assets/RPG/Editor/Native.cs`, `Assets/RPG/Scripts/FolkData.cs` | The plants, and the townspeople, that belong to each region |
+| `Assets/RPG/Editor/Ports.cs` | Builds the Windows, Linux and Mac versions |
 | `Assets/RPG/Editor/Village.cs` | Builds the village houses from kit parts |
 | `Assets/RPG/Editor/Plans.cs`, `Township.cs`, `Port.cs` | The town plans, and the code that turns them into streets, walls, a harbour and gardens. [How they were planned](docs/towns.md) |
 | `tools/towns` | Draws the town plans to scale |

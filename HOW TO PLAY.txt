@@ -1,15 +1,16 @@
 LANTERNS OF HALEWICK
 A game by Brian Fu
 
-Run "Lanterns of Halewick.exe". Windows may warn you that the publisher is unknown:
-choose "More info", then "Run anyway".
+To start: Windows, run "Lanterns of Halewick.exe" (if Windows warns you, choose "More info", then "Run anyway").
+Linux and Mac: see the start notes that came with the game.
 
                     Keyboard and mouse        Controller
 Move                W A S D                   Left stick
 Run                 Shift                     RB
 Attack              Left click or J           X
 Dodge               Space                     B
-Talk, use, open     E                         A or Y
+Talk, use, open     E                         A
+Another thing here  T or the mouse wheel      Y          (when several things are close together)
 Skills              Q  R  F  C                Hold LB, then X  Y  B  A
 Path ability        V                         Hold LB, press the right stick
 Heal                H                         LB + RB
@@ -17,18 +18,45 @@ Change hero         1  2  3  4                Press the right stick
 Show the way        G                         Press the left stick
 Map                 M                         Back
 Menu                Tab                       Start
+Take a picture      P                         Hold LB, press the left stick
+What was said       L, while somebody talks   Y
+
+Every key except the walking keys can be changed in the menu, under Controls.
+The D-pad also works in menus. While playing: up heals, down changes hero, left and right choose another thing.
+Hold the talk key to hurry a conversation along. Hold Esc (or B) to skip a story scene.
+
+FIRST STEPS
+- Not sure what to do? The box under the small map is your quest. Press the "Show the way" key for arrows.
+- The menu opens on "What next": what would help you most just now, and how to get stronger.
+- "How to play" in the menu explains everything again, whenever you like. Hints can be turned off in Settings, under Play.
+- The straw man on the quay teaches fighting: hitting, dodging, skills and breaking a guard. It takes about a minute.
+- Every quest shows the level it suits. If it is far above yours, do some side quests first.
 
 FIGHTING
 - Red shapes on the ground show where a blow will land. Move out, or dodge through it.
 - Dodge at the last moment for a perfect dodge, then strike: a counter hits harder and wears down any guard.
 - Hit a foe with what it is weak to until its guard breaks. Then use everything you have.
+- Bows and magic aim at the nearest foe by themselves.
+- If a friend goes down, stand beside them for a few seconds to help them up. They do the same for you.
+- If you lose to a boss you can try again on the spot.
 - Every level gives a talent point. Spend them in the menu, under Talents. Each hero has three paths of upgrades,
   and every path ends in a new ability. Points can be taken back and spent again at any time.
 - Too hard, or too easy? Change the difficulty in Settings.
 
 GOOD TO KNOW
+- Stone lanterns (waylights) stand in every land. Light one, and you can travel back to it from the map at any time.
+- On the map: scroll to move closer, drag to look around, point at a picture to see what it is, click to be led there.
 - The game saves by itself every few minutes and after quests. You can also save from the menu or rest at an inn.
+- There is room for three stories. "New game" asks where to put it, and "Continue" asks which one when there are several.
+- In a shop, left and right choose how many. T (or Y) sells every trinket that no quest and no recipe needs.
+- In the bag T heals everyone; on the equipment page it puts on the best you have.
+- Larger speech, another colour for danger on the ground, and controller rumble (Windows) are in Settings, under Comfort.
+- Pictures you take are kept in the folder Pictures, beside your saved game.
 - Notice boards have paid work. Shrines, campfires and meals help for a while.
-- Your saved game is in %USERPROFILE%\AppData\LocalLow\DefaultCompany\Lanterns of Halewick
+- Running slowly? The game picks a picture quality for your computer. Settings, under Picture, has lower ones.
+- Your saved game is in
+  Windows: %USERPROFILE%\AppData\LocalLow\DefaultCompany\Lanterns of Halewick
+  Linux:   ~/.config/unity3d/DefaultCompany/Lanterns of Halewick
+  Mac:     ~/Library/Application Support/DefaultCompany/Lanterns of Halewick
 
 Art, music and font credits are in CREDITS.txt.

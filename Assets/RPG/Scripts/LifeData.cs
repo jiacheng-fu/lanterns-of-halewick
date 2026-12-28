@@ -63,25 +63,43 @@ namespace RPG
         /// Seen only after dark, by kind of country.
         public static readonly string[][][] Nights =
         {
-            new[] { new[] { "shade" }, new[] { "shade", "wasp" } }, new[] { new[] { "shade", "shade" }, new[] { "shade", "spider" } }, new[] { new[] { "horror" }, new[] { "hood", "shade" }, new[] { "shade", "skeleton", "skeleton" } }, new[] { new[] { "shade", "shade" }, new[] { "jack", "shade", "jack" } },
-            new[] { new[] { "shade", "shade" }, new[] { "horror" } }, new[] { new[] { "horror" }, new[] { "shade", "shade", "imp" } }, new[] { new[] { "shade", "shade" }, new[] { "horror" } }, new[] { new[] { "wisp", "wisp", "wisp" }, new[] { "shade", "bogman" }, new[] { "horror" } },
+            new[] { new[] { "shade" }, new[] { "bat", "bat" }, new[] { "bat", "bat", "bat" }, new[] { "shade", "bat" } },
+            new[] { new[] { "gorgon" }, new[] { "spider", "spider", "spider" }, new[] { "gorgon", "spider" } },
+            new[] { new[] { "horror" }, new[] { "hood", "hood" }, new[] { "skeleton", "skeleton", "skeleton" } },
+            new[] { new[] { "hedgewolf", "hedgewolf", "hedgewolf" }, new[] { "jack", "jack", "sprout" } },
+            new[] { new[] { "angler" }, new[] { "angler", "octo" }, new[] { "squid", "eel" } },
+            new[] { new[] { "tiger", "tiger" }, new[] { "troll", "troll" }, new[] { "wyrm", "imp" } },
+            new[] { new[] { "pterosaur", "pterosaur" }, new[] { "stalker", "trilobite" }, new[] { "trilobite", "trilobite", "trilobite" } },
+            new[] { new[] { "wisp", "wisp", "wisp" }, new[] { "naga", "wisp" }, new[] { "bogman", "wisp" } },
         };
         /// Who sits round the fire in a camp. The first one leads.
         public static readonly string[][][] Camps =
         {
-            new[] { new[] { "robber", "puff", "robber" } }, new[] { new[] { "shaman", "goblin", "goblin", "goblin" }, new[] { "robber", "robber", "stump" } }, new[] { new[] { "hood", "skeleton", "skeleton", "cultist" }, new[] { "knight", "goblin", "goblin", "shaman" } }, new[] { new[] { "robber", "robber", "robber" }, new[] { "robber", "goblin", "jack" } },
-            new[] { new[] { "corsair", "corsair", "corsair" }, new[] { "corsair", "octo", "corsair" } }, new[] { new[] { "harpy", "imp", "imp" }, new[] { "wyrm", "imp", "imp" } }, new[] { new[] { "brigand", "brigand", "brigand" }, new[] { "brigand", "viper", "brigand" } }, new[] { new[] { "bogman", "bogling", "bogling", "bogling" }, new[] { "hood", "mudling", "bogling" } },
+            new[] { new[] { "wharfrat", "ratarcher", "wharfrat" }, new[] { "ratarcher", "bilgerat", "wharfrat" } },
+            new[] { new[] { "shaman", "goblin", "goblin", "goblin" }, new[] { "twinblade", "goblin", "twinblade" } },
+            new[] { new[] { "hood", "skeleton", "skeleton", "cultist" }, new[] { "knight", "skeleton", "hood", "skeleton" } },
+            new[] { new[] { "jack", "sprout", "sprout", "jack" }, new[] { "cockatrice", "sporeling", "sporeling" } },
+            new[] { new[] { "corsair", "corsair", "corsair" }, new[] { "corsair", "lobster", "corsair" } },
+            new[] { new[] { "troll", "imp", "imp" }, new[] { "wyrm", "imp", "imp" } },
+            new[] { new[] { "brigand", "brigand", "brigand" }, new[] { "brigand", "viper", "brigand" } },
+            new[] { new[] { "bogman", "bogling", "bogling", "bogling" }, new[] { "naga", "mudling", "bogling" } },
         };
+        /// The outer Whisperwood is as gentle as the hills round Halewick, but other things live there.
+        static readonly string[][] Edge = new[] { new[] { "slime", "slime" }, new[] { "slime", "wasp" }, new[] { "wasp", "wasp" }, new[] { "mushroom", "slime" }, new[] { "stump", "stump" }, new[] { "thornback", "thornback" }, new[] { "thornback", "slime" }, new[] { "stump", "wasp" } }, EdgeNight = new[] { new[] { "wasp", "wasp", "wasp" }, new[] { "stump", "thornback" }, new[] { "robber" } }, EdgeCamp = new[] { new[] { "robber", "robber" }, new[] { "robber", "stump", "robber" } };
+        static bool Outer(int tier, string scene) => tier == 0 && (scene ?? Attraction.Region) == "Whisperwood";
+        /// Who is about by day, after dark and round the fire, in this kind of country and in this place.
+        public static string[][] Wilds(int tier, string scene = null) => Outer(tier, scene) ? Edge : Encounters[tier]; public static string[][] Dark(int tier) => Outer(tier, null) ? EdgeNight : Nights[tier]; public static string[][] Camp(int tier) => Outer(tier, null) ? EdgeCamp : Camps[tier];
+        public static (string mother, string young, string name) Nest(int tier) => Outer(tier, null) ? ("mushroom", "slime", "Old Mother Redcap") : Nests[tier];
         /// The mother of a nest, the young she calls, and what people call her.
-        public static readonly (string mother, string young, string name)[] Nests = { ("mushroom", "puff", "Old Mother Redcap"), ("spider", "spider", "The Broodmother"), ("eye", "eye", "The Many-Eyed"), ("jack", "sprout", "Mother Gourd"), ("octo", "octo", "The Tide Brood"), ("icegolem", "imp", "The Rime Heart"), ("scorpion", "scorpion", "The Well Matron"), ("leech", "leech", "The Bloated One") };
+        public static readonly (string mother, string young, string name)[] Nests = { ("bilgerat", "bilgerat", "The Queen of the Bilges"), ("spider", "spider", "The Broodmother"), ("eye", "eye", "The Many-Eyed"), ("jack", "sprout", "Mother Gourd"), ("octo", "octo", "The Tide Brood"), ("icegolem", "imp", "The Rime Heart"), ("scorpion", "scorpion", "The Well Matron"), ("leech", "leech", "The Bloated One") };
         /// Beasts with a price on their heads.
         public static readonly (string foe, string trait, string name)[][] Wanted =
         {
-            new[] { ("slime", "Splitting", "Old Jellyback"), ("wasp", "Swift", "The Tax Collector"), ("robber", "Swift", "Light-Fingered Nan") }, new[] { ("goblin", "Bloodfed", "Grin the Biter"), ("spider", "Swift", "Eightpenny"), ("snapper", "Ember", "The Hungry Rose") }, new[] { ("skeleton", "Stoneclad", "The Late Sergeant"), ("cultist", "Storm", "Brother Ashmouth"), ("knight", "Stoneclad", "Sir Dented") },
-            new[] { ("jack", "Ember", "Lantern Tom"), ("robber", "Bloodfed", "Red Kerchief"), ("sporeling", "Splitting", "Uncle Damp") }, new[] { ("serpent", "Storm", "The Undertaker"), ("corsair", "Swift", "Quick Marrow"), ("octo", "Bloodfed", "Eight-Handed Jim") }, new[] { ("drake", "Storm", "Whitewing"), ("harpy", "Swift", "The Widow of the Pass"), ("icegolem", "Stoneclad", "Grandfather Glacier") },
-            new[] { ("stalker", "Bloodfed", "The Noon Shadow"), ("brigand", "Ember", "Cinder Hassan"), ("viper", "Swift", "Needlework") }, new[] { ("bogman", "Stoneclad", "The First Peatcutter"), ("wisp", "Storm", "Aunt Candle"), ("mudling", "Splitting", "Lord Puddle") },
+            new[] { ("wharfrat", "Stoneclad", "Captain Whiskers"), ("bilgerat", "Splitting", "The Tax Collector"), ("ratarcher", "Swift", "Light-Fingered Nan") }, new[] { ("goblin", "Bloodfed", "Grin the Biter"), ("spider", "Swift", "Eightpenny"), ("snapper", "Ember", "The Hungry Rose") }, new[] { ("skeleton", "Stoneclad", "The Late Sergeant"), ("cultist", "Storm", "Brother Ashmouth"), ("knight", "Stoneclad", "Sir Dented") },
+            new[] { ("jack", "Ember", "Lantern Tom"), ("hedgewolf", "Bloodfed", "Old Greyback"), ("sporeling", "Splitting", "Uncle Damp") }, new[] { ("serpent", "Storm", "The Undertaker"), ("corsair", "Swift", "Quick Marrow"), ("lobster", "Stoneclad", "Iron Meg") }, new[] { ("drake", "Storm", "Whitewing"), ("tiger", "Swift", "The Widow of the Pass"), ("icegolem", "Stoneclad", "Grandfather Glacier") },
+            new[] { ("stalker", "Bloodfed", "The Noon Shadow"), ("brigand", "Ember", "Cinder Hassan"), ("viper", "Swift", "Needlework") }, new[] { ("bogman", "Stoneclad", "The First Peatcutter"), ("wisp", "Storm", "Aunt Candle"), ("naga", "Swift", "The Reed Bride") },
         };
-        public static readonly string[] Lands = { "the hills and the outer wood", "the deep Whisperwood", "the old ruins", "Greenhollow", "the Saltcove shore", "the Frostpeak slopes", "the Suncleft dunes", "the Fenmere" };
+        public static readonly string[] Lands = { "the hills round Halewick", "the deep Whisperwood", "the old ruins", "Greenhollow", "the Saltcove shore", "the Frostpeak slopes", "the Suncleft dunes", "the Fenmere" };
 
         static void Life()
         {
@@ -91,22 +109,47 @@ namespace RPG
             I(Meal("c_fish", "Grilled Fish", 40, "Crisp skin, a little smoke. Restores 140 HP.", 140, 0, "vigour")); I(Meal("c_skewer", "Forager's Skewer", 45, "Whatever the hedge had. Restores 90 HP and 15 SP.", 90, 15, "might")); I(Meal("c_chowder", "Harbour Chowder", 90, "Thick enough to stand a spoon in. Restores 240 HP and 20 SP.", 240, 20, "ward")); I(Meal("c_pie", "Bramble Pie", 50, "Best eaten running. Restores 110 HP.", 110, 0, "haste")); I(Meal("c_tea", "Moonherb Tea", 60, "Clears the head. Restores 45 SP.", 0, 45, "wisdom")); I(Meal("c_cake", "Date Cake", 70, "They say it is lucky. Restores 130 HP and 10 SP.", 130, 10, "fortune"));
 
             void E(EnemyDef e, int tier, string walk, float height, string voice, string style, Color shot = default, float fill = 1, float foot = 0) { e.tier = tier; e.walk = walk; e.height = height; e.voice = voice; e.style = style; e.shot = shot; e.fill = fill; e.foot = foot; Enemies[e.id] = e; } Color C(float r, float g, float b) => new Color(r, g, b);
-            E(Foe("puff", "Hopping Puff", "@Poprigunchik-01", 34, 15, 8, 2, 12, 1, 11, 7, W(Element.Bow, Element.Fire, Element.Sword), "w_berry", .3f), 0, "Poprigunchik-01", .62f, "m_slime", "burst", C(1, .8f, .9f), .4f, .04f);
-            E(Foe("robber", "Masked Robber", "@Mask-M-01", 96, 17, 6, 5, 12, 3, 24, 24, W(Element.Staff, Element.Ice, Element.Sword), "potion", .35f, "Cheap Shot", 1.4f), 0, "Mask-M-01", 1.6f, "m_goblin", "leap", C(.9f, .3f, .35f));
-            E(Foe("shade", "Lost Shade", "@Cultist-01", 66, 8, 15, 3, 12, 2, 22, 13, W(Element.Light, Element.Fire), "ether", .2f, "Cold Hands", 1.3f), 0, "Cultist-01", 1.6f, "m_shade", "blink", C(.55f, .65f, 1)); Enemies["shade"].tint = new Color(.62f, .7f, 1.05f, .82f);
-            E(Foe("snapper", "Snapdragon", "@Flower-01", 190, 28, 14, 8, 6, 3, 30, 20, W(Element.Fire, Element.Sword), "herb", .4f, "Snap Shut", 1.5f), 1, "Flower-01", 1.75f, "m_beast", "lob", C(.85f, .35f, .6f)); Enemies["snapper"].rooted = true;
-            E(Foe("stump", "Walking Stump", "@Shrump-01", 175, 27, 6, 11, 8, 3, 28, 18, W(Element.Fire, Element.Staff), "w_nut", .6f), 1, "Shrump-01", .85f, "m_giant", "burrow", C(.7f, .5f, .3f), .46f);
-            E(Foe("sprout", "Grass Sprite", "@GrassSpirit-01", 120, 12, 25, 6, 11, 2, 22, 15, W(Element.Fire, Element.Ice), "herb", .35f, "Thistle Rain", 1.2f), 3, "GrassSpirit-01", 1.15f, "m_slime", "mend", C(.7f, 1, .4f), .82f);
-            E(Foe("hood", "Hooded Watcher", "@Cultist-01", 400, 20, 49, 13, 13, 3, 92, 50, W(Element.Light, Element.Sword), "ether", .45f, "Blue Flame", 1.5f), 2, "Cultist-01", 1.7f, "m_shade", "blink", C(.4f, .7f, 1));
-            E(Foe("corsair", "Corsair", "@Pirate-F-01", 380, 44, 14, 13, 14, 3, 70, 56, W(Element.Staff, Element.Fire, Element.Bow), "hipotion", .25f, "Boarding Leap", 1.4f), 4, "Pirate-F-01", 1.6f, "m_goblin", "leap", C(1, .7f, .3f));
+            E(Foe("puff", "Hopping Puff", "puff", 34, 15, 8, 2, 12, 1, 11, 7, W(Element.Bow, Element.Fire, Element.Sword), "w_berry", .3f), 0, null, .62f, "m_slime", "burst", C(1, .8f, .9f));
+            E(Foe("robber", "Masked Robber", "robber", 96, 17, 6, 5, 12, 3, 24, 24, W(Element.Staff, Element.Ice, Element.Sword), "potion", .35f, "Cheap Shot", 1.4f), 0, null, 1.6f, "m_goblin", "leap", C(.9f, .3f, .35f));
+            E(Foe("shade", "Lost Shade", "shade", 66, 8, 15, 3, 12, 2, 22, 13, W(Element.Light, Element.Fire), "ether", .2f, "Cold Hands", 1.3f), 0, null, 1.6f, "m_shade", "blink", C(.55f, .65f, 1)); Enemies["shade"].tint = new Color(.8f, .88f, 1.05f, .8f); Enemies["shade"].flies = true;
+            E(Foe("snapper", "Snapdragon", "snapper", 190, 28, 14, 8, 6, 3, 30, 20, W(Element.Fire, Element.Sword), "herb", .4f, "Snap Shut", 1.5f), 1, null, 1.75f, "m_beast", "lob", C(.85f, .35f, .6f)); Enemies["snapper"].rooted = true;
+            E(Foe("stump", "Walking Stump", "stump", 175, 27, 6, 11, 8, 3, 28, 18, W(Element.Fire, Element.Staff), "w_nut", .6f), 1, null, .85f, "m_giant", "burrow", C(.7f, .5f, .3f));
+            E(Foe("sprout", "Grass Sprite", "sprout", 120, 12, 25, 6, 11, 2, 22, 15, W(Element.Fire, Element.Ice), "herb", .35f, "Thistle Rain", 1.2f), 3, null, 1.15f, "m_slime", "mend", C(.7f, 1, .4f));
+            E(Foe("hood", "Hooded Watcher", "hood", 400, 20, 49, 13, 13, 3, 92, 50, W(Element.Light, Element.Sword), "ether", .45f, "Blue Flame", 1.5f), 2, null, 1.7f, "m_shade", "blink", C(.4f, .7f, 1));
+            E(Foe("corsair", "Corsair", "corsair", 380, 44, 14, 13, 14, 3, 70, 56, W(Element.Staff, Element.Fire, Element.Bow), "hipotion", .25f, "Boarding Leap", 1.4f), 4, null, 1.6f, "m_goblin", "leap", C(1, .7f, .3f));
             E(Foe("horror", "Night Horror", "horror", 900, 56, 30, 16, 11, 5, 190, 90, W(Element.Light, Element.Fire, Element.Bow), "core", .4f, "Howl", 1.4f, true), 2, null, 2.4f, "m_giant", "leap", C(.6f, .4f, 1));
             E(Foe("wyrm", "Storm Wyrm", "wyrm", 900, 60, 66, 21, 14, 4, 230, 130, W(Element.Ice, Element.Bow, Element.Staff), "scale", .5f, "Forked Sky", 1.3f, true), 5, null, 2.5f, "m_beast", "lob", C(.7f, .85f, 1));
-            E(Foe("thief", "Purse Goblin", "goblin", 130, 14, 6, 6, 18, 2, 30, 160, W(Element.Bow, Element.Ice), "oldmap", .5f), 0, null, 1.2f, "m_goblin", "thief"); Enemies["thief"].tint = C(1.25f, 1.05f, .5f);
+            E(Foe("thief", "Cutpurse Rat", "cutpurse", 130, 14, 6, 6, 18, 2, 30, 160, W(Element.Bow, Element.Ice), "oldmap", .5f), 0, null, 1.2f, "m_rat", "thief");
+            // round Halewick
+            E(Foe("bilgerat", "Bilge Rat", "bilgerat", 58, 14, 4, 3, 11, 2, 14, 7, W(Element.Fire, Element.Sword), "w_nut", .3f), 0, null, .95f, "m_rat", "leap");
+            E(Foe("wharfrat", "Wharf Rat", "wharfrat", 72, 15, 6, 6, 9, 3, 18, 13, W(Element.Staff, Element.Fire), "potion", .25f, "Cheap Shot", 1.3f), 0, null, 1.25f, "m_rat", "guard");
+            E(Foe("ratarcher", "Rat Bowman", "ratarcher", 54, 10, 15, 3, 11, 2, 18, 13, W(Element.Sword, Element.Bow), "potion", .25f), 0, null, 1.15f, "m_rat", null, C(1, .85f, .6f));
+            E(Foe("bat", "Belfry Bat", "bat", 40, 13, 6, 2, 16, 1, 13, 6, W(Element.Bow, Element.Light), "chitin", .2f), 0, null, .95f, "m_rat", "orbit"); Enemies["bat"].flies = true;
+            // the wood
+            E(Foe("thornback", "Thornback", "thornback", 74, 15, 5, 7, 7, 3, 18, 10, W(Element.Staff, Element.Ice), "chitin", .4f), 0, null, 1, "m_beast", "guard");
+            E(Foe("twinblade", "Goblin Cutter", "twinblade", 150, 30, 5, 6, 14, 3, 28, 22, W(Element.Staff, Element.Bow, Element.Ice), "ear", .7f, "Cheap Shot", 1.4f), 1, null, 1.3f, "m_goblin", "leap");
+            E(Foe("gorgon", "Tanglemane", "gorgon", 230, 22, 30, 9, 9, 4, 46, 32, W(Element.Fire, Element.Light, Element.Sword), "ether", .4f, "Hex Bolt", 1.4f), 1, null, 2.1f, "m_shade", "blink", C(1, .8f, .35f)); Enemies["gorgon"].flies = true;
+            // farm country
+            E(Foe("cockatrice", "Barnyard Cockatrice", "cockatrice", 175, 29, 14, 8, 13, 3, 30, 22, W(Element.Bow, Element.Ice, Element.Sword), "feather", .4f, "Diving Talon", 1.4f), 3, null, 1.55f, "m_beast", "leap");
+            E(Foe("hedgewolf", "Hedge Wolf", "hedgewolf", 150, 30, 6, 7, 15, 2, 28, 18, W(Element.Fire, Element.Sword), "bone", .3f), 3, null, 1.3f, "m_beast", "orbit");
+            // the shore
+            E(Foe("lobster", "Helmet Lobster", "lobster", 360, 42, 12, 20, 8, 4, 62, 40, W(Element.Staff, Element.Fire), "w_shell", .5f, "Snap Shut", 1.4f), 4, null, 1.15f, "m_bug", "guard");
+            E(Foe("starfish", "Tin Star", "starfish", 260, 38, 20, 12, 12, 2, 50, 30, W(Element.Dagger, Element.Sword, Element.Fire), "w_shell", .6f), 4, null, 1.2f, "m_slime", "burst", C(.8f, .6f, 1));
+            E(Foe("squid", "Ironclad Squid", "squid", 520, 34, 46, 17, 10, 4, 96, 58, W(Element.Fire, Element.Bow), "tentacle", .7f, "Undertow", 1.4f), 4, null, 2, "m_slime", "lob", C(.35f, .35f, .5f)); Enemies["squid"].flies = true;
+            E(Foe("angler", "Deep Angler", "angler", 600, 50, 40, 15, 12, 4, 120, 70, W(Element.Light, Element.Fire), "tentacle", .5f, "Baleful Gaze", 1.3f, true), 4, null, 2, "m_beast", "blink", C(.7f, 1, .9f)); Enemies["angler"].flies = true;
+            // the snow
+            E(Foe("tiger", "Snow Tiger", "tiger", 620, 70, 16, 17, 18, 3, 140, 74, W(Element.Fire, Element.Dagger, Element.Bow), "ice", .3f), 5, null, 1.15f, "m_beast", "leap");
+            E(Foe("troll", "Fell Troll", "troll", 980, 72, 14, 26, 9, 5, 200, 110, W(Element.Fire, Element.Light), "hipotion", .4f, "Heavy Lunge", 1.4f), 5, null, 2.3f, "m_giant", "guard");
+            // the desert
+            E(Foe("pterosaur", "Bonewing", "pterosaur", 600, 56, 20, 13, 17, 3, 96, 54, W(Element.Staff, Element.Bow), "bone", .7f, "Diving Talon", 1.4f), 6, null, 1.8f, "m_beast", "orbit"); Enemies["pterosaur"].flies = true;
+            E(Foe("trilobite", "Stone Louse", "trilobite", 420, 42, 12, 24, 10, 3, 60, 34, W(Element.Staff, Element.Ice), "chitin", .5f), 6, null, .8f, "m_bug", "burrow");
+            // the marsh
+            E(Foe("naga", "Reed Naga", "naga", 700, 44, 44, 15, 14, 4, 108, 64, W(Element.Ice, Element.Fire, Element.Sword), "ether", .4f, "Sinking Mire", 1.2f), 7, null, 1.9f, "m_beast", "lob", C(.5f, 1, .6f));
+            E(Foe("gharial", "Gharial Bones", "gharial", 780, 52, 14, 17, 10, 4, 98, 52, W(Element.Staff, Element.Light), "bone", .9f, "Snap Shut", 1.4f), 7, null, 1.15f, "m_beast", "burrow");
+            E(Foe("turtle", "Mire Turtle", "turtle", 560, 40, 12, 28, 5, 4, 74, 42, W(Element.Staff, Element.Fire), "herb", .5f), 7, null, 1, "m_giant", "guard");
             void Way(string style, params string[] ids) { foreach (var i in ids) Enemies[i].style = style; }
             Way("orbit", "wasp"); Way("leap", "spider", "goblin", "stalker"); Way("mend", "shaman"); Way("guard", "knight", "mudling"); Way("lob", "jack", "octo", "mushroom"); Way("blink", "cultist", "wisp"); Way("burrow", "scorpion", "leech"); Enemies["slime"].split = true;
-            void Place(string where, params string[] ids) { foreach (var i in ids) Enemies[i].place = where; } Place("Camps by the road", "robber"); Place("Anywhere, after dark", "shade", "horror"); Place("The Whisperwood", "puff", "snapper", "stump"); Place("Greenhollow", "sprout"); Place("The old ruins", "hood"); Place("Saltcove", "corsair"); Place("Frostpeak", "wyrm"); Place("Wherever you have gold", "thief");
-            void More(int tier, params string[][] g) => Encounters[tier] = Encounters[tier].Concat(g).ToArray();
-            More(0, new[] { "puff", "puff" }, new[] { "slime", "slime", "puff" }); More(1, new[] { "snapper", "wasp" }, new[] { "stump", "stump" }, new[] { "goblin", "goblin", "stump" }); More(2, new[] { "hood", "skeleton" }, new[] { "hood", "eye" }); More(3, new[] { "sprout", "jack" }, new[] { "snapper", "sprout" }, new[] { "puff", "puff", "sprout" }); More(4, new[] { "corsair", "corsair" }, new[] { "octo", "corsair" }); More(5, new[] { "wyrm" }, new[] { "imp", "imp", "harpy" }); More(6, new[] { "scorpion", "scorpion", "scorpion" }, new[] { "brigand", "viper" }); More(7, new[] { "stump", "bogling" }, new[] { "snapper", "leech" });
+            void Place(string where, params string[] ids) { foreach (var i in ids) Enemies[i].place = where; } Place("Camps in the outer wood", "robber"); Place("Round Halewick, after dark", "shade", "bat"); Place("The old ruins, after dark", "horror"); Place("Round Halewick", "puff", "bilgerat", "wharfrat", "ratarcher"); Place("The outer Whisperwood", "stump", "thornback"); Place("The deep Whisperwood", "snapper", "twinblade"); Place("The deep Whisperwood, after dark", "gorgon"); Place("Greenhollow", "sprout", "cockatrice", "hedgewolf"); Place("The old ruins", "hood"); Place("Saltcove", "corsair", "lobster", "starfish", "squid"); Place("Saltcove, after dark", "angler"); Place("Frostpeak", "wyrm", "tiger", "troll"); Place("Suncleft", "pterosaur", "trilobite"); Place("The Fenmere", "naga", "gharial", "turtle"); Place("Wherever you have gold", "thief");
         }
     }
 }

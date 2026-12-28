@@ -32,7 +32,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 4c7ee1a0c7e1f9649a5fa86d1d070997, type: 3}
+        m_Texture: {fileID: 2800000, guid: 3c664ba0e5d4a4e4c925ef1dad9af1e4, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OcclusionMap:

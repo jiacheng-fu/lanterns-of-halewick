@@ -4,6 +4,13 @@ using System.Collections.Generic; using System.Linq; using RPG; using UnityEdito
 public static partial class WorldBuilder
 {
     static readonly Vector3 IsleLand = new Vector3(181.6f, 3.2f, 282);
+    /// Captain Wren's boat at the pier: a stout hull with a mast, a furled sail and a pennant, so it is never taken for the rowing boat.
+    static void Ferry(Vector3 at)
+    {
+        var g = new GameObject("Wren's ferry"); g.transform.SetParent(root); g.transform.position = at; var hull = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Pack + "Boat1.prefab"), g.transform); hull.transform.localPosition = Vector3.zero; hull.transform.localScale *= 1.55f; foreach (var c in hull.GetComponentsInChildren<Collider>()) c.enabled = false;
+        var k = new Dresser { one = true }; var f = Vector3.forward; k.Box(Bit.Bark, Bit.Bark, at + Vector3.up * .1f, .17f, 5.2f, .17f, f); k.Box(Bit.Bark, Bit.Bark, at + new Vector3(0, 3.9f, .12f), 3, .11f, .11f, f); for (int i = 0; i < 6; i++) { k.Box(Bit.Cloth, Bit.Cloth, at + new Vector3(-1.2f + i * .48f, 3.6f + (i % 2) * .03f, .14f), .46f, .32f, .3f, f); k.Box(Bit.Rope, Bit.Rope, at + new Vector3(-1.44f + i * .48f, 3.58f, .14f), .04f, .4f, .34f, f); }
+        k.Quad(Bit.RedCloth, at + new Vector3(-.5f, 5.05f, .1f), Vector3.left * .45f, Vector3.up * .2f, f, true); foreach (int e in new[] { -1, 1 }) { var a = at + new Vector3(0, 4.7f, 0); var b = at + new Vector3(0, .7f, e * 2.6f); k.Quad(Bit.Rope, (a + b) / 2, (a - b) / 2, Vector3.right * .02f, Vector3.right, true); k.Quad(Bit.Rope, (a + b) / 2, (a - b) / 2, Vector3.Cross(a - b, Vector3.right).normalized * .02f, f, true); } var m = k.Finish("Rigging"); m.transform.SetParent(g.transform, true); foreach (var t in g.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
+    }
     static void Isle()
     {
         var home = anchor; var near = home; if (NavMesh.SamplePosition(new Vector3(191.5f, 2.2f, 199), out var dl, 6, NavMesh.AllAreas)) near = dl.position;

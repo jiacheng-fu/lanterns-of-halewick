@@ -48,7 +48,7 @@ public static partial class WorldBuilder
         var g = k.Done($"House {st.id} {x:0} {z:0}", scenery); g.transform.SetPositionAndRotation(new Vector3(x, ground, z), Quaternion.Euler(0, front, 0)); g.transform.localScale = Vector3.one * s; var b = g.AddComponent<BoxCollider>(); b.center = new Vector3(0, top / 2 - .2f, 0); b.size = new Vector3(w + .2f, top + 1.2f, d + .2f); if (room) { var r = g.AddComponent<BoxCollider>(); r.center = new Vector3(0, top + 1.5f, -d * .25f); r.size = new Vector3(w * .9f, 2.4f, d * .5f); } houses.Add(g);
         var step = g.transform.TransformPoint(new Vector3(at, 0, d / 2f + .9f)); doors.Add(step); if (kind == "") boards.Add(step);
         // what people keep on their roofs and over their doors; made later, when the cloth is sewn
-        var turn = g.transform.rotation; var f0 = turn * Vector3.forward; var right = turn * Vector3.right; Vector3 On(float a, float y, float c) => g.transform.TransformPoint(new Vector3(a, y, c)); var bit = pick % 2 == 0 ? Bit.RedCloth : pick % 3 == 0 ? Bit.Mat : Bit.Cloth;
+        var turn = g.transform.rotation; var f0 = turn * Vector3.forward; var right = turn * Vector3.right; Vector3 On(float a, float y, float c) => g.transform.TransformPoint(new Vector3(a, y, c)); var bit = pick % 2 == 0 ? Bit.Spice : pick % 3 == 0 ? Bit.Mat : Bit.Cloth;
         soft.Add(n =>
         {
             n.Hang("Roof things", false, g.transform); float back = room ? d * .22f : 0;

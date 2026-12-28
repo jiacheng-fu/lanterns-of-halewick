@@ -16,6 +16,15 @@ Character sprites and portraits: "24x32 characters with faces (big pack)"
   Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: background removed, sheets and portraits separated. Attack, casting and hurt
   poses for the four heroes were made from the walking frames (Tools/make_battle_art.py).
 
+More townspeople and their portraits: "24x32 black character pack" and "Edited and extended 24x32 character pack"
+  by diamonddmgirl, based on the pack by Svetlana Kushnariova above
+  https://opengameart.org/content/24x32-black-character-pack
+  https://opengameart.org/content/edited-and-extended-24x32-character-pack
+  Licence: CC-BY 3.0 / OGA-BY 3.0. Changes: sheets and portraits separated; some have clothes and hair in other colours
+  (Tools/make_folk_art.py).
+  The townspeople of each region are made from both packs above: clothes and hair in the colours of the place, with hats, hoods,
+  scarves and turbans drawn for this game (Tools/make_region_folk.py). Same licences as the originals.
+
 Monster sprites by Stephen Challener (Redshrike), hosted by OpenGameArt.org
   https://opengameart.org/content/10-basic-rpg-enemies
   https://opengameart.org/content/10-basic-rpg-enemies-the-goblin-supplement
@@ -29,10 +38,29 @@ More monster sprites, by Redshrike, MrBeast, Surt, Blarumyrran, Sharm and Zabin
   https://opengameart.org/content/rpg-enemies-11-dragons
   Licence: CC-BY 3.0. Changes: sheets separated, backgrounds removed, some recoloured.
 
-The desert monsters are made from the monster sprites above: recoloured, and for the Well Scorpion also given claws and a tail
-  (Tools/make_desert_art.py). Same licences as the originals.
-The marsh monsters are recoloured from the monster sprites above, except the marsh light, which was drawn for this game
-  (Tools/make_fen_art.py). Same licences as the originals.
+Monsters of the regions
+  "Fossil (Undead) RPG Enemy Sprites" and "Helmetfish part 1", by Stephen Challener (Redshrike), hosted by OpenGameArt.org
+    https://opengameart.org/content/fossil-undead-rpg-enemy-sprites
+    https://opengameart.org/content/helmetfish-part-1
+    Licence: CC-BY 3.0 / OGA-BY 3.0
+  "3 RPG Enemy Remixes", by Stephen "Redshrike" Challener, 5hiroi (concepts), Heather Lee Harvey (EmeraldActivities.com), OpenGameArt.org
+    https://opengameart.org/content/3-rpg-enemy-remixes
+    Licence: CC-BY 3.0
+  "Rat men (RPG enemies)", by MrBeast and Redshrike
+    https://opengameart.org/content/rat-men-rpg-enemies
+    Licence: CC-BY 3.0
+  "10 Fantasy RPG Enemies" and "10 More Fantasy RPG Enemies (plus a boss)", by Charles Gabriel (Antifarea)
+    https://opengameart.org/content/10-fantasy-rpg-enemies
+    https://opengameart.org/content/10-more-fantasy-rpg-enemies-plus-a-boss
+    Licence: CC-BY 3.0
+  Changes to all of these: sheets separated, backgrounds removed, some cut and recoloured.
+  Five more (the puffs, sprouts, stumps, snappers and the hooded one) are from the character pack by Svetlana Kushnariova above.
+
+All monsters were also given moving pictures (standing, walking, striking, being hit), made from the still pictures above
+  (Tools/make_monster_moves.py). Same licences as the originals. The straw man was drawn for this game.
+
+The Well Scorpion was given claws and a tail (Tools/make_desert_art.py), and the marsh light was drawn for this game
+  (Tools/make_fen_art.py). Some of the desert and marsh monsters are recoloured from the monster sprites above. Same licences as the originals.
 
 Farm animals: "LPC style farm animals" by Daniel Eddeland
   https://opengameart.org/content/lpc-style-farm-animals
@@ -51,7 +79,27 @@ Map and journal badges: icons by Delapouite (door, signpost, canoe, tent, dolmen
   boot prints, web, prayer, campfire, scroll and others).
   https://game-icons.net
   Licence: CC-BY 3.0. Changes: recoloured and set in badges and pins (Tools/make_map_marks.py).
-Music by Juhani Junkala, cynicmusic, Zane Little Music, Brandon Morris and yd. CC0.
+Music
+  Port Halewick by day: "Market on the Sea", composed by Jonathan Shaw (www.jshaw.co.uk). CC-BY 3.0
+    https://opengameart.org/content/market-on-the-sea-rpg-orchestral-essentials-village-music
+  Port Halewick by night: "In Tranquil Spring", composed by Jonathan Shaw (www.jshaw.co.uk). CC-BY 3.0
+    https://opengameart.org/content/in-tranquil-spring-rpg-orchestral-essentials
+  Fights in Greenhollow: "A Fight in the Fields", composed by Jonathan Shaw (www.jshaw.co.uk). CC-BY 3.0
+    https://opengameart.org/content/a-fight-in-the-fields-rpg-orchestral-essentials-combat-music
+  Fights in Saltcove: "Blackmoor Tides", by Matthew Pablo (www.matthewpablo.com). CC-BY 3.0
+    https://opengameart.org/content/blackmoor-tides-epic-pirate-battle-theme
+  Fights on Frostpeak: "Battle in the winter", by Johan Brodd (jobromedia). CC-BY 3.0 / OGA-BY 3.0
+    https://opengameart.org/content/battle-in-the-winter
+  Fights in the desert: "The Eternal Sands", by HitCtrl. CC-BY 3.0
+    https://opengameart.org/content/fantasy-music-the-eternal-sands
+  Fights in the marsh: "Drums in the Deepwood", by Elyvilon. CC-BY 4.0
+    https://opengameart.org/content/dark-forest-tribal-troll-folk-shamanic-music-drums-in-the-deepwood
+  Fights in the Whisperwood: "Medieval: Battle", by RandomMind. CC0
+    https://opengameart.org/content/medieval-battle
+  Fights in the ruins: "Fighting Is Not an Option", by cleytonkauffman. CC0
+    https://opengameart.org/content/rpg-battle-theme-ii
+  Changes to all of these: cut to a loop, loudness matched, made smaller.
+Other music by Juhani Junkala, cynicmusic, Zane Little Music, Brandon Morris and yd. CC0.
   The desert: https://opengameart.org/content/desert-theme by yd. Changes: made louder.
   The marsh: https://opengameart.org/content/calm-theme by pebonius. CC0. Changes: made louder.
   Marsh background sound: https://opengameart.org/content/swamp-environment-audio by LokiF. CC0. Changes: made louder.
@@ -60,4 +108,6 @@ Weapon, spell and hit effects were drawn for this game (Tools/make_battle_art.py
 Fonts: Almendra by Ana Sanfelippo and Alegreya by Juan Pablo del Peral. SIL Open Font License.
 
 CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/
+CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
+OGA-BY 3.0: https://static.opengameart.org/OGA-BY-3.0.txt
 CC0: https://creativecommons.org/publicdomain/zero/1.0/

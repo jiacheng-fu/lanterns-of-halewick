@@ -20,7 +20,7 @@ namespace RPG
         bool Near(Vector3 at, float r) => doors.Any(d => (d - at).sqrMagnitude < r * r) || Attraction.All.Any(a => (a.Position - at).sqrMagnitude < r * r);
         void Update()
         {
-            var p = PlayerController.I; if (!p || Quiet || Game.I.Busy || Game.I.Fighting || Boat.Current || Thief || Seeker.Playing || (wait -= Time.deltaTime) > 0) return; wait = 6; if (!Crowd.Town(p.transform.position)) { if (!Trader && S.Fresh("packman", 7) && Random.value < .4f) Peddle(); return; } if (S.gold < 30 || DayNight.Hour < 7 || DayNight.Hour > 21 || !S.Fresh("pick", 11)) return; Robbery();
+            var p = PlayerController.I; if (!p || Quiet || !S.Done("m2") || Game.I.Busy || Game.I.Fighting || Boat.Current || Thief || Seeker.Playing || (wait -= Time.deltaTime) > 0) return; wait = 6; if (!Crowd.Town(p.transform.position)) { if (!Trader && S.Fresh("packman", 7) && Random.value < .4f) Peddle(); return; } if (S.gold < 30 || DayNight.Hour < 7 || DayNight.Hour > 21 || !S.Fresh("pick", 11)) return; Robbery();
         }
         public Packman Trader { get; private set; }
         /// A packman comes along the road.
@@ -30,7 +30,7 @@ namespace RPG
         {
             var me = PlayerController.I.transform.position; for (int i = 0; i < 90; i++)
             {
-                var o = Random.insideUnitCircle.normalized * Random.Range(5, 13f); if (!Free(me + new Vector3(o.x, 0, o.y), i < 40 ? .5f : .2f, out var at) || !Zone.Reachable(me, at)) continue; S.Stamp("pick"); var victim = Person("Robbed", new[] { "Noble-F-01", "Old-F-001", "Adult-M-006", "Noble-F-02", "Old-M-001" }[Random.Range(0, 5)], at, transform, out _); Destroy(victim.gameObject, 70);
+                var o = Random.insideUnitCircle.normalized * Random.Range(5, 13f); if (!Free(me + new Vector3(o.x, 0, o.y), i < 40 ? .5f : .2f, out var at) || !Zone.Reachable(me, at)) continue; S.Stamp("pick"); var victim = Person("Robbed", Looks.Pick(Attraction.Region == "game" && Random.value < .4f ? Looks.Rich : Looks.Folk(Attraction.Region), at), at, transform, out _); Destroy(victim.gameObject, 70);
                 var g = new GameObject("Pickpocket"); g.transform.SetParent(transform); g.transform.position = Zone.Snap(at + (at - me).normalized * 1.8f, 1, out var off) && Combat.Clear(at, off) ? off : at; Thief = g.AddComponent<Runner>(); Thief.from = at; Thief.crier = victim; CombatHud.Say(at + Vector3.up * 1.2f, "My purse! Stop them!", new Color(1, .75f, .55f)); Sound.Play("encounter", .45f); UI.Toast("Stop the pickpocket!", "gold"); return true;
             }
             return false;

@@ -13,7 +13,8 @@ namespace RPG
         UnityEngine.AI.NavMeshAgent feet; bool walks; static readonly RaycastHit[] under = new RaycastHit[12]; SpriteRenderer sr; string loaded; float clock, idle, phase, glance, stand; int row = 2, home = 2;
         static readonly int[] cycle = { 0, 1, 2, 1 };
 
-        void OnEnable() { sr = GetComponent<SpriteRenderer>(); sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; sr.receiveShadows = true; loaded = null; phase = Random.value * 6; glance = Random.Range(2f, 7f); Apply(1); }
+        public static readonly HashSet<CharacterSprite> All = new HashSet<CharacterSprite>(); void OnDisable() => All.Remove(this);
+        void OnEnable() { All.Add(this); sr = GetComponent<SpriteRenderer>(); sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; sr.receiveShadows = true; loaded = null; phase = Random.value * 6; glance = Random.Range(2f, 7f); Apply(1); }
         void Apply(int frame)
         {
             if (!sr) return; if (material != null && sr.sharedMaterial != material) sr.sharedMaterial = material;

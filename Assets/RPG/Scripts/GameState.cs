@@ -75,14 +75,15 @@ namespace RPG
         public List<ItemStack> items = new List<ItemStack>();
         public List<QuestState> quests = new List<QuestState>();
         public List<string> flags = new List<string>();
-        public string zone = "game"; public Vector3 pos; public bool hasPos;
+        /// Things in the bag nobody has looked at yet.
+        public List<string> news = new List<string>(); public string zone = "game"; public Vector3 pos; public bool hasPos;
 
         public static event Action Changed;
         public static void Notify() => Changed?.Invoke();
 
         public static GameState NewGame()
         {
-            var s = new GameState(); s.party.Add(Member.Create("rowan", 1)); s.Add("potion", 3); return s;
+            var s = new GameState(); s.party.Add(Member.Create("rowan", 1)); s.Add("potion", 3); s.news.Clear(); return s;
         }
 
         public Member Party(string id) => party.FirstOrDefault(m => m.id == id);
@@ -93,7 +94,7 @@ namespace RPG
         {
             if (!GameData.Items.ContainsKey(id)) throw new ArgumentException("Unknown item " + id);
             var s = items.FirstOrDefault(i => i.id == id);
-            if (s == null) items.Add(new ItemStack { id = id, count = n }); else s.count += n;
+            if (s == null) { items.Add(new ItemStack { id = id, count = n }); if (!news.Contains(id)) news.Add(id); } else s.count += n;
             Notify();
         }
         public bool Remove(string id, int n = 1)
@@ -110,12 +111,12 @@ namespace RPG
         public bool Equip(Member m, string id)
         {
             var it = GameData.Items[id];
-            if (!CanEquip(m, it) || !Remove(id)) return false;
+            if (!CanEquip(m, it) || !Remove(id)) return false; news.Remove(id);
             string old;
             if (it.kind == ItemKind.Weapon) { old = m.weapon; m.weapon = id; }
             else if (it.kind == ItemKind.Armor) { old = m.armor; m.armor = id; }
             else { old = m.charm; m.charm = id; }
-            if (!string.IsNullOrEmpty(old)) Add(old);
+            if (!string.IsNullOrEmpty(old)) { Add(old); news.Remove(old); }
             m.Clamp(); Notify(); return true;
         }
 
@@ -142,7 +143,7 @@ namespace RPG
         public int Progress(QuestDef q, int g)
         {
             var o = q.goals[g];
-            return Mathf.Min(o.count, o.goal == Goal.Collect ? Count(o.target) : Q(q.id)?.progress[g] ?? 0);
+            return Mathf.Min(o.count, o.goal == Goal.Light ? Tale.Lamps.Count(l => Done(l.quest)) : o.goal == Goal.Collect ? Count(o.target) : Q(q.id)?.progress[g] ?? 0);
         }
         public bool Ready(QuestDef q) => Active(q.id) && Enumerable.Range(0, q.goals.Length).All(g => Progress(q, g) >= q.goals[g].count);
 
@@ -187,18 +188,23 @@ namespace RPG
 
         // ---- saving ----
         /// Runs inside the editor, tests included, keep their save in their own project folder. Only the finished game touches the player's file.
-        public static string SavePath => Application.isEditor ? Path.Combine(Application.dataPath, "..", "Logs", "editor save.json") : Path.Combine(Application.persistentDataPath, "save.json");
-        static string Spare => SavePath + ".bak"; public static bool HasSave => File.Exists(SavePath) || File.Exists(Spare);
+        /// The first game keeps the name it always had. The second and third have a number.
+        public static string PathOf(int slot) { string n = slot > 1 ? slot.ToString() : ""; return Application.isEditor ? Path.Combine(Application.dataPath, "..", "Logs", "editor save" + n + ".json") : Path.Combine(Application.persistentDataPath, "save" + n + ".json"); }
+        public static int Slot = 1; public static string SavePath => PathOf(Slot);
+        public static DateTime? Written(int slot) { foreach (var p in new[] { PathOf(slot), PathOf(slot) + ".bak" }) if (File.Exists(p)) return File.GetLastWriteTime(p); return null; }
+        public static void Erase(int slot) { foreach (var p in new[] { PathOf(slot), PathOf(slot) + ".bak" }) try { if (File.Exists(p)) File.Delete(p); } catch (Exception e) { Debug.LogWarning("Could not erase: " + e.Message); } }
+        static string Spare => SavePath + ".bak"; public static bool HasSave => Slots.Used > 0;
         public void Save()
         {
             var tmp = SavePath + ".tmp"; File.WriteAllText(tmp, JsonUtility.ToJson(this, true));
             if (File.Exists(SavePath)) File.Replace(tmp, SavePath, Spare); else File.Move(tmp, SavePath);
         }
-        public static GameState Load()
+        public static GameState Load() => Load(Slot);
+        public static GameState Load(int slot)
         {
-            foreach (var path in new[] { SavePath, Spare })   // the one before last, if the last one is damaged
+            foreach (var path in new[] { PathOf(slot), PathOf(slot) + ".bak" })   // the one before last, if the last one is damaged
             {
-                try { if (!File.Exists(path)) continue; var s = JsonUtility.FromJson<GameState>(File.ReadAllText(path)); if (s != null && s.party.Count > 0) return s; }
+                try { if (!File.Exists(path)) continue; var s = JsonUtility.FromJson<GameState>(File.ReadAllText(path)); if (s != null && s.party.Count > 0) { Tale.Mend(s); return s; } }
                 catch (Exception e) { Debug.LogWarning("Could not read save: " + e.Message); }
             }
             return null;

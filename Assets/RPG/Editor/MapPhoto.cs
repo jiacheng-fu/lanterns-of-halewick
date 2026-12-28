@@ -7,12 +7,14 @@ public static partial class MapPaint
     const float Tilt = 24;
     /// The camera stands very far off with a long lens, which is as good as flat but keeps the water working.
     const float Far = 1500;
+    /// For a sheet shot in pieces the camera stands so far off that a mountain leans the same way on both sides of every join.
+    const float Farther = 9000;
     /// Makes the open scene ready: full detail, clear air, no people, a high soft sun.
     static void Daylight(float reach, Light main = null)
     {
         Shader.SetGlobalFloat("_Night", 0); RenderSettings.fog = false; QualitySettings.lodBias = 100; QualitySettings.shadowDistance = reach; QualitySettings.shadowCascades = 1; QualitySettings.shadowResolution = ShadowResolution.VeryHigh; QualitySettings.shadows = ShadowQuality.All; QualitySettings.pixelLightCount = 4;
         foreach (var s in Object.FindObjectsOfType<SpriteRenderer>()) s.enabled = false; foreach (var p in Object.FindObjectsOfType<ParticleSystemRenderer>()) p.enabled = false; foreach (var r in Object.FindObjectsOfType<MeshRenderer>()) if (r.name == "Halo" || r.GetComponent<TextMesh>()) r.enabled = false;
-        foreach (var t in Object.FindObjectsOfType<Terrain>()) { t.basemapDistance = 2000; t.heightmapPixelError = 1; t.detailObjectDistance = 0; t.treeDistance = 2000; t.treeBillboardDistance = 2000; }
+        foreach (var t in Object.FindObjectsOfType<Terrain>()) { t.basemapDistance = 20000; t.heightmapPixelError = 1; t.detailObjectDistance = 0; t.treeDistance = 2000; t.treeBillboardDistance = 2000; }
         main = main ? main : RenderSettings.sun; foreach (var l in Object.FindObjectsOfType<Light>()) if (l.type != LightType.Directional || main && l != main) l.enabled = false; if (!main) main = Object.FindObjectsOfType<Light>().First(l => l.type == LightType.Directional);
         main.transform.rotation = Quaternion.Euler(50, 218, 0); main.color = new Color(1, .95f, .85f); main.intensity = 1.35f; main.cookie = null; main.shadows = LightShadows.Soft; main.shadowStrength = .72f; main.shadowCustomResolution = 8192; main.shadowBias = .05f; main.shadowNormalBias = .4f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.62f, .68f, .82f); RenderSettings.ambientEquatorColor = new Color(.56f, .56f, .6f); RenderSettings.ambientGroundColor = new Color(.34f, .32f, .33f);
@@ -20,7 +22,7 @@ public static partial class MapPaint
     /// The shot itself, W by H pixels in light values. Height leans up the page; the ground is put back where it belongs, so marks still fit.
     static Vector3[] Snap(Area a, int tiles = 1)
     {
-        float tan = Mathf.Tan(Tilt * Mathf.Deg2Rad), cos = Mathf.Cos(Tilt * Mathf.Deg2Rad); var cam = new GameObject("map cam").AddComponent<Camera>(); cam.renderingPath = RenderingPath.DeferredShading; cam.allowHDR = true; cam.allowMSAA = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(a.look.far.x * .5f, a.look.far.y * .5f, a.look.far.z * .5f); var look = new Vector3(0, -cos, -Mathf.Sin(Tilt * Mathf.Deg2Rad)); cam.transform.SetPositionAndRotation(new Vector3(a.x0 + a.w / 2, 0, a.z0 + a.h / 2) - look * Far, Quaternion.LookRotation(look, Vector3.back)); cam.nearClipPlane = Far - 500; cam.farClipPlane = Far + 500;
+        float Far = tiles > 1 ? Farther : MapPaint.Far; float tan = Mathf.Tan(Tilt * Mathf.Deg2Rad), cos = Mathf.Cos(Tilt * Mathf.Deg2Rad); var cam = new GameObject("map cam").AddComponent<Camera>(); cam.renderingPath = RenderingPath.DeferredShading; cam.allowHDR = true; cam.allowMSAA = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(a.look.far.x * .5f, a.look.far.y * .5f, a.look.far.z * .5f); var look = new Vector3(0, -cos, -Mathf.Sin(Tilt * Mathf.Deg2Rad)); cam.transform.SetPositionAndRotation(new Vector3(a.x0 + a.w / 2, 0, a.z0 + a.h / 2) - look * Far, Quaternion.LookRotation(look, Vector3.back)); cam.nearClipPlane = Far - 500; cam.farClipPlane = Far + 500;
         float sea = Object.FindObjectsOfType<MeshRenderer>().Where(r => (r.name == "Water" || r.name == "Plane") && r.bounds.size.x > 20).Select(r => r.bounds.max.y).DefaultIfEmpty(-99).Max(); var up = Soft(a.height.Select((y, i) => a.wet[i] ? Mathf.Max(y, sea) : y).ToArray(), a.gw, a.gh, 5); float room = Mathf.Max(12, up.Max() + 2) * tan; int tall = Mathf.RoundToInt((a.h + 2 * room) * a.px); var px = new Color[a.W * tall];
         // a very large sheet is shot in pieces, so nothing leans away from the middle
         for (int ty = 0; ty < tiles; ty++) for (int tx = 0; tx < tiles; tx++)

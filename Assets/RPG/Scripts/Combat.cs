@@ -9,7 +9,7 @@ namespace RPG
     /// Shared state for real-time fights: who is fighting, party buffs, effects and defeat.
     public class Combat : MonoBehaviour
     {
-        public static Combat I; public static bool Bot;   // Bot: automated tests let the computer play
+        public static Combat I; public static bool Bot; public static float BotSkill = .7f;   // Bot: automated tests let the computer play
         public static readonly List<FieldEnemy> Foes = new List<FieldEnemy>(); public static readonly List<Hero> Heroes = new List<Hero>();
         public float AttackUp { get; private set; } public float DefenceUp { get; private set; } public FieldEnemy Boss { get; private set; } public int Kills;
         float atkT, defT, quiet, stopT, slow; bool falling; static Material flat; readonly List<Hero> spare = new List<Hero>();
@@ -34,14 +34,21 @@ namespace RPG
             var s = Game.I.State; Boons(s); foreach (var m in s.party) { if (m.hp > 0) m.spart += Time.deltaTime * (Active ? .5f : 2f); while (m.spart >= 1) { m.spart--; m.sp = Mathf.Min(m.MaxSp, m.sp + 1); } }
             if (!Active) foreach (var m in s.party) m.stood = false; else if ((slow += Time.deltaTime) > 1) { slow = 0; float r = Member.Shared("party_regen"); if (r > 0) foreach (var m in s.party) if (m.hp > 0) m.hp = Mathf.Min(m.MaxHp, m.hp + Mathf.Max(1, Mathf.RoundToInt(m.MaxHp * r))); }
             if (!Active && quiet > 3) foreach (var m in s.party) if (m.hp <= 0) m.hp = Mathf.Max(1, m.MaxHp / 6);   // friends get back up once it is safe
-            string want = Boss ? "boss" : quiet < 6 && Foes.Count(f => f.Engaged) >= 3 ? "battle" : Sound.Track == "battle" && quiet < 6 ? "battle" : Game.I.Zone.track; Sound.Music(want);
+            string want = Boss ? "boss" : quiet < 6 && Sound.Fighting ? Sound.Track : quiet < 6 && PlayerController.I && Foes.Count(f => f.Engaged) >= 3 ? Sound.Battle(PlayerController.I.transform.position) : Sound.Calm(Game.I.Zone.track); Sound.Music(want);
             if (!falling && s.party.All(m => m.hp <= 0)) { falling = true; Game.I.Run(Defeat()); }
         }
         IEnumerator Defeat()
         {
-            var p = UI.Page("Defeat"); UI.Backdrop(p, .5f); UI.Title(p, "The party has fallen", 64, new Rect(460, 440, 1000, 100), TMPro.TextAlignmentOptions.Center); Sound.Music(null); yield return new WaitForSecondsRealtime(1.8f); yield return UI.Fade(1, .7f); Destroy(p.gameObject);
-            Clear(); yield return Game.I.WakeAtInn();
+            var p = UI.Page("Defeat"); UI.Backdrop(p, .5f); UI.Title(p, "The party has fallen", 64, new Rect(460, 440, 1000, 100), TMPro.TextAlignmentOptions.Center); Sound.Music(null); yield return new WaitForSecondsRealtime(1.8f); if (!Boss && Lesson.On) yield return Coach.Fell(p.transform); var spot = Boss ? BossSpot.Now : null; bool ask = spot && (Lesson.Test || !Application.isBatchMode), again = false;
+            if (ask) { var tips = Advice(Boss.def); var box = UI.Panel(p, new Rect(560, 548, 800, 40 + tips.Count * 62)); for (int i = 0; i < tips.Count; i++) { UI.Picture(box, UI.Icon(tips[i].icon), new Rect(34, 24 + i * 62, 44, 44)); var l = UI.Label(box, tips[i].text, 26, new Rect(94, 28 + i * 62, 680, 40)); l.enableWordWrapping = false; l.enableAutoSizing = true; l.fontSizeMin = 16; l.fontSizeMax = 28; } yield return UI.Choose(new[] { new Option("Try again", "right here"), new Option("Rest at the inn", "costs a fifth of your gold") }, new Rect(560, 610 + tips.Count * 62, 800, 140), false, null, null, 0, p); again = UI.Choice == 0; }
+            yield return UI.Fade(1, .7f); Destroy(p.gameObject); Clear(); if (!again) { yield return Game.I.WakeAtInn(); yield break; } spot.Again(); yield return null; yield return UI.Fade(0);
         }
+        /// What might help next time.
+        static List<(string icon, string text)> Advice(EnemyDef d)
+        {
+            var s = Game.I.State; var o = new List<(string, string)>(); int pts = s.party.Sum(m => m.Points); if (pts > 0) o.Add(("t/Ac_Medal01", $"You have {pts} talent point{(pts > 1 ? "s" : "")} to spend, in the menu under Talents")); string n = d.name.Split(',')[0]; o.Add(("e_" + d.weak[0], $"{n} is weak to {string.Join(", ", d.weak.Take(d.weak.Length - 1).Select(Named))} and {Named(d.weak.Last())}")); if (s.party.Count < 4) o.Add(("t_skills", "There are still friends to find. Bosses suit any number of you")); if (!s.items.Any(i => GameData.Items[i.id].hp > 0 && GameData.Items[i.id].kind == ItemKind.Consumable)) o.Add(("potion", "You have nothing left that heals. The grocer sells grapes")); if (Settings.Challenge.Value > 0) o.Add(("t_settings", "The difficulty can be changed in the settings at any time")); return o.Take(4).ToList();
+        }
+        static string Named(Element e) => e == Element.Staff ? "blunt weapons" : e == Element.Sword ? "swords" : e == Element.Dagger ? "daggers" : e == Element.Bow ? "arrows" : e.ToString().ToLower();
         public static FieldEnemy Spawn(string id, Vector3 at, Bounds? home, bool boss = false) => Spawn(GameData.Enemies[id], at, home, boss);
         public static FieldEnemy Spawn(EnemyDef def, Vector3 at, Bounds? home, bool boss = false)
         {

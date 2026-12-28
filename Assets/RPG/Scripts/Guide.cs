@@ -11,14 +11,23 @@ namespace RPG
     {
         public static Guide I; public static Vector3? Target; public static string Hint = ""; /// The pin for the next step and for the quest's real goal.
         public static string Sign = "m_goal", Kind = "m_goal";  public static Atlas.Spot Zone; public static readonly List<Vector3> Way = new List<Vector3>(); public static float Length;
+        /// A place you marked on the map yourself. It is followed before the quest until you get there.
+        public static (string scene, Vector3 at, string name)? Pin; /// Somebody worth seeing who is not part of a quest under way. Followed until you have spoken to them.
+        public static (string npc, string why)? Errand; public static Vector3? Quest; public static string QuestSign = "m_goal";
         public const float Stay = 7; public static bool Showing => I && I.left > 0; float next, left, age; readonly SpriteRenderer[] marks = new SpriteRenderer[9]; Transform set;
         void Awake() { I = this; GameState.Changed += Soon; } void OnDestroy() => GameState.Changed -= Soon; void Soon() => next = 0;
 
         // ---------------------------------------------------------------- where
+        /// Where people said to look, when the same creatures also live somewhere nearer.
+        static readonly Dictionary<string, string> Told = new Dictionary<string, string> { { "s1", "Whisperwood" }, { "m2", "Whisperwood" } }; static string[] prey = new string[0];
+        /// One of the creatures that are wanted, close enough to walk to.
+        static Vector3? Prey(Vector3 at) { Kind = Sign = "m_goal_fight"; var f = Combat.Foes.Where(x => x && x.Alive && !x.Hidden && prey.Contains(x.def.id) && Vector3.Distance(x.transform.position, at) < 90).OrderBy(x => Vector3.Distance(x.transform.position, at)).FirstOrDefault(x => RPG.Zone.Reachable(at, x.transform.position)); return f ? f.transform.position : (Vector3?)null; }
         /// Everything that would move the followed quest on.
         public static List<Atlas.Spot> Wanted(GameState s, out string hint)
         {
             hint = ""; Kind = "m_goal"; var q = s.Tracked(); var all = Atlas.I.spots; List<Atlas.Spot> Person(string id) => all.Where(o => o.kind == "npc" && o.id == id).ToList();
+            if (Errand.HasValue) { Kind = "m_goal_talk"; return Person(Errand.Value.npc); }
+            if (q != null && !s.Ready(q) && q.goals.Any(o => o.goal == Goal.Light)) { var step = Tale.Step(s); if (step == null) return Person(q.turnIn); if (!s.Active(step.id)) { Kind = "m_goal_talk"; return Person(step.giver); } q = step; }
             if (q == null) { var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); return n != null ? Person(n.giver) : new List<Atlas.Spot>(); }
             Kind = "m_goal_talk"; if (s.Ready(q)) return Person(q.turnIn);
             for (int g = 0; g < q.goals.Length; g++)
@@ -28,7 +37,7 @@ namespace RPG
                 Kind = "m_goal_fight";
                 var foes = o.goal == Goal.Kill ? new[] { o.target } : GameData.Enemies.Values.Where(e => e.drop == o.target).Select(e => e.id).ToArray();
                 var boss = all.Where(p => p.kind == "boss" && (p.id == q.id || s.Active(p.id) && p.extra.Split(',').Any(foes.Contains))).ToList(); if (boss.Count > 0) return boss;
-                hint = "Search this area"; return all.Where(p => p.kind == "area" && GameData.Encounters[int.Parse(p.id)].Any(grp => grp.Any(foes.Contains))).ToList();
+                hint = "They are close by. Look around"; prey = foes; var lands = all.Where(p => p.kind == "area" && GameData.Wilds(int.Parse(p.id), p.scene).Any(grp => grp.Any(foes.Contains))).ToList(); if (Told.TryGetValue(q.id, out var land) && lands.Any(p => p.scene == land)) lands.RemoveAll(p => p.scene != land); return lands;
             }
             return new List<Atlas.Spot>();
         }
@@ -52,10 +61,12 @@ namespace RPG
         static Vector3? Here(List<Atlas.Spot> hits, Vector3 at, string search, ref string hint)
         {
             var best = hits.OrderBy(w => (Near(w, at) - at).sqrMagnitude).First(); if (best.kind == "npc") { var n = FindObjectsOfType<Npc>().FirstOrDefault(x => x.id == best.id); return n ? n.transform.position : best.pos; }
-            if (best.kind == "area" && Mathf.Abs(at.x - best.pos.x) < best.size.x / 2 && Mathf.Abs(at.z - best.pos.z) < best.size.z / 2) { Zone = best; hint = search; return null; }
+            if (best.kind == "area" && Mathf.Abs(at.x - best.pos.x) < best.size.x / 2 && Mathf.Abs(at.z - best.pos.z) < best.size.z / 2) { Zone = best; if (Prey(at) is Vector3 f) return f; return Middle(best, at, search, ref hint); }
             if (best.kind == "item") { var beast = FindObjectsOfType<Animal>().FirstOrDefault(x => x.flag.Length > 0 && x.flag == best.extra); if (beast) return beast.transform.position; }   // it wanders
-            if (best.kind != "area") return best.pos; var p = Near(best, at); Zone = best; if (Combat.Flat(p - at).magnitude > 1) return p; hint = search; return null;   // already among them
+            if (best.kind != "area") return best.pos; var p = Near(best, at); Zone = best; if (Combat.Flat(p - at).magnitude > 1) return p; if (Prey(at) is Vector3 g) return g; return Middle(best, at, search, ref hint);   // already among them
         }
+        /// None of them can be seen: to the middle of where they live, so the way never simply stops.
+        static Vector3? Middle(Atlas.Spot w, Vector3 at, string search, ref string hint) { var m = w.pos; if (Physics.Raycast(new Vector3(m.x, 200, m.z), Vector3.down, out var h, 400, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore)) m.y = h.point.y; if (Combat.Flat(m - at).magnitude > 8 && NavMesh.SamplePosition(m, out var n, 12, NavMesh.AllAreas) && RPG.Zone.Reachable(at, n.position)) return n.position; hint = search; return null; }
         static Vector3 Near(Atlas.Spot w, Vector3 at)
         {
             if (w.kind != "area") return w.pos; float ex = Mathf.Max(0, w.size.x / 2 - 9), ez = Mathf.Max(0, w.size.z / 2 - 9); var p = new Vector3(Mathf.Clamp(at.x, w.pos.x - ex, w.pos.x + ex), at.y, Mathf.Clamp(at.z, w.pos.z - ez, w.pos.z + ez));
@@ -64,9 +75,11 @@ namespace RPG
         }
 
         // ---------------------------------------------------------------- the way there
+        static GameState of;
         public static void Plan()
         {
-            Way.Clear(); Target = null; Zone = null; Length = 0; Hint = ""; var p = PlayerController.I; if (!p || !Game.I.InWorld) return; var at = p.transform.position; var t = Find(Game.I.State, SceneManager.GetActiveScene().name, at, out Hint); if (!t.HasValue) return; var to = t.Value;
+            if (Game.I && of != Game.I.State) { of = Game.I.State; Errand = of.Active("m2") && of.Q("s1") == null && of.Party("lyra") == null ? ("lyra", "Not alone") : ((string, string)?)null; Pin = null; }   // a game that has just been opened again goes on where it was
+            Way.Clear(); Target = null; Zone = null; Length = 0; Hint = ""; var p = PlayerController.I; if (!p || !Game.I.InWorld) return; var at = p.transform.position; string scene = SceneManager.GetActiveScene().name; var t = Find(Game.I.State, scene, at, out Hint); Quest = t; QuestSign = Sign; if (Pin.HasValue && (Pin.Value.scene != scene || Combat.Flat(Pin.Value.at - at).magnitude < 2.5f)) { if (Pin.Value.scene == scene) UI.Toast("You have reached your marker", "t_map"); Pin = null; } if (Pin.HasValue) { t = Pin.Value.at; Hint = ""; Sign = "m_goal_mine"; Zone = null; } if (!t.HasValue) return; var to = t.Value;
             if (Boat.Current) { Target = to; Way.Add(at); Way.Add(to); Length = Combat.Flat(to - at).magnitude; return; }
             bool ok = Walk(at, to); if (!ok) { var b = FindObjectOfType<Boat>(); if (b && Walk(at, b.Shore(at))) { to = b.transform.position; Hint = "Take the rowing boat"; Sign = "m_goal_boat"; } }
             Target = to; if (Way.Count < 2) { Way.Clear(); Way.Add(at); Way.Add(to); } for (int i = 1; i < Way.Count; i++) Length += Vector3.Distance(Way[i - 1], Way[i]);

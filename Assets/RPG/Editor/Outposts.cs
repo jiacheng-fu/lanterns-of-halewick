@@ -81,7 +81,7 @@ public static partial class WorldBuilder
     /// What each place lives from.
     static void Own(Site s, Dresser k, System.Func<float, float, Vector3> G)
     {
-        void Mound(float x, float z) { var c = G(x, z); for (int q = 0; q < 170; q++) { var d = Random.onUnitSphere; d.y = Mathf.Abs(d.y); if (d.z < -.3f) d.z = -d.z; k.Puff(Random.value < .7f ? Bit.Soil : Bit.Coal, c + Vector3.Scale(d, new Vector3(1.7f, 1.45f, 1.5f)), d, .34f); } Smoke(c + Vector3.up * 1.5f); Block(c, new Vector3(3.2f, 1.6f, 2.8f)); }
+        void Mound(float x, float z) { var c = G(x, z); Dome(k, c, new Vector3(1.75f, 1.55f, 1.6f)); Smoke(c + Vector3.up * 1.5f); Block(c, new Vector3(3.2f, 1.6f, 2.8f)); }
         void Heap(Bit b, float x, float z, float w) { var c = G(x, z); for (int q = 0; q < 60; q++) { var d = Random.onUnitSphere; d.y = Mathf.Abs(d.y); if (d.z < 0) d.z = -d.z; k.Puff(b, c + Vector3.Scale(d, new Vector3(w, w * .6f, w * .7f)), d, .2f); } Block(c, new Vector3(w * 1.8f, w * .7f, w * 1.3f)); }
         switch (s.title)
         {
@@ -109,10 +109,18 @@ public static partial class WorldBuilder
                 break;
         }
     }
+    /// A smouldering charcoal stack: billets under a skin of earth, burnt through in places, with sods laid round its foot.
+    static void Dome(Dresser k, Vector3 c, Vector3 size)
+    {
+        const int Rows = 7, Round = 22; Vector3 P(float row, float q) { float a = q * Mathf.PI * 2 / Round, t = Mathf.Min(row, Rows) / Rows * Mathf.PI / 2, lump = 1 + .07f * (H(Mathf.RoundToInt(q) % Round, Mathf.RoundToInt(row), 77) - .5f); return c + Vector3.Scale(new Vector3(Mathf.Sin(a) * Mathf.Cos(t), Mathf.Sin(t), Mathf.Cos(a) * Mathf.Cos(t)), size) * lump + Vector3.down * .06f; }
+        for (int row = 0; row < Rows; row++) for (int q = 0; q < Round; q++) { var m = (P(row, q) + P(row, q + 1) + P(row + 1, q) + P(row + 1, q + 1)) / 4; var across = (P(row, q + 1) - P(row, q) + P(row + 1, q + 1) - P(row + 1, q)) / 4; var up = (P(row + 1, q) + P(row + 1, q + 1) - P(row, q) - P(row, q + 1)) / 4; float wide = (P(row, q + 1) - P(row, q)).magnitude / 2; var n = Vector3.Scale(m - c, new Vector3(1 / size.x, 1 / size.y, 1 / size.z)); k.Quad(Bit.Scorch, m, across.normalized * wide * 1.06f, up * 1.12f, n + Vector3.up * .15f, true); }
+        for (int q = 0; q < 26; q++) { float a = q * 360f / 26 + Random.Range(-5f, 5f); var d = Quaternion.Euler(0, a, 0) * Vector3.forward; var at = c + Vector3.Scale(d, size) * Random.Range(.97f, 1.04f) + Vector3.up * Random.Range(.08f, .3f); k.Quad(Bit.Turf, at, Vector3.Cross(Vector3.up, d) * Random.Range(.26f, .36f), (Vector3.up - d * .45f).normalized * Random.Range(.2f, .3f), d + Vector3.up * .5f, true); }
+        for (int q = 0; q < 9; q++) { var d = Quaternion.Euler(0, q * 40 + Random.Range(-9f, 9f), 0) * Vector3.forward; k.Box(Bit.Bark, Bit.Wood, c + Vector3.Scale(d, size) * 1.08f + Vector3.down * .04f, .13f, .13f, Random.Range(.4f, .7f), Quaternion.Euler(0, Random.Range(60, 120), 0) * d); }
+    }
     /// A burner's hut: poles leaned together and covered in turf, just big enough to sleep in.
     static void Hut(Dresser k, Vector3 at, float yaw)
     {
-        const float R = 1.75f, H = 2.9f; var turn = Quaternion.Euler(0, yaw, 0); for (int row = 0; row < 11; row++) { float t = row / 11f, rad = R * (1 - t * .93f); int n = Mathf.Max(5, Mathf.RoundToInt(rad * 15)); for (int q = 0; q < n; q++) { float a = (q + row % 2 * .5f) * 360f / n; if (row < 6 && Mathf.Abs(Mathf.DeltaAngle(a, 0)) < 24 + row) continue; var d = turn * Quaternion.Euler(0, a, 0) * Vector3.forward; var up = (Vector3.up * H - d * R).normalized; float v = Random.value; k.Quad(v < .5f ? Bit.Soil : v < .8f ? Bit.LeafB : Bit.LeafA, at + d * rad + Vector3.up * (t * H + .12f), Vector3.Cross(Vector3.up, d) * .24f, up * .25f, d + Vector3.up * .5f, true); } }
+        const float R = 1.75f, H = 2.9f; var turn = Quaternion.Euler(0, yaw, 0); for (int row = 0; row < 11; row++) { float t = row / 11f, rad = R * (1 - t * .93f); int n = Mathf.Max(5, Mathf.RoundToInt(rad * 15)); for (int q = 0; q < n; q++) { float a = (q + row % 2 * .5f) * 360f / n; if (row < 6 && Mathf.Abs(Mathf.DeltaAngle(a, 0)) < 24 + row) continue; var d = turn * Quaternion.Euler(0, a, 0) * Vector3.forward; var up = (Vector3.up * H - d * R).normalized; float v = Random.value; k.Quad(Bit.Turf, at + d * (rad + v * .03f) + Vector3.up * (t * H + .12f), Vector3.Cross(Vector3.up, d) * (v < .5f ? .33f : -.33f), up * .34f, d + Vector3.up * .5f, true); } }
         for (int q = 0; q < 7; q++) { var d = turn * Quaternion.Euler(0, q * 51 + 25, 0) * Vector3.forward; var foot = at + d * (R + .1f); var tip = at + Vector3.up * (H + .45f) - d * .22f; k.Quad(Bit.Wood, (foot + tip) / 2, Vector3.Cross(Vector3.up, d) * .06f, (tip - foot) / 2, d + Vector3.up * .5f, true); }
         var f = turn * Vector3.forward; var r = turn * Vector3.right; k.Quad(Bit.Coal, at + f * (R * .72f) + Vector3.up * .75f, r * .6f, Vector3.up * .8f, f, true); foreach (int q in new[] { -1, 1 }) k.Box(Bit.Wood, Bit.Wood, at + f * (R + .02f) + r * q * .62f, .13f, 1.5f, .13f, f); k.Box(Bit.Wood, Bit.Wood, at + f * (R + .02f) + Vector3.up * 1.45f, 1.5f, .14f, .16f, f); Block(at, new Vector3(3.3f, 2.4f, 3.3f), yaw);
     }

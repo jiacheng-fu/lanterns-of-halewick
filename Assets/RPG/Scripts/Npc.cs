@@ -11,7 +11,7 @@ namespace RPG
     public class Npc : MonoBehaviour, IInteractable
     {
         public string id; public CharacterSprite sprite; public float wander = 7, speed = 1.5f;
-        NavMeshAgent agent; Vector3 home; float wait, stuck; bool talking; SpriteRenderer mark; static Material over;
+        NavMeshAgent agent; Vector3 home; float wait, stuck; bool talking; readonly Nerve nerve = new Nerve(); public bool Scared => nerve.Scared; SpriteRenderer mark; static Material over;
         /// The sign over their head: a gold ! for the story, a blue ! for a favour, a ? when they wait for you. Null when there is nothing.
         public string Mark { get; private set; }
         public NpcDef Def => GameData.Npcs[id];
@@ -24,7 +24,7 @@ namespace RPG
             var g = new GameObject("Marker"); g.transform.SetParent(transform, false); g.transform.localPosition = Vector3.up * 2.05f;
             mark = g.AddComponent<SpriteRenderer>(); g.transform.localScale = Vector3.one * .85f; if (!over) { over = new Material(Canvas.GetDefaultCanvasMaterial()); over.SetInt("unity_GUIZTestMode", (int)UnityEngine.Rendering.CompareFunction.Always); } mark.sharedMaterial = over;   // seen over walls
         }
-        void Start() { home = transform.position; if (Zone.Snap(home, 6, out var h)) { agent.Warp(h); home = h; } wait = Random.Range(0f, 4f); Refresh(); }
+        void Start() { home = transform.position; if (Zone.Snap(home, 6, out var h)) { agent.Warp(h); home = h; } wait = Random.Range(0f, 4f); nerve.Rooted = wander <= 0; nerve.kind = sprite.sheet.StartsWith("Fighter") ? Nerve.Kind.Watch : sprite.sheet.StartsWith("Child") || (id.GetHashCode() & 7) < 4 ? Nerve.Kind.Timid : Nerve.Kind.Bold; Refresh(); }
         void OnEnable() { PlayerController.Interactables.Add(this); GameState.Changed += Refresh; }
         void OnDisable() { PlayerController.Interactables.Remove(this); GameState.Changed -= Refresh; }
 
@@ -42,7 +42,7 @@ namespace RPG
         {
             if (mark.gameObject.activeSelf == (Game.I && Game.I.InCutscene)) mark.gameObject.SetActive(!Game.I.InCutscene); if (Camera.main) { mark.transform.rotation = Camera.main.transform.rotation; var at = mark.transform.localPosition; at.y = 2.05f * CameraRig.Tall(Camera.main, transform.position) + .5f + Mathf.Sin(Time.time * 2.6f + home.x) * .06f; mark.transform.localPosition = at; }
             bool hold = talking || Game.I == null || Game.I.Busy; if (!agent.isOnNavMesh) return;
-            agent.isStopped = hold; sprite.Velocity = hold ? Vector3.zero : agent.velocity; if (hold || wander <= 0) return;
+            agent.isStopped = hold; sprite.Velocity = hold ? Vector3.zero : agent.velocity; if (hold) return; if (nerve.Step(agent, sprite, Time.deltaTime)) return; if (nerve.Calmed) { agent.speed = speed; wait = 1.5f; if ((home - transform.position).magnitude > 1 && !nerve.Rooted) agent.SetDestination(home); } if (wander <= 0) return;
             if (agent.pathPending) return;
             if (agent.hasPath && agent.remainingDistance > .4f)
             {
@@ -64,6 +64,6 @@ namespace RPG
             sprite.Face(PlayerController.I.transform.position - transform.position); PlayerController.I.sprite.Face(transform.position - PlayerController.I.transform.position);
             Game.I.Run(Talk());
         }
-        IEnumerator Talk() { talking = true; yield return Conversation.With(Def); talking = false; Refresh(); }
+        IEnumerator Talk() { talking = true; yield return Conversation.With(Def, sprite.sheet); talking = false; Refresh(); }
     }
 }

@@ -15,7 +15,7 @@ namespace RPG
         static void Boot()
         {
             var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-selftest"); if (i < 0 || i + 1 >= a.Length) return;
-            folder = a[i + 1]; var g = new GameObject("Self test"); DontDestroyOnLoad(g); g.AddComponent<SelfTest>();
+            folder = a[i + 1]; var g = new GameObject("Self test"); DontDestroyOnLoad(g); g.AddComponent<SelfTest>(); Lesson.Quiet = true;
         }
         IEnumerator Start()
         {

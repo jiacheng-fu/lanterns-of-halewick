@@ -41,8 +41,8 @@ namespace RPG
                 spawn = null; PlayerController.I.Party(); PlayerController.I.Warp(at); GameState.Notify(); autoAt = Mathf.Min(autoAt, 1.5f);
             }
             if (InWorld) State.playTime += Time.unscaledDeltaTime; UI.Tick(); if (InWorld && !Fighting) { var p = PlayerController.I ? Place.At(PlayerController.I.transform.position) : null; if (p && !string.IsNullOrEmpty(p.track)) Zone.track = p.track; }
-            AutoSave();
-            if (InWorld && !Busy && !InCutscene && UI.MenuKey) Run(Menus.Main()); else if (InWorld && !Busy && !InCutscene && !Fighting && UI.MapKey) Run(MapView.Full()); else if (InWorld && !Busy && !InCutscene && UI.GuideKey) Guide.I.Ask();
+            AutoSave(); if (!Cheer.Up) Lesson.Tick(); Tale.Tick();
+            if (InWorld && !Busy && !InCutscene && UI.MenuKey) Run(Menus.Main()); else if (InWorld && !Busy && !InCutscene && !Fighting && !Boat.Current && UI.PhotoKey) Run(Photo.Open()); else if (InWorld && !Busy && !InCutscene && !Fighting && UI.MapKey) Run(MapView.Full()); else if (InWorld && !Busy && !InCutscene && UI.GuideKey) Guide.I.Ask();
         }
 
         /// Tests and the build check run without a window and must never touch the player's save, unless they ask to.
@@ -60,7 +60,7 @@ namespace RPG
         public void Run(IEnumerator r) => StartCoroutine(Wrap(r));
         IEnumerator Wrap(IEnumerator r) { busy++; try { yield return StartCoroutine(r); yield return null; } finally { busy--; } }
         /// Closes whatever window or event is open (used by automated tests).
-        public void CloseAll() { StopAllCoroutines(); busy = 0; InCutscene = false; DayNight.Force = null; foreach (Transform w in UI.Root) Destroy(w.gameObject); }
+        public void CloseAll() { StopAllCoroutines(); busy = 0; InCutscene = false; DayNight.Force = null; if (CameraRig.I && Photo.On) CameraRig.I.Script = null; Photo.On = false; foreach (Transform w in UI.Root) Destroy(w.gameObject); }
 
         public void Travel(string scene, string at) => Run(TravelTo(scene, at));
         IEnumerator TravelTo(string scene, string at) { yield return UI.Fade(1); spawn = at; yield return SceneManager.LoadSceneAsync(scene); yield return null; yield return null; yield return UI.Fade(0); }
@@ -69,13 +69,15 @@ namespace RPG
             State.gold -= State.gold / 5; foreach (var m in State.party) m.Restore(); State.hour = 8; yield return TravelTo("Interiors", "InnBed");
             yield return UI.Say(null, null, new[] { "You wake at the inn. Someone carried you back, and your purse is a little lighter." });
         }
-        public void NewGame() { mark = null; State = GameState.NewGame(); Run(Opening()); }
-        IEnumerator Opening()
-        {
-            yield return UI.Fade(1, .6f); Sound.Music(null); yield return Cutscene.Pages("They say every road ends at the sea.", "Yours ended on a creaking boat, with a worn sword, a hundred gold and no plan at all.", "Port Halewick was hiring."); yield return TravelTo(FirstScene, null);
-        }
-        public bool Continue() { var s = GameState.Load(); if (s == null) return false; State = s; if (!Application.CanStreamedLevelBeLoaded(s.zone)) { s.zone = FirstScene; s.hasPos = false; } Travel(s.zone, null); return true; }
-        public void Save() { if (PlayerController.I) { State.pos = Boat.SafeSpot; State.hasPos = true; } State.Save(); State.hasPos = false; }
+        public void NewGame(int slot = 0) { if (slot > 0) GameState.Slot = slot; mark = null; State = GameState.NewGame(); WrittenAt = -1; Run(Opening()); }
+        IEnumerator Opening() { yield return UI.Fade(1, .6f); Sound.Music(null); yield return Cutscene.Opening(); }
+        /// Brings a place in behind a black screen.
+        public IEnumerator Bring(string scene, string at) { spawn = at; yield return SceneManager.LoadSceneAsync(scene); yield return null; yield return null; }
+        public bool Continue(int slot = 0) { if (slot > 0) GameState.Slot = slot; var s = GameState.Load(); if (s == null) return false; State = s; if (!Application.CanStreamedLevelBeLoaded(s.zone)) { s.zone = FirstScene; s.hasPos = false; } Run(Resume(s.zone)); return true; }
+        IEnumerator Resume(string scene) { yield return TravelTo(scene, null); if (State.Q("m1") != null) yield return Tale.Recap(); }
+        public void Save() { if (PlayerController.I) { State.pos = Boat.SafeSpot; State.hasPos = true; } State.Save(); State.hasPos = false; WrittenAt = Time.unscaledTime; }
+        /// When this game was last written to disk, for the question before leaving.
+        public static float WrittenAt = -1; public static string LastSaved { get { if (WrittenAt < 0) return "Nothing has been saved since you started playing."; int m = (int)((Time.unscaledTime - WrittenAt) / 60); return m < 1 ? "Last saved less than a minute ago." : m == 1 ? "Last saved a minute ago." : $"Last saved {m} minutes ago."; } }
         public void ToTitle() => Travel(Title, null);
     }
 }

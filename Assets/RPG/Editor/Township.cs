@@ -132,7 +132,7 @@ public static partial class WorldBuilder
     {
         bool snow = v.st.snow > 0; int n = 0; foreach (var (id, x, z, r) in v.fill)
         {
-            var at = V3(x, z); n++; switch (id)
+            var at = V3(x, z); n++; if (Clutter.Banned(zone.id, x, z)) continue; switch (id)
             {
                 case "fruit": FruitTree(k, at, snow ? (Bit?)null : v.sea ? Bit.Lemon : n % 3 == 0 ? Bit.Orange : Bit.Apple, 1); break;
                 case "palm": if (v.lots.Any(l => P2(l.x - x, l.z - z).magnitude < 3.4f)) Palm(at, Random.Range(5.8f, 7.6f), Random.Range(-.3f, .3f)); else Palm(at, Random.Range(4.4f, 7), Random.Range(-1.1f, 1.1f)); break;
@@ -145,9 +145,8 @@ public static partial class WorldBuilder
                 case "hay": if (r > 1) Hay(k, at); else { k.Box(Bit.Straw, Bit.Straw, at, .9f, .7f, .7f, Vector3.forward); Block(at, new Vector3(.9f, .8f, .7f)); } break;
                 case "coop": k.Box(Bit.Wood, Bit.Wood, at, 1.1f, .9f, .8f, Vector3.forward); foreach (int s in new[] { -1, 1 }) k.Quad(Bit.RedCloth, at + new Vector3(s * .35f, 1.12f, 0), Vector3.forward * .55f, new Vector3(-s * .4f, .25f, 0), new Vector3(s, 1, 0), true); Block(at, new Vector3(1.2f, 1.2f, .9f)); break;
                 case "logs": for (int i = 0; i < 6; i++) { int row = i < 3 ? 0 : i < 5 ? 1 : 2; float a = (i < 3 ? i - 1 : i < 5 ? i - 3.5f : 0) * .3f; k.Box(Bit.Wood, Bit.Wood, at + new Vector3(a, row * .26f, 0), .28f, .27f, .9f, Vector3.forward); if (snow && row == 2) k.Puff(Bit.Snow, at + new Vector3(a, .84f, .1f), Vector3.up, .22f); } Block(at, new Vector3(.95f, .9f, .9f)); break;
-                case "barrel": Prop(n % 2 == 0 ? "Barrel1" : "Barrel2", x, z, n * 40); break;
+                case "nets": case "barrel": Prop(n % 2 == 0 ? "Barrel1" : "Barrel2", x, z, n * 40); break;
                 case "pots": for (int i = 0; i < 3; i++) { var p = at + new Vector3(i * .5f - .5f, 0, i % 2 * .35f); k.Box(Bit.Clay, Bit.Soil, p, .4f, .32f, .4f, Vector3.forward); k.Bush(p + Vector3.up * .5f, new Vector3(.3f, .28f, .28f), Greens, Beds[(n + i) % Beds.Length], .7f, .12f); } Block(at, new Vector3(1.5f, .8f, .8f)); break;
-                case "nets": Prop("Fishnet1", x, z, n * 50, .8f); break;
                 default: k.Bush(at + Vector3.up * .45f, new Vector3(.75f, .55f, .6f), snow ? new[] { Bit.Pine, Bit.LeafB } : Greens, snow ? Berries[n % 3] : Beds[n % Beds.Length], .4f, .15f); Block(at, new Vector3(.9f, .9f, .8f)); break;
             }
         }

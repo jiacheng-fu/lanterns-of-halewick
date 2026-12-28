@@ -4,11 +4,12 @@ public static class NavBake
 {
     public static NavMeshData Bake(string asset, Bounds area, float waterTop, IEnumerable<GameObject> skip = null, System.Func<Vector2, bool> off = null, float slope = 42, IEnumerable<Bounds> pits = null)
     {
-        Sizes.Fit(); Physics.SyncTransforms(); var src = new List<NavMeshBuildSource>();
+        Clutter.Clear(); Sizes.Fit(); Physics.SyncTransforms(); var src = new List<NavMeshBuildSource>();
         var marks = (skip ?? new GameObject[0]).Where(g => g).Select(g => new NavMeshBuildMarkup { root = g.transform, ignoreFromBuild = true }).ToList();
         NavMeshBuilder.CollectSources(area, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, marks, src);
         if (waterTop > -999) src.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(4000, 60, 4000), transform = Matrix4x4.TRS(new Vector3(area.center.x, waterTop - 30, area.center.z), Quaternion.identity, Vector3.one) });
         src.AddRange(Buildings()); foreach (var b in pits ?? new Bounds[0]) src.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = b.size, transform = Matrix4x4.Translate(b.center) });
+        foreach (var f in Object.FindObjectsOfType<ParticleSystem>().Where(f => f.name == "Fire")) src.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(.9f, 2.4f, .9f), transform = Matrix4x4.Translate(f.transform.position) });   // nobody walks through a fire
         if (off != null) for (float z = area.min.z; z < area.max.z; z += 3)
         {   // places outside the designed area, as one long block per run
             float from = float.NaN; for (float x = area.min.x; x <= area.max.x + 3; x += 3) { bool bad = x < area.max.x && off(new Vector2(x + 1.5f, z + 1.5f)); if (bad && float.IsNaN(from)) from = x; if (!bad && !float.IsNaN(from)) { src.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.ModifierBox, area = 1, size = new Vector3(x - from, 400, 3), transform = Matrix4x4.Translate(new Vector3((from + x) / 2, 0, z + 1.5f)) }); from = float.NaN; } }

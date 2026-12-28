@@ -11,7 +11,7 @@ namespace RPG
         public static Boat Current; public Vector3 dock, isle; public float isleLine = 215, water = 1.2f; public Rect sea; public AudioClip[] splash; public Transform hull;
         public bool Sailing => Current == this; public static Vector3 SafeSpot => Current ? Current.left : PlayerController.I.transform.position;
         Vector3 vel, left, shore; bool canLand; float yaw, look, paddle, bob; PlayerController P => PlayerController.I; ParticleSystem wake; AudioSource sound; readonly List<Hero> crew = new List<Hero>(); static readonly Collider[] hit = new Collider[24]; Terrain ground; bool moored;
-        public string Prompt => Sailing ? "Go ashore" : "Take the boat"; public bool Usable => Game.I != null && (!Sailing || canLand) && !Game.I.Fighting;
+        public string Prompt => Sailing ? "Go ashore" : "Take the boat"; public bool Usable => Game.I != null && (Sailing ? canLand : Game.I.State.Q("m1") != null) && !Game.I.Fighting;
         public Vector3 Position => Sailing ? transform.position + Vector3.forward * 2.8f : P ? Vector3.MoveTowards(Flat(transform.position, P.transform.position.y), P.transform.position, 3.2f) : transform.position;
         static Vector3 Flat(Vector3 v, float y) => new Vector3(v.x, y, v.z);
         /// Where to stand to climb in.

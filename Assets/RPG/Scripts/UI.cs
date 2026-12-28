@@ -32,23 +32,25 @@ namespace RPG
         public static readonly Color Ink = new Color(.055f, .07f, .12f, 1), Gold = new Color(1, .84f, .5f), Cream = new Color(.97f, .94f, .87f), Dim = new Color(.56f, .57f, .64f);
         public static RectTransform Root, Hud, Top; public static int Choice; public static bool TestConfirm; public static int TestPick = -1;
         static int used = -1; static readonly Queue<(string text, string icon)> toasts = new Queue<(string, string)>(); static float toastT;
-        static TMP_Text saved, place, clock, tracker, trackHead, prompt, promptKey, purse, toast, help; static CanvasGroup fade, toastBox; static Image toastIcon; static RectTransform trackBack, promptBack, toastRect; static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>(); static TMP_FontAsset body, head;
+        static TMP_Text also, alsoKey; static RectTransform alsoBack; static TMP_Text saved, place, clock, tracker, trackHead, prompt, promptKey, purse, toast, help; static CanvasGroup fade, toastBox; static Image toastIcon; static RectTransform trackBack, promptBack, toastRect; static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>(); static TMP_FontAsset body, head;
 
         // ---------------------------------------------------------------- input
         static bool Take(bool p) { if (!p || used == Time.frameCount) return false; used = Time.frameCount; return true; }
-        static bool Down(params KeyCode[] k) => k.Any(Input.GetKeyDown);
-        public static bool Confirm { get { if (TestConfirm && used != Time.frameCount) { TestConfirm = false; return Take(true); } return Take(Down(KeyCode.E, KeyCode.Return, KeyCode.Space, KeyCode.Z, KeyCode.JoystickButton0)); } }
+        static bool Down(params KeyCode[] k) => k.Any(Pads.Down);
+        public static bool Confirm { get { if (TestConfirm && used != Time.frameCount) { TestConfirm = false; return Take(true); } return Take(Keys.Down(Act.Use) || Down(KeyCode.E, KeyCode.Return, KeyCode.Space, KeyCode.Z, KeyCode.JoystickButton0)); } }
         public static bool Cancel => Take(Down(KeyCode.Escape, KeyCode.X, KeyCode.Backspace, KeyCode.JoystickButton1) || Input.GetMouseButtonDown(1));
         public static int Page2 => Take(Down(KeyCode.Q, KeyCode.JoystickButton4)) ? -1 : Take(Down(KeyCode.R, KeyCode.JoystickButton5)) ? 1 : 0; public static bool TakeBack => Take(Down(KeyCode.T, KeyCode.Delete, KeyCode.JoystickButton3)); public static bool Click => Take(Input.GetMouseButtonDown(0));
-        public static bool MapKey => Take(Down(KeyCode.M, KeyCode.JoystickButton6));
-        public static bool GuideKey => Take(Down(KeyCode.G, KeyCode.JoystickButton8));
+        public static bool MapKey => Take(Keys.Down(Act.Map) || Down(KeyCode.JoystickButton6));
+        public static bool GuideKey => Take(Keys.Down(Act.Guide) || Down(KeyCode.JoystickButton8) && !Pads.Held(KeyCode.JoystickButton4)); public static bool PhotoKey => Take(Keys.Down(Act.Photo) || Down(KeyCode.JoystickButton8) && Pads.Held(KeyCode.JoystickButton4));
+        /// The key that was just pressed has been used for something else.
+        public static void Swallow() => used = Time.frameCount;
         /// True while the player is using a controller, so hints name the right buttons.
-        public static bool Pad; public static string K(string key, string pad) => Pad ? pad : key;
-        static void Device() { if (!Input.anyKeyDown) return; Pad = false; for (int i = 0; i < 20 && !Pad; i++) Pad = Input.GetKeyDown(KeyCode.JoystickButton0 + i); }
-        static string Help => K("WASD Move    Shift Run    Click Attack    Space Dodge    E Interact    G Show the way    M Map    Tab Menu", "RB Run    X Attack    B Dodge    A Interact    LB Skills    L3 Show the way    Back Map    Start Menu");
+        public static bool Pad; public static string K(string key, string pad) => Pad ? Pads.Words(pad) : key == "Q" || key == "R" ? key : Keys.Now(key);
+        static void Device() { if (!Input.anyKeyDown) return; Pad = false; for (int i = 0; i < 20 && !Pad; i++) Pad = Input.GetKeyDown(KeyCode.JoystickButton0 + i); if (Cursor.visible == Pad) Cursor.visible = !Pad; }
+        static string Help => K($"WASD Move    {Keys.Name(Act.Run)} Run    Click Attack    {Keys.Name(Act.Dodge)} Dodge    {Keys.Name(Act.Use)} Interact    {Keys.Name(Act.Guide)} Show the way    {Keys.Name(Act.Map)} Map    {Keys.Name(Act.Menu)} Menu", "RB Run    X Attack    B Dodge    A Interact    LB Skills    L3 Show the way    Back Map    Start Menu");
         /// One step left or right between heroes on the menu pages.
         public static int Turn => Take(Down(KeyCode.LeftArrow, KeyCode.A, KeyCode.JoystickButton4)) ? -1 : Take(Down(KeyCode.RightArrow, KeyCode.D, KeyCode.JoystickButton5)) ? 1 : 0;
-        public static bool MenuKey => Take(Down(KeyCode.Tab, KeyCode.Escape, KeyCode.I, KeyCode.JoystickButton7));
+        public static bool MenuKey => Take(Keys.Down(Act.Menu) || Down(KeyCode.Escape, KeyCode.JoystickButton7) || Down(KeyCode.I) && !Keys.All.Any(b => b.Key == KeyCode.I));
 
         // ---------------------------------------------------------------- art
         public static TMP_FontAsset Body => body ? body : body = Font("Alegreya-Book"); public static TMP_FontAsset Head => head ? head : head = Font("Almendra-Bold");
@@ -111,7 +113,7 @@ namespace RPG
             var f = Node("Fill", b); Stretch(f); f.offsetMin = new Vector2(2, 2); f.offsetMax = new Vector2(-2, -2); var h = Node("Level", f); Stretch(h); h.anchorMax = new Vector2(Mathf.Clamp01(v), 1); var i = h.gameObject.AddComponent<Image>(); i.sprite = Skin("pill", 9.5f); i.type = Image.Type.Sliced; i.pixelsPerUnitMultiplier = 20 / Mathf.Max(1, a.height - 4); i.color = c; return i;
         }
         public static void SetBar(Image i, float v) => i.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(v), 1);
-        public static void Toast(string s, string icon = null) => toasts.Enqueue((s, icon));
+        public static void Toast(string s, string icon = null) { if (!Feed.Take(s, icon)) toasts.Enqueue((s, icon)); }
         public static void ClearToasts() { toasts.Clear(); toastT = 0; if (toastBox) toastBox.alpha = 0; }
 
         // ---------------------------------------------------------------- HUD
@@ -119,7 +121,7 @@ namespace RPG
         {
             var g = new GameObject("RPG UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); g.transform.SetParent(parent);
             var c = g.GetComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 50;
-            var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.matchWidthOrHeight = .5f;
+            var s = g.GetComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1920, 1080); s.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // pages are drawn for 16 to 9 and always fit; taller or wider screens get more room round them
             var hud = Node("HUD", g.transform); Stretch(hud); Hud = hud; var root = Node("Windows", g.transform); Stretch(root); Root = root;
             var info = Calm.Layer(Calm.Part.Info, hud); Block(info, new Rect(0, 0, 620, 130), new Color(.02f, .03f, .07f, .72f), "fade_right");
             place = Title(info, "", 38, new Rect(40, 20, 700, 52)); clock = Label(info, "", 24, new Rect(40, 74, 300, 36), TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .85f)); Picture(info, Icon("gold"), new Rect(168, 72, 34, 34)); purse = Label(info, "", 26, new Rect(208, 72, 300, 40)); saved = Label(hud, "Saved", 22, new Rect(320, 76, 120, 34)); saved.alpha = 0; foreach (var t in new[] { place, clock, purse, saved }) Shadow(t);
@@ -127,26 +129,28 @@ namespace RPG
             trackBack = Glass(Calm.Layer(Calm.Part.Quest, hud), new Rect(0, 0, 460, 110)); trackBack = (RectTransform)trackBack.parent; trackBack.anchorMin = trackBack.anchorMax = trackBack.pivot = Vector2.one; trackBack.anchoredPosition = new Vector2(-28, -24); trackBack.GetComponent<Image>().color = new Color(1, 1, 1, .9f);
             trackHead = Title(trackBack, "", 25, new Rect(26, 18, 410, 36)); tracker = Label(trackBack, "", 24, new Rect(26, 52, 410, 240));
             promptBack = (RectTransform)Glass(hud, new Rect(0, 0, 420, 64)).parent; promptBack.anchorMin = promptBack.anchorMax = new Vector2(.5f, 0); promptBack.pivot = new Vector2(.5f, 0); promptBack.anchoredPosition = new Vector2(0, 96); prompt = Label(promptBack, "", 28, new Rect(76, 12, 420, 40)); promptKey = Key(promptBack, "E", new Rect(20, 11, 44, 42));
+            alsoBack = (RectTransform)Glass(hud, new Rect(0, 0, 420, 50)).parent; alsoBack.anchorMin = alsoBack.anchorMax = alsoBack.pivot = new Vector2(.5f, 0); alsoBack.anchoredPosition = new Vector2(0, 166); alsoBack.GetComponent<Image>().color = new Color(1, 1, 1, .72f); also = Label(alsoBack, "", 23, new Rect(66, 9, 900, 34), TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .8f)); also.enableWordWrapping = false; alsoKey = Key(alsoBack, "T", new Rect(18, 8, 36, 34), 20); alsoBack.gameObject.SetActive(false);
             help = Label(Calm.Layer(Calm.Part.Help, hud), Help, 21, new Rect(0, 0, 1200, 34), TextAlignmentOptions.BottomLeft, new Color(1, 1, 1, .62f)); Shadow(help); help.rectTransform.anchorMin = help.rectTransform.anchorMax = help.rectTransform.pivot = Vector2.zero; help.rectTransform.anchoredPosition = new Vector2(40, 22);
             Top = Node("Overlay", g.transform); Stretch(Top);
             toastRect = Ribbon(g.transform, new Rect(0, 0, 640, 78)); toastRect.name = "Toast"; toastRect.anchorMin = toastRect.anchorMax = toastRect.pivot = new Vector2(.5f, 1); toastBox = toastRect.gameObject.AddComponent<CanvasGroup>(); toastBox.alpha = 0; toastBox.blocksRaycasts = false; toastIcon = Picture(toastRect, null, new Rect(70, 14, 40, 40)); toast = Label(toastRect, "", 27, new Rect(20, 15, 600, 44), TextAlignmentOptions.Center, Cream);
             var f = Node("Fade", g.transform); Stretch(f); f.gameObject.AddComponent<Image>().color = Color.black; fade = f.gameObject.AddComponent<CanvasGroup>(); fade.alpha = 0; fade.blocksRaycasts = false;
             if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)).transform.SetParent(parent);
         }
-        static string Goals(GameState s, QuestDef q) => s.Ready(q) ? $"Return to {GameData.Npcs[q.turnIn].name}" : string.Join("\n", q.goals.Select((o, i) => o.text + (o.count > 1 ? $"  <color=#FFD680>{s.Progress(q, i)}/{o.count}</color>" : "")));
+        static string Goals(GameState s, QuestDef q) => s.Ready(q) ? $"Return to {GameData.Npcs[q.turnIn].name}" : string.Join("\n", q.goals.Select((o, i) => o.text + (o.goal == Goal.Light ? $"  <color=#FFD680>{s.Progress(q, i)}/{o.count}</color>\n{Tale.StepText(s)}" : o.count > 1 ? $"  <color=#FFD680>{s.Progress(q, i)}/{o.count}</color>" : "")));
         /// What to do next in the followed quest, or who starts the next part of the story.
         public static string Objective(out string title)
-        { var s = Game.I.State; var q = s.Tracked(); title = ""; if (q != null) { title = q.title; return Goals(s, q); } var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); if (n == null) return ""; title = n.title; return "Speak with " + GameData.Npcs[n.giver].name; }
+        { var s = Game.I.State; var q = s.Tracked(); title = ""; if (Guide.Pin.HasValue) { title = "First"; return Guide.Pin.Value.name; } if (Guide.Errand.HasValue) { title = Guide.Errand.Value.why; return "Speak with " + GameData.Npcs[Guide.Errand.Value.npc].name; } if (q != null) { title = q.title; return Goals(s, q); } var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); if (n == null) return ""; title = n.title; return "Speak with " + GameData.Npcs[n.giver].name; }
         public static void Tick()
         {
-            var g = Game.I; toastT -= Time.unscaledDeltaTime; Device();
-            if (toastT <= 0) { if (toasts.Count > 0 && !g.InCutscene) { var n = toasts.Dequeue(); toast.text = n.text; toastIcon.sprite = Icon(n.icon); toastIcon.enabled = toastIcon.sprite; toastRect.sizeDelta = new Vector2(Mathf.Max(420, toast.preferredWidth + (toastIcon.enabled ? 250 : 170)), 78); toast.rectTransform.sizeDelta = new Vector2(toastRect.sizeDelta.x - 40 - (toastIcon.enabled ? 40 : 0), 44); toast.rectTransform.anchoredPosition = new Vector2(toastIcon.enabled ? 60 : 20, -15); toastT = 2.4f; } else toastBox.alpha = 0; }
+            var g = Game.I; toastT -= Time.unscaledDeltaTime; Device(); Pads.Tick();
+            if (toastT <= 0) { if (toasts.Count > 0 && !g.InCutscene && !(Cheer.Showing && Hud.gameObject.activeSelf)) { var n = toasts.Dequeue(); toast.text = n.text; toastIcon.sprite = Icon(n.icon); toastIcon.enabled = toastIcon.sprite; toastRect.sizeDelta = new Vector2(Mathf.Max(420, toast.preferredWidth + (toastIcon.enabled ? 250 : 170)), 78); toast.rectTransform.sizeDelta = new Vector2(toastRect.sizeDelta.x - 40 - (toastIcon.enabled ? 40 : 0), 44); toast.rectTransform.anchoredPosition = new Vector2(toastIcon.enabled ? 60 : 20, -15); toastT = 2.4f; } else toastBox.alpha = 0; }
             if (toastT > 0) { float k = Mathf.Min((2.4f - toastT) * 5, toastT * 3); toastBox.alpha = Mathf.Clamp01(k); toastRect.anchoredPosition = new Vector2(0, Mathf.Lerp(60, Combat.I && Combat.I.Boss ? -142 : -34, Mathf.SmoothStep(0, 1, k))); }
-            bool show = g.InWorld && !g.Busy && !g.InCutscene; if (Hud.gameObject.activeSelf != show) Hud.gameObject.SetActive(show); if (!show) return; if (help.text != Help) help.text = Help;
+            bool show = g.InWorld && !g.Busy && !g.InCutscene; if (Hud.gameObject.activeSelf != show) Hud.gameObject.SetActive(show); if (!show) return; if (help.text != Help) help.text = Help; Feed.Tick(); Cheer.Tick();
             var s = g.State; var z = g.Zone; place.text = z ? g.PlaceName : ""; purse.text = s.gold.ToString(); clock.text = z && z.outdoors ? DayNight.Clock : "Indoors"; float ago = Time.unscaledTime - Game.SavedAt; saved.alpha = ago < 2.5f ? Mathf.Clamp01((2.5f - ago) * 2) * .8f : 0;
             var f = PlayerController.I ? PlayerController.I.Focus : null; if (g.Fighting && f is Npc) f = null; string line = f?.Prompt; if (f == null && PlayerController.I && !g.Fighting) line = Portal.Sign(PlayerController.I.transform.position); promptBack.gameObject.SetActive(line != null);
             if (line != null) { bool key = f != null; prompt.text = line; promptKey.transform.parent.gameObject.SetActive(key); promptKey.text = K("E", "A"); float w = prompt.preferredWidth + (key ? 108 : 64); promptBack.sizeDelta = new Vector2(w, 64); prompt.rectTransform.anchoredPosition = new Vector2(key ? 76 : 32, -12); prompt.rectTransform.sizeDelta = new Vector2(w, 40); }
-            MapView.Tick(); Arrival.Tick(place.text, z); Calm.Tick(place.text, s.Tracked()?.id + (s.Tracked() != null ? string.Concat(s.Tracked().goals.Select((o, i) => s.Progress(s.Tracked(), i) + ",")) : "")); trackBack.anchoredPosition = new Vector2(-28, -24 - MapView.Bottom); string b = Objective(out string h); if (h.Length > 0 && (Guide.Hint.Length > 0 || Guide.Target.HasValue)) b += $"\n<color=#9FD8FF>{(Guide.Hint.Length > 0 ? Guide.Hint + (Guide.Target.HasValue ? "   " : "") : "")}{(Guide.Target.HasValue ? Mathf.Max(1, Mathf.RoundToInt(Guide.Length / 5) * 5) + " m" : "")}</color>" + (Guide.Target.HasValue && Guide.Length > 5 && !g.Fighting ? $"   <nobr><color=#FFD680>{K("G", "L3")}</color> <color=#A9ACB8>{(Guide.Showing ? "Hide" : "Show the way")}</color></nobr>" : "");
+            string extra = line != null && f != null && !g.Fighting ? Near.Others : ""; if (alsoBack.gameObject.activeSelf != extra.Length > 0) alsoBack.gameObject.SetActive(extra.Length > 0); if (extra.Length > 0) { if (also.text != extra) { also.text = extra; alsoBack.sizeDelta = new Vector2(also.preferredWidth + 104, 50); } alsoKey.text = K("T", "Y"); }
+            MapView.Tick(); Arrival.Tick(place.text, z); Calm.Tick(place.text, s.Tracked()?.id + (s.Tracked() != null ? string.Concat(s.Tracked().goals.Select((o, i) => s.Progress(s.Tracked(), i) + ",")) : "")); trackBack.anchoredPosition = new Vector2(-28, -24 - MapView.Bottom); string b = Objective(out string h); if (h.Length > 0 && (Guide.Hint.Length > 0 || Guide.Target.HasValue)) b += $"\n<color=#9FD8FF>{(Guide.Hint.Length > 0 ? Guide.Hint + (Guide.Target.HasValue ? "   " : "") : "")}{(Guide.Target.HasValue ? Mathf.Max(1, Mathf.RoundToInt(Guide.Length / 5) * 5) + " m" : "")}</color>" + (Guide.Target.HasValue && Guide.Length > 5 && !g.Fighting ? $"   <nobr><color=#FFD680>{K("G", "L3")}</color> <color=#A9ACB8>{(Guide.Showing ? "Hide" : "Show the way")}</color></nobr>" : ""); if (h.Length > 0) { string more = Ahead.Nudge(); if (more.Length > 0) b += "\n" + more; }
             if (trackBack.gameObject.activeSelf != h.Length > 0) trackBack.gameObject.SetActive(h.Length > 0); if (h.Length > 0 && (trackHead.text != h || tracker.text != b)) { trackHead.text = h; tracker.text = b; trackBack.sizeDelta = new Vector2(460, 78 + tracker.GetPreferredValues(b, 410, 0).y); }
         }
 
@@ -160,14 +164,14 @@ namespace RPG
             var pg = Page("Dialogue"); Block(pg, new Rect(-600, 640, 3120, 480), new Color(0, 0, 0, .55f), "fade_down").transform.localScale = new Vector3(1, 1, 1); var frame = Panel(pg, new Rect(250, 764, 1420, 256)); var box = (RectTransform)frame.parent; bool named = !string.IsNullOrEmpty(who);
             float x = 60; if (face != null) { Portrait(pg, face, new Rect(280, 730, 210, 240)); x = 270; }
             if (named) { var tag = Ribbon(pg, new Rect(250 + x - 60, 722, 0, 74)); var n = Title(tag, who, 32, new Rect(62, 9, 800, 48), TextAlignmentOptions.TopLeft, new Color(1, .93f, .78f)); tag.sizeDelta = new Vector2(n.preferredWidth + 124, 74); }
-            var t = Label(frame, "", 34, new Rect(x, named ? 56 : 44, 1360 - x, 170)); t.lineSpacing = 6; var more = Picture(frame, Skin("cursor"), new Rect(1364, 196, 28, 28)); more.transform.localEulerAngles = new Vector3(0, 0, -90); var home = more.rectTransform.anchoredPosition;
+            var t = Label(frame, "", 34 * Comfort.Speech, new Rect(x, named ? 56 : 44, 1360 - x, 178)); t.lineSpacing = 6; if (Comfort.Words.Value > 0) { t.enableAutoSizing = true; t.fontSizeMax = t.fontSize; t.fontSizeMin = 30; } float voice = Talk.Voice(who, face); var keysHere = Label(pg, K("L  What was said        Hold E  Hurry", "Y  What was said        Hold A  Hurry"), 19, new Rect(270, 1036, 1380, 30), TextAlignmentOptions.TopRight, new Color(1, 1, 1, .5f)); Shadow(keysHere); var more = Picture(frame, Skin("cursor"), new Rect(1364, 196, 28, 28)); more.transform.localEulerAngles = new Vector3(0, 0, -90); var home = more.rectTransform.anchoredPosition;
             for (float e = 0; e < .12f; e += Time.unscaledDeltaTime) { box.localScale = new Vector3(1, Mathf.Lerp(.7f, 1, e / .12f), 1); yield return null; } box.localScale = Vector3.one;
             foreach (var l in lines)
             {
-                t.text = l; t.maxVisibleCharacters = 0; more.enabled = false; yield return null; float n = 0, tick = 0;
-                while (n < l.Length) { float d = Time.unscaledDeltaTime * Settings.CharsPerSecond; n += d; tick += d; if (tick > 5) { tick = 0; Sound.Play("move", .12f, .2f); } t.maxVisibleCharacters = (int)n; if (Confirm || Take(Input.GetMouseButtonDown(0))) break; yield return null; }
+                Talk.Heard(who, l); t.text = l; t.maxVisibleCharacters = 0; more.enabled = false; yield return null; float n = 0, tick = 0;
+                while (n < l.Length) { float d = Time.unscaledDeltaTime * Settings.CharsPerSecond; n += d; tick += d; if (tick > 5) { tick = 0; Sound.Play("move", .12f, .06f, voice); } t.maxVisibleCharacters = (int)n; if (Talk.Hurry || Confirm || Take(Input.GetMouseButtonDown(0))) break; yield return null; }
                 t.maxVisibleCharacters = 99999; more.enabled = true; yield return null;
-                while (!(Confirm || Take(Input.GetMouseButtonDown(0)))) { more.rectTransform.anchoredPosition = home + Vector2.up * Mathf.Sin(Time.unscaledTime * 6) * 4; yield return null; }
+                for (float wait = 0; !(Confirm || Take(Input.GetMouseButtonDown(0)) || Talk.Hurry && wait > .16f); wait += Time.unscaledDeltaTime) { if (Talk.Asked) { pg.gameObject.SetActive(false); yield return Talk.Show(); if (!pg) yield break; pg.gameObject.SetActive(true); yield return null; } more.rectTransform.anchoredPosition = home + Vector2.up * Mathf.Sin(Time.unscaledTime * 6) * 4; yield return null; }
                 Sound.Play("move", .4f);
             }
             UnityEngine.Object.Destroy(pg.gameObject);
@@ -179,7 +183,9 @@ namespace RPG
         public static IEnumerator Choose(IList<Option> o, Rect a, bool cancel = true, Action<int> hover = null, string title = null, int start = 0, Transform parent = null, Func<bool> extra = null, bool bare = false)
         {
             const float H = 52; Choice = -1; var pg = parent == null ? Page("Menu") : Node("Menu", parent); if (parent != null) Stretch(pg);
-            RectTransform box; if (bare) { box = Node("List", pg); Put(box, a); if (pg.GetComponentInParent<Book>(true)) box.gameObject.AddComponent<Sheet>(); } else box = Panel(pg, a); float top = title != null ? 82 : 20; if (title != null) { Title(box, title, 32, new Rect(34, 22, a.width - 68, 48)); Divider(box, 30, 64, a.width - 60); }
+            float head = 0; if (title != null) { var probe = Title(pg, title, 32, new Rect(0, 0, a.width - 68, 48)); head = Mathf.Max(0, probe.GetPreferredValues(title, a.width - 68, 4000).y - 48); UnityEngine.Object.DestroyImmediate(probe.gameObject); }
+            if (!bare && o.Count <= 6 && a.height < 400) { float need = Mathf.Max(a.height + head, (title != null ? 82 : 20) + head + 16 + o.Count * H); a.y -= need - a.height; a.height = need; }   // a short list shows all its choices, and a long title gets the lines it needs. The box grows upward, off the words below it
+            RectTransform box; if (bare) { box = Node("List", pg); Put(box, a); if (pg.GetComponentInParent<Book>(true)) box.gameObject.AddComponent<Sheet>(); } else box = Panel(pg, a); float top = title != null ? 82 + head : 20; if (title != null) { Title(box, title, 32, new Rect(34, 22, a.width - 68, 48 + head)); Divider(box, 30, 64 + head, a.width - 60); }
             int rows = Mathf.Max(1, Mathf.FloorToInt((a.height - top - 16) / H)), at = Mathf.Clamp(start, 0, Mathf.Max(0, o.Count - 1)), off = 0, shown = -1; float rep = 0, side = 0; bool icons = o.Any(p => p.icon != null);
             while (o.Count > 0 && o[at].header && at < o.Count - 1) at++;
             var L = new List<Row>(); float tx = icons ? 80 : 40; bool ink = OnSheet(box);
@@ -194,7 +200,7 @@ namespace RPG
             while (true)
             {
                 if (extra != null && extra()) { Choice = -2; break; } if (TestPick >= 0) { at = Mathf.Min(TestPick, o.Count - 1); TestPick = -1; TestConfirm = true; }
-                float v = Input.GetAxisRaw("Vertical"); int step = 0; if (Mathf.Abs(v) < .3f) rep = 0; else { if (rep <= 0) { step = v > 0 ? -1 : 1; rep = rep == 0 ? .32f : .1f; } rep -= Time.unscaledDeltaTime; if (rep == 0) rep = -.001f; }
+                float v = Pads.Axis("Vertical"); int step = 0; if (Mathf.Abs(v) < .3f) rep = 0; else { if (rep <= 0) { step = v > 0 ? -1 : 1; rep = rep == 0 ? .32f : .1f; } rep -= Time.unscaledDeltaTime; if (rep == 0) rep = -.001f; }
                 if (step != 0 && o.Count > 0) for (int k = 0; k < o.Count; k++) { at = (at + step + o.Count) % o.Count; if (!o[at].header) break; }
                 bool over = false;
                 for (int i = 0; i < L.Count; i++) if (RectTransformUtility.RectangleContainsScreenPoint(L[i].r, Input.mousePosition) && !o[off + i].header) { over = true; if (Input.mousePosition != mouse || Input.GetMouseButtonDown(0)) at = off + i; }
@@ -208,7 +214,7 @@ namespace RPG
                 if (shown != at) { if (shown >= 0) Sound.Play("move", .5f); shown = at; if (o.Count > 0) hover?.Invoke(at); }
                 if (o.Count > 0 && o[at].adjust != null)
                 {
-                    float x = Input.GetAxisRaw("Horizontal"); int d = 0; if (Mathf.Abs(x) < .3f) side = 0; else { if (side <= 0) { d = x > 0 ? 1 : -1; side = side == 0 ? .3f : .09f; } side -= Time.unscaledDeltaTime; if (side == 0) side = -.001f; }
+                    float x = Pads.Axis("Horizontal"); int d = 0; if (Mathf.Abs(x) < .3f) side = 0; else { if (side <= 0) { d = x > 0 ? 1 : -1; side = side == 0 ? .3f : .09f; } side -= Time.unscaledDeltaTime; if (side == 0) side = -.001f; }
                     if (Confirm || over && Take(Input.GetMouseButtonDown(0))) d = 1; if (d != 0) { o[at].right = o[at].adjust(d); Sound.Play("move", .6f); }
                 }
                 else if (o.Count > 0 && o[at].on && !o[at].header && (Confirm || over && Take(Input.GetMouseButtonDown(0)))) { Choice = at; Sound.Play("confirm", .7f); break; }

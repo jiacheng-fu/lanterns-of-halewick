@@ -10,13 +10,13 @@ namespace RPG
     /// The talent page: three paths of five steps for one hero, drawn as a tree.
     public static partial class Menus
     {
-        static float held; static int Axis(string a) { float v = Input.GetAxisRaw(a); return Mathf.Abs(v) < .5f ? 0 : v > 0 ? 1 : -1; }
+        static float held; static int Axis(string a) { float v = Pads.Axis(a); return Mathf.Abs(v) < .5f ? 0 : v > 0 ? 1 : -1; }
         static IEnumerator Talents()
         {
             if (S.party.Count > 1) yield return PickMember("Whose talents?", m => true); else UI.Choice = 0; if (UI.Choice < 0) yield break; var who = S.party[UI.Choice]; int at = 0;
             while (true)
             {
-                var pg = Frame(who.Def.name + "'s talents", true, 3); var info = new Info(pg, Side); var tree = UI.Panel(pg, List); int turn = 0; bool redraw = false; var all = GameData.Talents.Values.Where(t => t.who == who.id).ToList(); var spots = new List<RectTransform>();
+                var pg = Frame(who.Def.name + "'s talents", true, 4); var info = new Info(pg, Side); var tree = UI.Panel(pg, List); int turn = 0; bool redraw = false; var all = GameData.Talents.Values.Where(t => t.who == who.id).ToList(); var spots = new List<RectTransform>();
                 UI.Label(pg, UI.K("Enter  Learn        T  Take back        " + (S.party.Count > 1 ? "Q and R  Another hero" : ""), "A  Learn        Y  Take back        " + (S.party.Count > 1 ? "LB and RB  Another hero" : "")), 25, new Rect(440, 968, 900, 36), TextAlignmentOptions.TopLeft, UI.Dim);
                 UI.Label(tree, who.Points == 1 ? "1 point to spend" : who.Points + " points to spend", 26, new Rect(30, 20, 620, 38), TextAlignmentOptions.Top, who.Points > 0 ? UI.Gold : UI.Dim);
                 for (int b = 0; b < 3; b++)
