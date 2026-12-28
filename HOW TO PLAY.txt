@@ -8,11 +8,13 @@ Linux and Mac: see the start notes that came with the game.
 Move                W A S D                   Left stick
 Run                 Shift                     RB
 Attack              Left click or J           X
+Heavy blow          Hold it, then let go      Hold it, then let go
 Dodge               Space                     B
 Talk, use, open     E                         A
 Another thing here  T or the mouse wheel      Y          (when several things are close together)
 Skills              Q  R  F  C                Hold LB, then X  Y  B  A
 Path ability        V                         Hold LB, press the right stick
+Throw honey         B                         Hold LB, press Back  (once the Tanglewood has taught you)
 Heal                H                         LB + RB
 Change hero         1  2  3  4                Press the right stick
 Show the way        G                         Press the left stick
@@ -35,23 +37,34 @@ FIRST STEPS
 FIGHTING
 - Red shapes on the ground show where a blow will land. Move out, or dodge through it.
 - Dodge at the last moment for a perfect dodge, then strike: a counter hits harder and wears down any guard.
+- A foe calls out the name of its special move before it makes it. Each kind has its own way out. Once you have
+  beaten a beast, its page in the Bestiary tells you what to watch for.
 - Hit a foe with what it is weak to until its guard breaks. Then use everything you have.
+- Hold the attack button until the ring flashes, then let go: a heavy blow. It takes 1 off any guard and goes through a shield.
+- Attack straight out of a roll for a quick blow. Every kind of weapon has its own.
+- There are thirteen kinds of weapons, and each fights in its own way. Smiths and chests have them. The equipment page says what each does.
+- Like the weapon you have? A smith can make it stronger, for gold and things foes leave behind. The page names who leaves them.
+- If you would rather keep swinging while you hold the button, change it in Settings, under Comfort.
 - Bows and magic aim at the nearest foe by themselves.
 - If a friend goes down, stand beside them for a few seconds to help them up. They do the same for you.
+- At half its health every great foe changes the way it fights. A line at the top says what to do about it.
 - If you lose to a boss you can try again on the spot.
 - Every level gives a talent point. Spend them in the menu, under Talents. Each hero has three paths of upgrades,
   and every path ends in a new ability. Points can be taken back and spent again at any time.
 - Too hard, or too easy? Change the difficulty in Settings.
 
 GOOD TO KNOW
+- A gold ring on the ground marks every door you can go through. It shows even when a house is in the way.
 - Stone lanterns (waylights) stand in every land. Light one, and you can travel back to it from the map at any time.
 - On the map: scroll to move closer, drag to look around, point at a picture to see what it is, click to be led there.
 - The game saves by itself every few minutes and after quests. You can also save from the menu or rest at an inn.
 - There is room for three stories. "New game" asks where to put it, and "Continue" asks which one when there are several.
-- In a shop, left and right choose how many. T (or Y) sells every trinket that no quest and no recipe needs.
+- In a shop, left and right choose how many. T (or Y) sells every trinket that no quest, recipe or smith needs.
 - In the bag T heals everyone; on the equipment page it puts on the best you have.
 - Larger speech, another colour for danger on the ground, and controller rumble (Windows) are in Settings, under Comfort.
 - Pictures you take are kept in the folder Pictures, beside your saved game.
+- When the main story is over, the great foes leave shadows where they fell. Each is as strong as you are, can be fought
+  at three depths, and leaves what a smith needs. They are marked on the map.
 - Notice boards have paid work. Shrines, campfires and meals help for a while.
 - Running slowly? The game picks a picture quality for your computer. Settings, under Picture, has lower ones.
 - Your saved game is in

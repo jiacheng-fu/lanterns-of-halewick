@@ -1,6 +1,6 @@
 Shader "RPG/GroundMark"
 {
-    Properties { _MainTex ("Shape", 2D) = "white" {} _Color ("Colour", Color) = (1,0,0,1) }
+    Properties { _MainTex ("Shape", 2D) = "white" {} _Color ("Colour", Color) = (1,0,0,1) _Rim ("Rim: 0 none, 1 round, 2 square", Float) = 0 }
     SubShader
     {
         Tags { "Queue"="Transparent-20" "RenderType"="Transparent" "IgnoreProjector"="True" }
@@ -10,11 +10,8 @@ Shader "RPG/GroundMark"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #include "UnityCG.cginc"
-            sampler2D _MainTex; fixed4 _Color;
-            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 c : COLOR; };
-            v2f vert (appdata_full v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; o.c = v.color; return o; }
-            fixed4 frag (v2f i) : SV_Target { return tex2D(_MainTex, i.uv) * _Color * i.c * float4(1.4, 1.4, 1.4, 1); }
+            #include "GroundMark.cginc"
+            fixed4 frag (v2f i) : SV_Target { return Mark(i); }
             ENDCG
         }
     }

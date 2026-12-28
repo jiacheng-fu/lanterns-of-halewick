@@ -21,7 +21,7 @@ namespace RPG
         public static void Hide() { Slow(false); if (box) box.gameObject.SetActive(false); }
 
         // ---------------------------------------------------------------- what the player has been seen to do
-        static Hero lead; static float fight, chip, cast, low, since, best, walked, held; static int hp, guards, meals, hurts; static string where; static int rolls; static float stay; static bool lost, rolling, swinging, fighting, down, broken, listening, slow; static Vector3 at; static readonly Dictionary<string, float> last = new Dictionary<string, float>();
+        static Hero lead; static float fight, chip, cast, low, since, best, walked, held; static int hp, guards, meals, hurts; static string where; static int rolls; static float stay; static float swung; static bool lost, rolling, swinging, fighting, down, broken, listening, slow; static Vector3 at; static readonly Dictionary<string, float> last = new Dictionary<string, float>();
         static int Did(string what) => S.Tally("did_" + what); static void Do(string what) => S.Count("did_" + what, 1); static int Told(string id) => S.Tally("told_" + id);
         static void Look()
         {
@@ -30,9 +30,9 @@ namespace RPG
             string scene = Game.I.Zone.id; if (scene != where) { where = scene; best = 1e9f; walked = 0; }
             if (!S.Done("m2") && S.hour > 19.2f && S.hour < 24) S.hour = 19.2f;   // the first evening is a long one: nobody learns to fight in the dark
             bool f = Game.I.Fighting; if (f && !fighting) { if (fight == 0) { Do("fight"); rolls = 0; } chip = cast = Time.unscaledTime; } fighting = f; fight = f ? fight + dt : Mathf.Max(0, fight - dt * 4);
-            if (lead.Dodging && !rolling && (f || Practice.I && Practice.I.Running)) { Do("roll"); rolls++; hurts = 0; } rolling = lead.Dodging; if (lead.Busy && !swinging && f) Do("swing"); swinging = lead.Busy;
+            if (lead.Dodging && !rolling && (f || Practice.I && Practice.I.Running)) { Do("roll"); rolls++; hurts = 0; } rolling = lead.Dodging; if (lead.Busy && f && (!swinging || (swung += dt) > .6f)) { Do("swing"); swung = 0; } swinging = lead.Busy;
             int h0 = lead.M.hp; if (f && hp > 0 && h0 < hp && h0 > 0) hurts++; hp = h0; low = h0 > 0 && h0 < lead.M.MaxHp * .35f ? low + dt : 0;
-            int m0 = new[] { "potion", "stew", "hipotion" }.Sum(i => S.Count(i)); if (meals > m0 && low > 0) Do("eat"); meals = m0;
+            int m0 = PlayerController.Quick_.Sum(i => S.Count(i)); if (meals > m0 && low > 0) Do("eat"); meals = m0;
             int g0 = Combat.Foes.Where(x => x && x.Alive && x.Engaged).Sum(x => x.shield); if (g0 < guards) chip = Time.unscaledTime; guards = g0; bool b0 = Combat.Foes.Any(x => x && x.Alive && x.Broken); if (b0 && !broken) Do("break"); broken = b0;
             down = f && S.party.Any(m => m.hp <= 0) && S.party.Count > 1; bool gone = S.party.All(m => m.hp <= 0); if (gone && !lost) { S.SetFlag("fell"); foreach (var t in tips) if (t.fight && t.id != "swing" && t.id != "cast" && t.id != "roll") S.Count("told_" + t.id, -Told(t.id)); } lost = gone;   // whoever has just lost may be told again
             // whether the way is getting any shorter
@@ -52,8 +52,8 @@ namespace RPG
         {
             // the first fights, a step at a time
             new Tip { id = "roll", fight = true, slow = true, times = 3, gap = 6, most = 9, when = () => Did("roll") < 2 && Coming && Coming.Left < .5f, done = () => rolling || !Coming, say = () => $"The red is where it will hit. Roll out of it: {K("Space", "B")}" },
-            new Tip { id = "swing", fight = true, times = 3, gap = 20, when = () => Did("swing") < 3, done = () => Did("swing") >= 3, say = () => $"{K("Left click", "X")} to attack. Hold it to keep swinging." },
-            new Tip { id = "eat", fight = true, times = 5, gap = 20, most = 9, when = () => low > (Did("eat") > 2 ? 6 : 1.2f) && PlayerController.QuickHeal(S) != null, done = () => low == 0, say = () => $"You are badly hurt. {K("H", "LB + RB")} eats a {GameData.Items[PlayerController.QuickHeal(S) ?? "potion"].name}." },
+            new Tip { id = "swing", fight = true, times = 3, gap = 20, when = () => Did("swing") < 3, done = () => Did("swing") >= 3, say = () => $"{K("Left click", "X")} to attack. {Armoury.How}." },
+            new Tip { id = "eat", fight = true, times = 5, gap = 20, most = 9, when = () => low > (Did("eat") > 2 ? 6 : .5f) && PlayerController.QuickHeal(S) != null, done = () => low == 0, say = () => $"You are badly hurt. {K("H", "LB + RB")} eats a {GameData.Items[PlayerController.QuickHeal(S) ?? "potion"].name}." },
             new Tip { id = "down", fight = true, times = 4, gap = 40, when = () => down && Alive, done = () => !down, say = () => $"{S.party.First(m => m.hp <= 0).Def.name} is down. Stand close by for a moment to help." },
             new Tip { id = "cast", fight = true, times = 3, gap = 40, most = 14, when = () => Did("cast") == 0 && Did("swing") > 4 && !Coming && lead.M.sp >= lead.M.MaxSp * .6f && First(out _) != "", done = () => Did("cast") > 0, say = () => { string k = First(out var s); return s == null ? "" : $"{k} is {s.name}, a stronger blow. It uses up some of your blue bar."; } },
             new Tip { id = "wear", fight = true, times = 3, gap = 25, most = 9, when = () => S.Flag("lesson_break") && Did("break") == 0 && Near is FieldEnemy n && n.shield > 0 && n.shield < n.def.shield, done = () => broken || !(Near is FieldEnemy n) || n.shield <= 0, say = () => Near is FieldEnemy n ? $"Its guard is down to {n.shield}. Keep hitting: at 0 it breaks." : "" },
@@ -106,6 +106,7 @@ namespace RPG
             if (Practice.I && Practice.I.Running) { Look(); cur = null; Slow(false); Show("", ""); return; } Look(); if (Hints.Value == 0 || !lead || lead.M == null || Combat.Bot) { Slow(false); Show("", ""); return; } bool f = Game.I.Fighting; float t0 = Time.unscaledTime;
             if (cur != null && (cur.done() || t0 - shown > cur.most || cur.fight != f && cur.id != "eat")) { last[cur.id] = t0; cur = null; }
             var first = tips[0]; if (f && cur != first && Ready(first)) { cur = first; shown = t0; S.Count("told_roll", 1); }   // a blow does not wait its turn
+            var food = tips[2]; if (f && cur != null && cur != first && cur != food && Ready(food)) { last[cur.id] = t0; cur = food; shown = t0; S.Count("told_eat", 1); }   // nor does a hero who is about to fall
             if (cur == null) { cur = tips.FirstOrDefault(t => (t.fight == f || t.id == "eat") && Ready(t)); if (cur != null) { shown = t0; S.Count("told_" + cur.id, 1); } }
             Slow(cur != null && cur.slow); if (cur != null) Show(cur.id, Tint(cur.say())); else if (!f) { string w = Want(); Show(w == null ? "" : "step" + w.Substring(0, 6), w ?? ""); } else Show("", "");
         }
@@ -116,8 +117,9 @@ namespace RPG
         static void Show(string id, string want)
         {
             if (!box) { if (want == "") return; Make(); }
-            if (id != nowId) { if (nowId != "" && over <= 0 && now != "") { over = id == "roll" ? 0 : .7f; if (over > 0) { Sound.Play("confirm", .4f); foreach (var t in inks) t.color = new Color(.65f, .95f, .6f); } } if ((over -= Time.unscaledDeltaTime) <= 0) { nowId = id; now = want; over = 0; g.alpha = 0; if (now != "") Lay(); } }
+            if (id != nowId) { if (nowId != "" && over <= 0 && now != "") { over = id == "roll" || id == "eat" || !fighting && tips.Any(t => t.fight && t.id == nowId) ? 0 : .7f; if (over > 0) { Sound.Play("confirm", .4f); foreach (var t in inks) t.color = new Color(.65f, .95f, .6f); } } if ((over -= Time.unscaledDeltaTime) <= 0) { nowId = id; now = want; over = 0; g.alpha = 0; if (now != "") Lay(); } }
             else { over = 0; if (want != now) { now = want; if (now != "") Lay(); } }
+            box.anchoredPosition = new Vector2(0, UI.Also ? 236 : 184);   // over the second prompt, not on it
             if (box.gameObject.activeSelf != (now != "")) box.gameObject.SetActive(now != ""); g.alpha = Mathf.MoveTowards(g.alpha, now != "" && !Arrival.Showing ? 1 : 0, Time.unscaledDeltaTime * 5);
         }
         static void Lay()
@@ -128,7 +130,7 @@ namespace RPG
                 bool key = i++ % 2 == 1; if (part.Length == 0) continue; if (key) { var cap = UI.Key(inner, part, new Rect(x, 14, 48, 46), 25); float w = Mathf.Max(48, cap.GetPreferredValues(part).x + 26); UI.Put((RectTransform)cap.transform.parent, new Rect(x, 14, w, 46)); UI.Put(cap.rectTransform, new Rect(0, 2, w, 34)); x += w + 10; }
                 else { string s = part.Trim(); if (s.Length == 0) continue; if (s[0] == '.' || s[0] == ',' || s[0] == ':') x -= 6; var t = UI.Label(inner, s, 28, new Rect(x, 17, 1700, 44)); t.enableWordWrapping = false; inks.Add(t); x += t.GetPreferredValues(s, 3000, 0).x + 10; }
             }
-            box.sizeDelta = new Vector2(x + 24, 74);
+            box.sizeDelta = new Vector2(x + 24, 74); box.localScale = Vector3.one * Mathf.Min(1, 1190 / (x + 24));   // a long line stays between the party's bars and the skills
         }
         static void Make() { var inner = UI.Glass(UI.Hud, new Rect(0, 0, 600, 74)); box = (RectTransform)inner.parent; box.name = "Coach"; box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f, 0); box.anchoredPosition = new Vector2(0, 184); g = box.gameObject.AddComponent<CanvasGroup>(); g.blocksRaycasts = false; nowId = now = ""; }
     }

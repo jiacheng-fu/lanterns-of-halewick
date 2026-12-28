@@ -30,6 +30,18 @@ EditorBuildSettings:
     path: Assets/Scenes/Fenmere.unity
     guid: d5f13c01dc56cdc4ab7d45cb89588a39
   - enabled: 1
+    path: Assets/Scenes/Tanglewood.unity
+    guid: ff36223a3c3ab574fbdb1b659488d84d
+  - enabled: 1
+    path: Assets/Scenes/LongStrand.unity
+    guid: 1ec76909cd944ec478d10042fa0e27dc
+  - enabled: 1
+    path: Assets/Scenes/RedStair.unity
+    guid: 1231a18c876063141a54d47c9c9427d8
+  - enabled: 1
+    path: Assets/Scenes/Hollin.unity
+    guid: 4bee093b6dd74e8429ba9240d03609f8
+  - enabled: 1
     path: Assets/Scenes/Interiors.unity
     guid: 99a8926acbfb503478ba02990427f039
   m_configObjects: {}

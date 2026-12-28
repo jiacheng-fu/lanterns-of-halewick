@@ -35,9 +35,9 @@ namespace RPG
             Face(transform.position); var face = SpriteBank.Face(body.sheet); int fee = Gold(Tier(transform.position), .9f); yield return UI.Say("Packman", face, new[] { "Ho there! Sit, stand, buy something. I walk these roads so that others needn't." });
             while (true)
             {
-                yield return UI.Choose(new[] { new Option("See the wares"), new Option("Buy a torn map", fee.ToString(), S.gold >= fee), new Option("Any news of the road?"), new Option("Leave") }, new Rect(1050, 480, 640, 270)); int c = UI.Choice;
+                yield return UI.Choose(new[] { new Option("See the wares"), new Option("Buy a torn map", Cache.Left ? fee.ToString() : "none left", Cache.Left && S.gold >= fee), new Option("Any news of the road?"), new Option("Leave") }, new Rect(1050, 480, 640, 270)); int c = UI.Choice;
                 if (c == 0) yield return Menus.Shop(new NpcDef { id = "packman", name = "The Packman", sprite = body.sheet, shop = wares });
-                else if (c == 1 && S.gold >= fee) { S.gold -= fee; Cache.Map(); Sound.Play("buy"); }
+                else if (c == 1 && Cache.Left && S.gold >= fee) { S.gold -= fee; Cache.Map(); Sound.Play("buy"); }
                 else if (c == 2)
                 {
                     var a = told ? null : Unknown(transform.position); if (a == null) { yield return UI.Say("Packman", face, new[] { told ? "One bit of news a day. I have to keep some back for the inns." : "You know this country better than I do. Have you thought of selling pots?" }); continue; }

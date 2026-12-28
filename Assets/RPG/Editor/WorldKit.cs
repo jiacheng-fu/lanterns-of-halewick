@@ -85,14 +85,20 @@ public static partial class WorldBuilder
     /// The house a sign hangs on.
     static Transform Behind(Vector3 at) => Physics.OverlapSphere(at, 3.5f).Where(c => House(c) || !(c is TerrainCollider) && c.bounds.size.y > 5 && !Loose(c)).OrderBy(c => c.bounds.SqrDistance(at)).Select(c => c.transform).FirstOrDefault();
     /// Clears grass out of floors, docks, boats, rocks and water, where it would poke through.
+    /// Every sheet of water in the scene. A mountain tarn says nothing about the shore far below it: only the water right above a place counts there.
+    internal static System.Func<Vector3, float> WaterOver()
+    {
+        var all = Object.FindObjectsOfType<MeshRenderer>().Where(r => r.name == "Water").Select(r => (b: r.bounds, y: r.transform.position.y)).ToArray(); var plane = zone && zone.id == "game" ? GameObject.Find("Plane") : null; float sea = plane ? plane.transform.position.y : -999;
+        return p => { float top = sea; foreach (var w in all) if (w.y > top && p.x > w.b.min.x && p.x < w.b.max.x && p.z > w.b.min.z && p.z < w.b.max.z) top = w.y; return top; };
+    }
     static void Mow()
     {
         Physics.SyncTransforms(); var near = new Collider[64]; foreach (var t in Object.FindObjectsOfType<Terrain>())
         {
-            var td = t.terrainData; int w = td.detailWidth, h = td.detailHeight, cut = 0; var plane = GameObject.Find("Plane"); float sea = zone.id == "game" && plane ? plane.transform.position.y : -999; foreach (var o in Object.FindObjectsOfType<Transform>()) if (o.name == "Water") sea = o.position.y; var bad = new Dictionary<int, bool>(); var layers = Enumerable.Range(0, td.detailPrototypes.Length).Select(l => td.GetDetailLayer(0, 0, w, h, l)).ToArray();
+            var td = t.terrainData; int w = td.detailWidth, h = td.detailHeight, cut = 0; var sea = WaterOver(); var bad = new Dictionary<int, bool>(); var layers = Enumerable.Range(0, td.detailPrototypes.Length).Select(l => td.GetDetailLayer(0, 0, w, h, l)).ToArray();
             for (int j = 0; j < h; j++) for (int i = 0; i < w; i++)
             {
-                if (!layers.Any(l => l[j, i] > 0)) continue; var p = t.transform.position + new Vector3((i + .5f) / w * td.size.x, 0, (j + .5f) / h * td.size.z); p.y = t.SampleHeight(p) + t.transform.position.y; bool off = p.y < sea + .05f;
+                if (!layers.Any(l => l[j, i] > 0)) continue; var p = t.transform.position + new Vector3((i + .5f) / w * td.size.x, 0, (j + .5f) / h * td.size.z); p.y = t.SampleHeight(p) + t.transform.position.y; bool off = p.y < sea(p) + .05f;
                 if (!off) { int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * .3f, p + Vector3.up * .8f, .28f, near, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore); for (int q = 0; q < n && !off; q++) off = !(near[q] is TerrainCollider); if (!off) off = Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var u, 1.15f, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore) && !(u.collider is TerrainCollider); }
                 if (off) { cut++; foreach (var l in layers) l[j, i] = 0; }
             }

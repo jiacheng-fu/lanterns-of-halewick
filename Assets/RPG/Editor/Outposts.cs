@@ -4,7 +4,7 @@ using System.Collections.Generic; using System.Linq; using RPG; using UnityEdito
 /// and laid out around the work: house, barn and byre about an open yard; hut doors turned to the burning mounds; boats between the sheds and the sea.
 public static partial class WorldBuilder
 {
-    class Site
+    internal class Site
     {
         public string region, title; public float x, z, r; public Vector2 road;    // middle of the yard, its level radius, where its lane leaves the road
         public (string id, float x, float z, float yaw)[] houses, props; public (Vector2 a, Vector2 b)[] walls = new (Vector2, Vector2)[0];
@@ -13,7 +13,7 @@ public static partial class WorldBuilder
         public Vector2 Sign { get { var way = (At - road).normalized; return road + way * 4 + new Vector2(-way.y, way.x) * 2.3f; } }
     }
     static Vector2 P2(float x, float z) => new Vector2(x, z);
-    static Site[] sites; static Site[] Sites => sites ??= new[]
+    static Site[] sites; static Site[] Sites => sites ??= Sites0.Concat(Plots.SelectMany(p => p.sites)).ToArray(); static Site[] Sites0 => new[]
     {   // buildings: kind, width and depth in metres; the last number is the way the front looks, 0 being towards the camera
         new Site { region = "Whisperwood", title = "Charburn", x = 116, z = 184, r = 13, road = P2(116, 197), fire = P2(0, -1),
             houses = new[] { ("hut", -6.5f, -5f, 25f), ("hut", 0f, -7.5f, 0f), ("hut", 6.5f, -5f, -25f) },
@@ -91,7 +91,7 @@ public static partial class WorldBuilder
             case "Blackspade":
                 foreach (var (a, b, n) in new[] { (-6f, 5.5f, 7), (3.5f, 7f, 6), (8f, -3.5f, 5) }) { for (int y = 0; y < 5; y++) for (int x = 0; x < n - y; x++) k.Box(Bit.Soil, Bit.Soil, G(a + (x - (n - 1 - y) / 2f) * .44f, b + y % 2 * .06f) + Vector3.up * y * .24f, .42f, .22f, .95f, Quaternion.Euler(0, Random.Range(-5f, 5f), 0) * Vector3.forward); Block(G(a, b), new Vector3(n * .45f, 1.3f, 1.1f)); }
                 for (int q = 0; q < 9; q++) k.Quad(Bit.Coal, G(-1 + q % 3 * 1.3f, 9.4f + q / 3 * .8f) + Vector3.up * .05f, Vector3.right * .55f, Vector3.forward * .3f, Vector3.up); foreach (float a in new[] { 1.6f, 2f }) { k.Box(Bit.Wood, Bit.Wood, G(a, 9.2f), .06f, 1.25f, .06f, Vector3.forward); k.Box(Bit.Coal, Bit.Coal, G(a, 9.2f) + Vector3.down * .04f, .22f, .32f, .05f, Vector3.forward); } break;
-            case "Nettlecombe": Hay(k, G(6.2f, 3.6f)); Hay(k, G(-6.6f, -5.4f)); Heap(Bit.Soil, 13, 4, 1.1f); Washing(k, G(-3, 15), G(1.4f, 15)); break;
+            case "Nettlecombe": Hay(k, G(6.2f, 3.6f)); Hay(k, G(-.6f, 9.6f)); Heap(Bit.Soil, 13, 4, 1.1f); Washing(k, G(-3, 15), G(1.4f, 15)); break;
             case "Southfold": Hay(k, G(10.8f, -7)); Washing(k, G(-8.5f, 5), G(-4.5f, 5)); break;
             case "Gullrest":
                 for (int q = 0; q < 2; q++) { var a = G(-8.6f + q * .2f, 5.6f + q * 1.6f); var b = a + Vector3.right * 3.4f; foreach (var p in new[] { a, b }) k.Box(Bit.Wood, Bit.Wood, p, .1f, 1.6f, .1f, Vector3.forward); k.Quad(Bit.Wood, (a + b) / 2 + Vector3.up * 1.55f, (b - a) / 2, Vector3.up * .05f, Vector3.forward, true); for (int w = 1; w < 9; w++) k.Quad(Bit.Clay, Vector3.Lerp(a, b, w / 9f) + Vector3.up * 1.24f, Vector3.right * .09f, Vector3.up * .27f, Vector3.forward, true); Block((a + b) / 2, new Vector3(3.5f, 1.5f, .3f)); }

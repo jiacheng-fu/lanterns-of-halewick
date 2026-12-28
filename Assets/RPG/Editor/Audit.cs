@@ -4,7 +4,7 @@ public static class Audit
 {
     public static void Run()
     {
-        var sb = new StringBuilder(); foreach (var (s, start) in new[] { ("game", new Vector3(204, 4.2f, 165)), ("Whisperwood", Vector3.zero), ("Greenhollow", Vector3.zero), ("Saltcove", Vector3.zero), ("Frostpeak", Vector3.zero), ("Suncleft", Vector3.zero), ("Fenmere", Vector3.zero) })
+        var sb = new StringBuilder(); foreach (var (s, start) in new[] { ("game", new Vector3(204, 4.2f, 165)), ("Whisperwood", Vector3.zero), ("Greenhollow", Vector3.zero), ("Saltcove", Vector3.zero), ("Frostpeak", Vector3.zero), ("Suncleft", Vector3.zero), ("Fenmere", Vector3.zero) }.Concat(RPG.Land.All.Select(l => (l.Id, Vector3.zero))))
         {
             Scout.Open(s); var from = start == Vector3.zero ? GameObject.Find("Player").transform.position : start; NavMesh.SamplePosition(from, out var f, 5, NavMesh.AllAreas); from = f.position; var tri = NavMesh.CalculateTriangulation(); var b = new Bounds(from, Vector3.one); foreach (var v in tri.vertices) b.Encapsulate(v);
             const float C = 6; var bare = new List<(Vector3 p, float n)>(); int cells = 0; var flowers = Object.FindObjectsOfType<MeshFilter>().Where(m => m.name.StartsWith("Dressing")).SelectMany(m => m.sharedMesh.vertices.Where((v, i) => i % 60 == 0)).ToList();

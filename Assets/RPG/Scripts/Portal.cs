@@ -16,7 +16,7 @@ namespace RPG
         void Look() { if (bars && bars.activeSelf != Shut) bars.SetActive(Shut); }
         void Start()
         {
-            Look(); if (way == Vector3.zero) return;
+            Look(); if (way == Vector3.zero) { DoorMark.On(this); radius = .5f; return; }   // the way out of a room: you stand close to it when you come in, and must be able to turn straight round
             for (int i = 0; i < marks.Length; i++) { var g = new GameObject("Way out"); g.transform.SetParent(transform, false); var at = transform.position - way * (4.8f - i * 1.25f); if (UnityEngine.AI.NavMesh.SamplePosition(at, out var h, 2, UnityEngine.AI.NavMesh.AllAreas)) at.y = h.position.y; g.transform.SetPositionAndRotation(at + Vector3.up * .14f, Quaternion.LookRotation(Vector3.down, way)); g.transform.localScale = Mathf.Abs(way.z) > .5f ? new Vector3(1.5f, 2, 1) : new Vector3(1.9f, 1.5f, 1); marks[i] = g.AddComponent<SpriteRenderer>(); marks[i].sprite = MapView.Chevron; }
         }
         void Update()
@@ -24,7 +24,7 @@ namespace RPG
             var p = PlayerController.I; if (p == null || Game.I == null) return; var d = p.transform.position - transform.position; d.y = 0;
             if (marks[0]) { float near = Mathf.Clamp01((17 - d.magnitude) / 5); var c = Shut ? new Color(1, .4f, .3f) : new Color(.8f, 1, .75f); for (int i = 0; i < marks.Length; i++) { c.a = near * (.3f + .5f * Mathf.Clamp01(Mathf.Sin(Time.time * 4 - i * 1.1f))); marks[i].color = c; } }
             if (Game.I.Busy) return;
-            if (d.magnitude > radius + 1) armed = 1; else if (armed > 0 && d.magnitude < radius) { armed = 0; if (Shut) Game.I.Run(UI.Say(null, null, new[] { locked })); else Game.I.Travel(scene, spawn); }
+            if (d.magnitude > radius + (way == Vector3.zero ? .1f : 1)) armed = 1; else if (armed > 0 && d.magnitude < radius) { if (Shut && Game.I.Fighting) return; /* it says why once the fight is over */ armed = 0; if (Shut) Game.I.Run(UI.Say(null, null, new[] { locked })); else Game.I.Travel(scene, spawn); }
         }
     }
 }

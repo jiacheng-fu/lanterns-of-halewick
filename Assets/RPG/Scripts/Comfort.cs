@@ -14,7 +14,7 @@ namespace RPG
             Buttons = E("buttons", "Button names", "What the controller hints call the buttons. Automatic looks at the controller that is plugged in.", 2, 0, "Automatic", "A B X Y", "Cross, Circle"),
             Skip = E("skip", "Skipping a scene", "Hold the key for a moment, or tap it once.", 1, 0, "Hold", "Tap"),
             Feed = E("feed", "Things you find", "Shows what you pick up at the side of the screen.", 1, 1, "Off", "On");
-        public static readonly Settings.Entry[] Rows = { Words, Warning, Edges, Rumble, Buttons, Skip, Feed };
+        public static readonly Settings.Entry[] Rows = { Words, Warning, Edges, Rumble, Buttons, Skip, Feed, Armoury.Holding };
         public static float Speech => new[] { 1, 1.16f, 1.32f }[Words.Value];
         static readonly Color[] rim = { new Color(1, .25f, .15f), new Color(1, .86f, .1f), new Color(.2f, .55f, 1), new Color(1, 1, 1) }, body = { new Color(1, .45f, .2f), new Color(1, .95f, .35f), new Color(.45f, .8f, 1), new Color(1, 1, .92f) };
         /// How texts call the shapes on the ground.

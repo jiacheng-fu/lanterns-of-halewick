@@ -28,6 +28,7 @@ namespace RPG
         void OnEnable() { PlayerController.Interactables.Add(this); GameState.Changed += Refresh; }
         void OnDisable() { PlayerController.Interactables.Remove(this); GameState.Changed -= Refresh; }
 
+        public void Settle(Vector3 at) { if (!Zone.Snap(at, 6, out var h)) return; agent.Warp(h); home = h; }   // lives somewhere else from now on
         void Refresh()
         {
             if (Game.I == null || mark == null) return; var s = Game.I.State;
@@ -64,6 +65,6 @@ namespace RPG
             sprite.Face(PlayerController.I.transform.position - transform.position); PlayerController.I.sprite.Face(transform.position - PlayerController.I.transform.position);
             Game.I.Run(Talk());
         }
-        IEnumerator Talk() { talking = true; yield return Conversation.With(Def, sprite.sheet); talking = false; Refresh(); }
+        IEnumerator Talk() { talking = sprite.Talks = true; yield return Conversation.With(Def, sprite.sheet); talking = sprite.Talks = false; Refresh(); }
     }
 }

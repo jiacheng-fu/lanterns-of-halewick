@@ -21,7 +21,7 @@ namespace RPG
         {
             if (of != S) { of = S; was.Clear(); news.Clear(); if (card) Object.Destroy(card.gameObject); card = null; } bool ring = false; foreach (var m in S.party)
             {
-                if (was.TryGetValue(m.id, out var w) && m.level == w.level + 1 || was.ContainsKey(m.id) && m.level > w.level && m.level - w.level < 6) { if (!news.Exists(x => x.id == m.id)) news.Add((m.id, w.level, w.n)); ring = true; quiet = 0; var h = Combat.Heroes.FirstOrDefault(x => x && x.id == m.id); if (h && Game.I.InWorld) { Fx.Play("rune", h.transform.position + Vector3.up * .06f, .62f, UI.Gold, 0, false, true, 14); Combat.Burst(h.transform.position + Vector3.up * .8f, UI.Gold, 26, 3.4f, .16f); CombatHud.Say(h.transform.position + Vector3.up * .5f, "Level up!", UI.Gold, 1.25f); } }
+                if (was.TryGetValue(m.id, out var w) && m.level == w.level + 1 || was.ContainsKey(m.id) && m.level > w.level && m.level - w.level < 6) { if (!news.Exists(x => x.id == m.id)) news.Add((m.id, w.level, w.n)); ring = true; quiet = 0; var h = Combat.Heroes.FirstOrDefault(x => x && x.id == m.id); if (h && Game.I.InWorld) { Fx.Play("rune", h.transform.position + Vector3.up * .06f, .62f, UI.Gold, 0, false, true, 14); Combat.Burst(h.transform.position + Vector3.up * .8f, UI.Gold, 26, 3.4f, .16f); } }
                 if (!was.ContainsKey(m.id) || w.level != m.level || w.n == null) was[m.id] = (m.level, Menus.Numbers(m));
             }
             if (ring) Sound.Play("levelup", .8f);
@@ -40,7 +40,7 @@ namespace RPG
             {
                 var m = S.Party(id); var now = Menus.Numbers(m); var b = UI.Glass(card, new Rect(i++ * (w + gap), 62, w, 204)); UI.Portrait(b, SpriteBank.Face(m.Def.sprite), new Rect(18, 26, 88, 96)); UI.Title(b, m.Def.name, 30, new Rect(122, 20, 190, 44)); UI.Label(b, $"Level {from}  <color=#8A8FA0>></color>  <color=#FFD680>{m.level}</color>", 27, new Rect(123, 60, 190, 38));
                 var up = Enumerable.Range(0, 6).Where(k => now[k] > n[k]).Select(k => $"<nobr><color=#9FE8A0>+{now[k] - n[k]}</color> {nick[k]}</nobr>").Take(4).ToList(); var s = UI.Label(b, string.Join("   ", up), 20, new Rect(123, 98, 190, 58)); s.enableAutoSizing = true; s.fontSizeMin = 14; s.fontSizeMax = 21; var learnt = m.Def.skills.Select(x => GameData.Skills[x]).FirstOrDefault(k => k.level > from && k.level <= m.level);
-                if (learnt != null) { UI.Picture(b, UI.Icon("s_" + learnt.id), new Rect(22, 160, 30, 30)); var q = UI.Label(b, "New: " + learnt.name, 20, new Rect(60, 161, 250, 30), TextAlignmentOptions.TopLeft, UI.Gold); q.enableWordWrapping = false; } else { var q = UI.Label(b, m.Points == 1 ? "A talent point to spend" : $"{m.Points} talent points to spend", 20, new Rect(24, 161, 290, 30), TextAlignmentOptions.TopLeft, UI.Dim); q.enableWordWrapping = false; }
+                if (learnt != null) { UI.Picture(b, UI.Icon("s_" + learnt.id), new Rect(22, 160, 30, 30)); var q = UI.Label(b, "New: " + learnt.name, 20, new Rect(60, 161, 250, 30), TextAlignmentOptions.TopLeft, UI.Gold); q.enableWordWrapping = false; } else { var q = UI.Label(b, m.Points == 1 ? "A talent point to spend" : $"{m.Points} talent points to spend", 20, new Rect(24, 160, 290, 32), TextAlignmentOptions.TopLeft, UI.Cream); q.enableWordWrapping = false; }
             }
         }
 

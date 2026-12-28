@@ -48,13 +48,15 @@ namespace RPG
             new Part { name = "The Seven Lights", stake = "Light the great lights again, before the sleeper wakes.", past = "Grukk flew the sign of the Crimson Rite. Long ago, seven great lights were built along this coast to keep something asleep under the hills. The Rite has put them out, one by one. Maren asked you to light them again." },
             new Part { name = "The Woman in Red", stake = "Now you can see where she is. Stop her.", past = "With the lights burning, a red glow showed over the old ruins in the Whisperwood. That is where the woman in red is. Her name is Morwen, and she once kept a lamp herself." },
             new Part { name = "The Eighth Light", stake = "It is awake, and Gran is still holding on. End it.", past = "Morwen gave herself to the thing under the hills, and it woke. It is called Azhural, the Red Harvest. Gran was never just asleep. All this time she has been holding it back, on her own, in her dreams." },
-            new Part { name = "Home", stake = "The coast is safe. The rest of the road is yours.", past = "Azhural is gone. The lights are burning, and Gran is awake and wants to know who has been using her good kettle." },
+            new Part { name = "Home", stake = "The coast is safe. The rest of the road is yours.", past = "Azhural is gone, and the lights are burning. Gran is awake at Hollin Point, and she has written: lamp's lit, soup's on, bring a fish. It is time to go home." },
         };
         public static int Chapter(GameState s) => s.Done("m5") ? 6 : s.Done("m4") ? 5 : s.Done("m3b") ? 4 : s.Done("m3") ? 3 : s.Done("m2") ? 2 : 1;
-        public static int Now => Chapter(S); public static Part Here => Parts[Now - 1]; public static string Heading => (Now == 6 ? "After the story" : "Chapter " + new[] { "one", "two", "three", "four", "five" }[Now - 1]);
+        public static int Now => Chapter(S); public static Part Here => Now == 6 && S.Done("h15") ? Settled : Parts[Now - 1]; static readonly Part Settled = new Part { name = "Home", stake = "You live here now. The rest of the road is still yours.", past = "You went home. The lamp at Hollin Point is lit, a post burns for the north head, and your bed is made. The rest of the coast is still there, whenever you like." }; public static string Heading => (Now == 6 ? "After the story" : "Chapter " + new[] { "one", "two", "three", "four", "five" }[Now - 1]);
         /// Saves from before there were seven lights: whoever has gone past that point has it behind them.
         public static void Mend(GameState s)
         {
+            Armoury.Owed(s, false);
+            if (s.Active("e3")) { int have = s.Count("moth"); for (int i = 1; i <= 4; i++) if (s.Flag("moth" + i) && have-- <= 0) s.flags.Remove("moth" + i); }   // a moth lost in a fight that was tried again flies back
             if ((s.Q("m4") != null || s.Q("m5") != null) && s.Q("m3b") == null) s.quests.Add(new QuestState { id = "m3b", progress = new[] { Enough }, done = true });
             for (int i = 1; i <= Chapter(s); i++) s.SetFlag("chapter_" + i); foreach (var l in Lamps) if (s.Done(l.quest)) s.SetFlag("lamp_" + l.quest); if (s.Q("m1") != null) foreach (var f in new[] { "c_walk", "c_talk" }) s.SetFlag(f); if (s.Done("m1")) s.SetFlag("c_way");
         }
@@ -69,6 +71,7 @@ namespace RPG
         /// After a quest is handed in: a great light, the end of a chapter, or nothing.
         public static IEnumerator After(string quest)
         {
+            foreach (var l in Land.All) { var own = l.After(quest); if (own != null) yield return own; }
             if (IsLamp(quest)) yield return Kindled(Lamps.First(l => l.quest == quest)); int n = Now; if (S.Flag("chapter_" + n) || !(quest == "m2" || quest == "m3" || quest == "m3b" || quest == "m4")) yield break;
             yield return Cutscene.Between(n - 1); yield return Card(n);
         }
@@ -88,7 +91,7 @@ namespace RPG
             const float s = 116, gap = 1.3f; float left = 750 - (6 * gap + 1) * s / 2; Row(mid, left, 90, s, gap, at); UI.Label(mid, l.land, 30, new Rect(0, 270, 1500, 46), TextAlignmentOptions.Center, new Color(.95f, .87f, .72f)); UI.Title(mid, l.name + " burns again", 62, new Rect(0, 312, 1500, 90), TextAlignmentOptions.Center, new Color(1, .93f, .74f)); UI.Label(mid, l.line, 31, new Rect(150, 412, 1200, 56), TextAlignmentOptions.Center, new Color(1, 1, 1, .92f)); int xp = Bonus(n); string gain = $"{n} of {Lamps.Length} great lights.   Everyone gets {xp} XP"; UI.Label(mid, gain, 27, new Rect(0, 496, 1500, 44), TextAlignmentOptions.Center, UI.Gold);
             var a = new Rect(left + at * s * gap, 90, s, s); var glow = UI.Block(mid, new Rect(a.x - s, a.y - s, s * 3, s * 3), new Color(1, .75f, .35f, 0), "glow"); var on = UI.Picture(mid, UI.Skin("m_light"), a); on.color = new Color(1, .93f, .78f, 0); bool rang = false; float all = 6.5f; UI.TestConfirm = false;
             for (float e = 0; e < all; e += Time.unscaledDeltaTime) { g.alpha = Mathf.Clamp01(Mathf.Min(e * 2, (all - e) * 2)); float k = Mathf.Clamp01((e - .9f) * 1.4f); if (k > 0 && !rang) { rang = true; Sound.Play("levelup", .8f); } on.color = new Color(1, .93f, .78f, k); glow.color = new Color(1, .75f, .35f, k * (.6f + .35f * Mathf.Exp(-(e - .9f) * 1.6f) + .05f * Mathf.Sin(e * 7))); if (e > 1.8f && (UI.Confirm || UI.Cancel || UI.Click)) e = Mathf.Max(e, all - .5f); yield return null; }
-            int ups = 0; foreach (var m in S.party) if (m.GainXp(xp) > 0) ups++; GameState.Notify(); if (ups > 0) UI.Toast(ups == S.party.Count ? "Everyone is a level stronger" : "Somebody is a level stronger", "t_skills"); if (n == Lamps.Length && !S.Done("m5")) { Object.Destroy(pg.gameObject); yield return Cutscene.Pages("All seven are burning.", "And far down the coast, for a moment, so is an eighth. Hollin Point. Then it is gone again."); yield break; }
+            int ups = 0; foreach (var m in S.party) if (m.GainXp(xp) > 0) ups++; GameState.Notify(); if (ups > 0) UI.Toast(ups == S.party.Count ? "Everyone is a level stronger" : "Somebody is a level stronger", "t_skills"); if (n == Lamps.Length && !S.Done("m5")) { Object.Destroy(pg.gameObject); yield return Cutscene.Pages("All seven are burning.", "And far up the coast, for a moment, so is an eighth. Hollin Point. Then it is gone again."); yield break; }
             if (n <= Dreams.Length && !S.Done("m4")) { var after = Cutscene.Pages(Dreams[n - 1]); Object.Destroy(pg.gameObject); yield return after; } else Object.Destroy(pg.gameObject);
         }
         static int Bonus(int n) => n <= 1 ? 100 : n == 2 ? 200 : n == 3 ? 320 : n == 4 ? 460 : 600;
@@ -111,7 +114,7 @@ namespace RPG
         public static string[] Taunt(string quest)
         {
             int n = Burning; if (quest == "m3") return new[] { "You come to MY camp? With THAT little sword?", "Red Lady pays good gold for lamp oil. All the oil! Grukk not ask why. Grukk not stupid!" };
-            if (quest == "m4") return new[] { "The keeper from Hollin Point. Your gran made me soup, you know. Lentil.", "I kept a lamp once. Thirty winters on my own, and nobody ever climbed the stairs to say thank you. Then something under the hills did.", n >= 7 ? "Seven lights. All seven! You really are good at this. It is a pity it only needs one more thing." : "You have been so busy with your little lights. It is a pity it only needs one more thing." };
+            if (quest == "m4") return new[] { "The keeper from Hollin Point. Your gran made me soup, you know. Lentil.", S.Done("l4") ? "Somebody lit the lamp on the north head. I can see it from here. Thirty winters I waited for one person to climb those stairs, and now you do. NOW." : "I kept a lamp once. Thirty winters on my own, and nobody ever climbed the stairs to say thank you. Then something under the hills did.", n >= 7 ? "Seven lights. All seven! You really are good at this. It is a pity it only needs one more thing." : "You have been so busy with your little lights. It is a pity it only needs one more thing." };
             if (quest == "m5") return new[] { "SHE GAVE HERSELF GLADLY. THE OLD WOMAN AT THE POINT WILL NOT LET GO.", "WHAT WILL YOU GIVE, SMALL FLAME?" }; return null;
         }
         /// The more great lights burn, the weaker the Red Harvest is.

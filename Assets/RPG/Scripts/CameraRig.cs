@@ -22,15 +22,17 @@ namespace RPG
             if (!c) return 1; var p = c.transform.InverseTransformPoint(at); float tilt = c.transform.eulerAngles.x * Mathf.Deg2Rad; return Mathf.Clamp(.93f / Mathf.Max(.3f, Mathf.Cos(tilt) + (p.z > 1 ? Mathf.Clamp(p.y / p.z, -.35f, .35f) : 0) * Mathf.Sin(tilt)), 1, 2.6f);
         }
         void Awake() { I = this; cam = GetComponent<Camera>(); }
-        void Start() { foreach (var v in FindObjectsOfType<PostProcessVolume>()) if (v.profile.TryGetSettings<DepthOfField>(out var d)) blur.Add(d); }
+        void Start() { Horizon.Raise(null); foreach (var v in FindObjectsOfType<PostProcessVolume>()) if (v.profile.TryGetSettings<DepthOfField>(out var d)) blur.Add(d); }
         public static void Kick(float n) { Pads.Rumble(n * 1.4f, .1f + n * .2f); if (I && Settings.Shake.Value == 1) I.shake = Mathf.Max(I.shake, n); }
         public void Snap() { if (PlayerController.I) focus = PlayerController.I.transform.position; lift = want = indoors ? 0 : Clear(focus, yaw, pitch, Reach * Lens(cam), height) - pitch; Place(); check = 0; last = Vector3.one * 99999; }
+        /// Leans in on the boss for a moment.
+        public static void Look(float t) => look = Time.unscaledTime + t; static float look;
         void LateUpdate()
         {
-            if (PlayerController.I == null) return; var aim = PlayerController.I.transform.position; float w = Boat.Current ? 1.3f : 1; if (Combat.I && Combat.I.Boss) { var b = Combat.I.Boss.transform.position; if (Vector3.Distance(aim, b) < 24) { aim = Vector3.Lerp(aim, b, .28f); w = 1.18f; } } wide = Mathf.Lerp(wide, w, Dt * 2);
+            if (PlayerController.I == null) return; var aim = PlayerController.I.transform.position; float w = Boat.Current ? 1.3f : 1; if (Combat.I && Combat.I.Boss) { var b = Combat.I.Boss.transform.position; if (Vector3.Distance(aim, b) < 24) { bool now = Time.unscaledTime < look; aim = Vector3.Lerp(aim, b, now ? .6f : .28f); w = now ? .9f : 1.18f; } } wide = Mathf.Lerp(wide, w, Dt * 2);
             focus = Vector3.Lerp(focus, aim, 1 - Mathf.Exp(-smooth * Dt)); lift = Mathf.Lerp(lift, want, 1 - Mathf.Exp(-1.6f * Dt)); Place();
             bool cut = (transform.position - last).sqrMagnitude > 16; last = transform.position; if (cut) check = 0;   // the picture jumped, so nobody should see a fade
-            if ((check -= Dt) <= 0) { check = .1f; Rise(); Veil.Look(Script?.at ?? focus, cam); } Veil.Step(cut ? 1 : Dt / .4f);
+            if ((check -= Dt) <= 0) { check = .1f; Rise(); Veil.Look(Script?.at ?? focus, cam); } Veil.Step(cut ? 1 : Dt / .4f); Tread.Tick();
         }
         /// Looks around for a better angle ten times a second, and only moves when it is clearly better.
         void Rise()
@@ -49,6 +51,7 @@ namespace RPG
             {
                 var q = Quaternion.Euler(p, yaw, 0); var cam = at + Vector3.up * height - q * Vector3.forward * dist; float c = (p - pitch) / 39 * (p > 37 ? 2.4f : 1.3f); if (c >= cost) break;   // buildings in the way fade, so tilting is the last resort
                 foreach (var o in body) { var from = at + Vector3.up * o.y + side * o.x; var d = cam + Vector3.down * 1.4f - from; /* room for the tall grass on a bank */ int n = Physics.RaycastNonAlloc(from, d.normalized, land, d.magnitude, See, QueryTriggerInteraction.Ignore); for (int k = 0; k < n; k++) { var h = land[k].collider; if (h is TerrainCollider || h.name == "Far ground" || h.name == "Keep solid" && o.y < .9f) { c += o.y > .9f ? 3 : .8f; break; } } }
+                { int n = Physics.RaycastNonAlloc(cam + Vector3.up * 30, Vector3.down, land, 32.2f, See, QueryTriggerInteraction.Ignore); for (int k = 0; k < n; k++) if (land[k].collider is TerrainCollider) { c += 1.1f; break; } }   // the lens would lie in the grass of a bank
                 for (int i = 0; i < m; i++) if (Physics.Linecast(around[i], cam, See, QueryTriggerInteraction.Ignore)) c += .45f / m;
                 if (c < cost - .001f) { cost = c; best = p; }
             }

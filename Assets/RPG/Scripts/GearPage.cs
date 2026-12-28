@@ -19,7 +19,7 @@ namespace RPG
         {
             var p = new List<string>(); string[] nick = { "HP", "SP", "Atk", "Mag", "Def", "Spd" }; for (int i = 0; i < 6; i++) if (then[i] != now[i]) p.Add($"<color={(then[i] > now[i] ? "#9FE8A0" : "#F08A7A")}>{(then[i] > now[i] ? "+" : "")}{then[i] - now[i]} {nick[i]}</color>"); return p.Count == 0 ? "The same" : string.Join("  ", p);
         }
-        static string Blow(Element e) => e == Element.Staff ? "Blunt" : e.ToString();
+        static string Blow(Element e) => Armoury.Blow(e);
         static IEnumerator Equipment()
         {
             var who = S.party.FirstOrDefault(m => m.id == S.leader) ?? S.party[0]; int slot = 0, at = 0; bool inBag = false; string[] kinds = { "Weapon", "Armour", "Charm" }; var kind = new[] { ItemKind.Weapon, ItemKind.Armor, ItemKind.Charm }; const int Rows = 6;
@@ -39,7 +39,8 @@ namespace RPG
                 UI.Divider(left, 36, 416, 608);
 
                 // the numbers, each as a bar with room for a change
-                float[] full = new float[6]; for (int i = 0; i < 6; i++) { int most = now[i]; foreach (var m in S.party) most = Mathf.Max(most, Numbers(m)[i]); foreach (var it in S.items) { var d = GameData.Items[it.id]; for (int k = 0; k < 3; k++) if (d.kind == kind[k] && GameState.CanEquip(who, d)) most = Mathf.Max(most, With(who, k, d.id)[i]); } full[i] = most * 1.08f; }
+                var peers = GameData.Members.Keys.Select(k => Member.Create(k, who.level)).ToList();   // the bars compare with what every hero has at this level, so they show who is good at what
+                float[] full = new float[6]; for (int i = 0; i < 6; i++) { int most = now[i]; foreach (var m in S.party) most = Mathf.Max(most, Numbers(m)[i]); foreach (var m in peers) most = Mathf.Max(most, Numbers(m)[i]); foreach (var it in S.items) { var d = GameData.Items[it.id]; for (int k = 0; k < 3; k++) if (d.kind == kind[k] && GameState.CanEquip(who, d)) most = Mathf.Max(most, With(who, k, d.id)[i]); } full[i] = most * 1.08f; }
                 var solid = new Image[6]; var change = new Image[6]; var value = new TMP_Text[6]; var delta = new TMP_Text[6];
                 for (int i = 0; i < 6; i++)
                 {
@@ -48,21 +49,21 @@ namespace RPG
 
                 // the bag
                 var bag = new List<ItemDef>(); var row = new List<(RectTransform r, Image bg, Image icon, TMP_Text name, TMP_Text note, TMP_Text tag)>(); var head = UI.Title(right, "", 34, new Rect(40, 18, 620, 54)); var none = UI.Label(right, "", 27, new Rect(44, 104, 620, 120), TextAlignmentOptions.TopLeft, UI.Dim); var more = UI.Label(right, "", 20, new Rect(40, 536, 630, 30), TextAlignmentOptions.TopRight, UI.Dim);
-                for (int i = 0; i < Rows; i++) { var r = UI.Node("Row", right); UI.Put(r, new Rect(28, 82 + i * 76, 654, 72)); r.gameObject.AddComponent<Sheet>(); var bg = UI.Block(r, new Rect(0, 0, 654, 72), Color.clear, "brush"); var f = UI.Panel(r, new Rect(12, 5, 62, 62), true); var ic = UI.Picture(f, null, new Rect(10, 10, 42, 42)); row.Add((r, bg, ic, UI.Label(r, "", 28, new Rect(90, 4, 430, 40)), UI.Label(r, "", 22, new Rect(90, 38, 540, 32)), UI.Label(r, "", 23, new Rect(440, 8, 192, 34), TextAlignmentOptions.TopRight, UI.Gold))); }
+                for (int i = 0; i < Rows; i++) { var r = UI.Node("Row", right); UI.Put(r, new Rect(28, 82 + i * 76, 654, 72)); r.gameObject.AddComponent<Sheet>(); var bg = UI.Block(r, new Rect(0, 0, 654, 72), Color.clear, "brush"); var f = UI.Panel(r, new Rect(12, 5, 62, 62), true); var ic = UI.Picture(f, null, new Rect(10, 10, 42, 42)); row.Add((r, bg, ic, UI.Label(r, "", 28, new Rect(90, 4, 430, 40)), UI.Label(r, "", 22, new Rect(90, 38, 540, 32)), UI.Label(r, "", 23, new Rect(420, 8, 192, 34), TextAlignmentOptions.TopRight, UI.Gold))); }
                 UI.Divider(right, 36, 566, 638); var name = UI.Title(right, "", 32, new Rect(44, 588, 460, 50)); var hit = UI.Picture(right, null, new Rect(520, 590, 40, 40)); var hits = UI.Label(right, "", 25, new Rect(568, 594, 120, 36)); var desc = UI.Label(right, "", 26, new Rect(44, 640, 624, 70)); desc.enableAutoSizing = true; desc.fontSizeMin = 20; desc.fontSizeMax = 28; var gives = UI.Label(right, "", 26, new Rect(44, 716, 624, 44)); gives.enableAutoSizing = true; gives.fontSizeMin = 18; gives.fontSizeMax = 28;
 
                 void Fill() { bag.Clear(); string g = Worn(who, slot); if (!string.IsNullOrEmpty(g)) bag.Add(GameData.Items[g]); bag.AddRange(S.items.Select(i => GameData.Items[i.id]).Where(d => d.kind == kind[slot] && GameState.CanEquip(who, d) && d.id != g).OrderByDescending(d => d.price)); }
-                int shown = -1; var mouse = Input.mousePosition; Fill(); at = Mathf.Clamp(at, 0, Mathf.Max(0, bag.Count - 1)); yield return null;
+                RectTransform kin = null; int shown = -1; var mouse = Input.mousePosition; Fill(); at = Mathf.Clamp(at, 0, Mathf.Max(0, bag.Count - 1)); yield return null;
                 void Tell()
                 {
                     Fill(); int off = Mathf.Clamp(at - Rows + 1, 0, Mathf.Max(0, bag.Count - Rows)); head.text = slot == 0 ? $"Weapons for {who.Def.name}" : slot == 1 ? "Armour" : "Charms"; string g = Worn(who, slot); none.rectTransform.anchoredPosition = new Vector2(44, -(104 + bag.Count * 76)); none.text = bag.Count > (string.IsNullOrEmpty(g) ? 0 : 1) ? "" : "Nothing else in your bag fits here. Shops sell more, and so do travellers you have helped."; more.text = bag.Count > Rows ? $"{at + 1} of {bag.Count}" : "";
                     for (int i = 0; i < Rows; i++)
                     {
                         bool any = off + i < bag.Count; row[i].r.gameObject.SetActive(any); if (!any) continue; var d = bag[off + i]; bool sel = inBag && off + i == at, worn = d.id == g; row[i].bg.color = sel ? new Color(.58f, .2f, .13f, .94f) : Color.clear; row[i].icon.sprite = UI.Icon(d.id); row[i].icon.enabled = row[i].icon.sprite; row[i].name.text = d.name; row[i].name.color = sel ? new Color(1, .96f, .87f) : UI.Inked(UI.Cream); row[i].tag.text = worn ? "Worn" : S.news.Contains(d.id) ? "New" : S.Count(d.id) > 1 ? "x" + S.Count(d.id) : ""; if (sel) S.news.Remove(d.id); row[i].tag.color = sel ? new Color(1, .87f, .6f) : UI.Inked(UI.Gold);
-                        string note = worn ? "" : Better(now, With(who, slot, d.id)); row[i].note.text = sel ? System.Text.RegularExpressions.Regex.Replace(note, "<.*?>", "") : note; row[i].note.color = sel ? new Color(1, .9f, .75f) : UI.Inked(UI.Dim);
+                        string note = (slot == 0 ? Armoury.Of(d).name + "     " : "") + (worn ? "" : Better(now, With(who, slot, d.id))); row[i].note.text = sel ? System.Text.RegularExpressions.Regex.Replace(note, "<.*?>", "") : note; row[i].note.color = sel ? new Color(1, .9f, .75f) : UI.Inked(UI.Dim);
                     }
                     for (int i = 0; i < 3; i++) { var bg = spots[i].GetComponentInChildren<Image>(); bool sel = i == slot; bg.color = sel ? inBag ? new Color(.58f, .2f, .13f, .4f) : new Color(.58f, .2f, .13f, .94f) : Color.clear; var t = spots[i].GetComponentsInChildren<TMP_Text>(); t[0].color = sel && !inBag ? new Color(1, .87f, .6f) : UI.Inked(UI.Dim); t[1].color = sel && !inBag ? new Color(1, .96f, .87f) : UI.Inked(UI.Cream); }
-                    var it = inBag ? at < bag.Count ? bag[at] : null : string.IsNullOrEmpty(g) ? null : GameData.Items[g]; name.text = it?.name ?? ""; desc.text = it?.desc ?? ""; hit.sprite = it != null && slot == 0 ? UI.Icon("e_" + it.element) : null; hit.enabled = hit.sprite; hits.text = hit.enabled ? Blow(it.element) : ""; gives.text = it == null ? "" : Stats(it).Replace("\n", "     ");
+                    var it = inBag ? at < bag.Count ? bag[at] : null : string.IsNullOrEmpty(g) ? null : GameData.Items[g]; name.text = it?.name ?? ""; desc.text = it?.desc ?? ""; hit.sprite = it != null && slot == 0 ? UI.Icon("e_" + it.element) : null; hit.enabled = hit.sprite; hits.text = hit.enabled ? Blow(it.element) : ""; gives.text = it == null || slot == 0 ? "" : Stats(it).Replace("\n", "     "); if (kin) Object.Destroy(kin.gameObject); kin = it != null && slot == 0 ? Marks(right, Armoury.Of(it), Armoury.Of(who), 44, 638) : null; UI.Put(desc.rectTransform, new Rect(44, kin ? 678 : 640, 624, kin ? 88 : 70)); desc.fontSizeMin = kin ? 18 : 20; if (kin) desc.text = $"{it.desc}\n<color=#7A5A3C>{Armoury.Line(it)}</color>";
                     var then = inBag && it != null ? With(who, slot, it.id) : now; for (int i = 0; i < 6; i++) { int d = then[i] - now[i]; UI.SetBar(change[i], Mathf.Max(then[i], now[i]) / full[i]); change[i].color = d > 0 ? new Color(.62f, .95f, .45f) : d < 0 ? new Color(.92f, .34f, .26f) : Color.clear; UI.SetBar(solid[i], Mathf.Min(then[i], now[i]) / full[i]); value[i].text = then[i].ToString(); delta[i].text = d == 0 ? "" : $"<color={(d > 0 ? "#9FE8A0" : "#F08A7A")}>{(d > 0 ? "+" : "")}{d}</color>"; }
                 }
                 while (pg && !redraw)

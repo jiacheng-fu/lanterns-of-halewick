@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace RPG
 {
-    public enum Act { Attack, Dodge, Use, Skill1, Skill2, Skill3, Skill4, Art, Heal, Run, Next, Guide, Map, Menu, Photo }
+    public enum Act { Attack, Dodge, Use, Skill1, Skill2, Skill3, Skill4, Art, Heal, Run, Next, Guide, Map, Menu, Photo, Bait }
 
     /// The keys of the keyboard, which the player may change. Every new key is stored with the settings, not with the game.
     public static class Keys
@@ -14,9 +14,11 @@ namespace RPG
         static Bind B(Act a, string name, KeyCode k, string pad) => new Bind { act = a, name = name, normal = k, pad = pad };
         public static readonly Bind[] All =
         {
-            B(Act.Run, "Run", KeyCode.LeftShift, "RB"), B(Act.Attack, "Attack", KeyCode.J, "X, hold to combo"), B(Act.Dodge, "Dodge roll", KeyCode.Space, "B"), B(Act.Skill1, "First skill", KeyCode.Q, "LB and X"), B(Act.Skill2, "Second skill", KeyCode.R, "LB and Y"), B(Act.Skill3, "Third skill", KeyCode.F, "LB and B"), B(Act.Skill4, "Fourth skill", KeyCode.C, "LB and A"),
-            B(Act.Art, "Path ability", KeyCode.V, "LB and R3"), B(Act.Heal, "Healing item", KeyCode.H, "LB and RB"), B(Act.Use, "Talk, open, enter", KeyCode.E, "A"), B(Act.Next, "Choose another thing", KeyCode.T, "Y"), B(Act.Guide, "Show the way", KeyCode.G, "L3"), B(Act.Map, "Map", KeyCode.M, "Back"), B(Act.Photo, "Take a picture", KeyCode.P, "LB and L3"), B(Act.Menu, "Menu", KeyCode.Tab, "Start")
+            B(Act.Run, "Run", KeyCode.LeftShift, "RB"), B(Act.Attack, "Attack", KeyCode.J, "X, hold for a heavy blow"), B(Act.Dodge, "Dodge roll", KeyCode.Space, "B"), B(Act.Skill1, "First skill", KeyCode.Q, "LB and X"), B(Act.Skill2, "Second skill", KeyCode.R, "LB and Y"), B(Act.Skill3, "Third skill", KeyCode.F, "LB and B"), B(Act.Skill4, "Fourth skill", KeyCode.C, "LB and A"),
+            B(Act.Art, "Path ability", KeyCode.V, "LB and R3"), B(Act.Heal, "Healing item", KeyCode.H, "LB and RB"), B(Act.Bait, "Throw honey", KeyCode.B, "LB and Back"), B(Act.Use, "Talk, open, enter", KeyCode.E, "A"), B(Act.Next, "Choose another thing", KeyCode.T, "Y"), B(Act.Guide, "Show the way", KeyCode.G, "L3"), B(Act.Map, "Map", KeyCode.M, "Back"), B(Act.Photo, "Take a picture", KeyCode.P, "LB and L3"), B(Act.Menu, "Menu", KeyCode.Tab, "Start")
         };
+        /// An action that is newer than the player's own keys moves out of their way.
+        public static void Mend() { var me = Of(Act.Bait); if (!PlayerPrefs.HasKey("rpg.key.Bait") && System.Array.Exists(All, o => o != me && o.Key == me.Key)) foreach (var o in All) if (!System.Array.Exists(All, x => x.Key == o.normal)) { me.Key = o.normal; return; } }
         static Bind Of(Act a) { foreach (var b in All) if (b.act == a) return b; return null; }
         public static KeyCode Key(Act a) => Of(a).Key;
         public static bool Down(Act a) => Input.GetKeyDown(Of(a).Key); public static bool Held(Act a) => Input.GetKey(Of(a).Key);

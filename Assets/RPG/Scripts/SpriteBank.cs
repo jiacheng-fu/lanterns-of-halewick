@@ -34,13 +34,20 @@ namespace RPG
             return hands.TryGetValue(name, out var a) ? a[row * Poses + pose] : new Vector2(.4f, .75f);
         }
         public static Sprite Face(string n) => Single("Faces/" + n);
-        public const int Stand = 0, Go = 6, Draw = 12, Strike = 14, Struck = 16; static readonly Dictionary<string, Sprite[]> moves = new Dictionary<string, Sprite[]>();
-        /// Moving pictures of a monster: 6 standing, 6 walking, 2 drawing back, 2 striking, 1 being hit. Null if it has none. The feet are 6 pixels above the bottom.
+        public const int Stand = 0, Go = 8, Draw = 16, Strike = 20, Back = 23, Struck = 25, Fall = 28, Gone = 32, Cry = 36, Pictures = 40, Across = 8, Rows = 5; static readonly Dictionary<string, Sprite[]> moves = new Dictionary<string, Sprite[]>();
+        /// Moving pictures of a monster: 8 standing, 8 walking, 4 drawing back, 3 striking, 2 coming back from it, 3 being hit, 4 falling, 4 crumbling away, 4 crying out. Null if it has none. The feet are 6 pixels above the bottom.
         public static Sprite[] Moves(string n)
         {
-            if (string.IsNullOrEmpty(n)) return null; if (moves.TryGetValue(n, out var s) && (s == null || s[0])) return s; var t = Resources.Load<Texture2D>("Monsters/Moves/" + n); if (!t) return moves[n] = null; int w = t.width / 6, h = t.height / 3; s = new Sprite[17];
-            for (int i = 0; i < 17; i++) s[i] = Sprite.Create(t, new Rect(i % 6 * w, t.height - (i / 6 + 1) * h, w, h), new Vector2(.5f, 6f / h), PixelsPerUnit, 0, SpriteMeshType.FullRect); return moves[n] = s;
+            if (string.IsNullOrEmpty(n)) return null; if (moves.TryGetValue(n, out var s) && (s == null || s[0])) return s; var t = Resources.Load<Texture2D>("Monsters/Moves/" + n); if (!t) return moves[n] = null; int w = t.width / Across, h = t.height / Rows; s = new Sprite[Pictures];
+            for (int i = 0; i < Pictures; i++) s[i] = Sprite.Create(t, new Rect(i % Across * w, t.height - (i / Across + 1) * h, w, h), new Vector2(.5f, 6f / h), PixelsPerUnit, 0, SpriteMeshType.FullRect); return moves[n] = s;
         }
+        static Dictionary<string, (float pace, bool legs)> paces;
+        static (float pace, bool legs) PaceOf(string n)
+        {
+            if (paces == null) { paces = new Dictionary<string, (float, bool)>(); foreach (var l in Resources.Load<TextAsset>("Monsters/Moves/margins").text.Split('\n')) { var p = l.Trim().Split(' '); if (p.Length > 4) paces[p[0]] = (float.Parse(p[3], System.Globalization.CultureInfo.InvariantCulture), p[4] == "legs"); } } return paces.TryGetValue(n ?? "", out var v) ? v : (30, false);
+        }
+        /// How many pixels of ground one round of its steps covers.
+        public static float Pace(string monster) => PaceOf(monster).pace; public static bool Legged(string monster) => PaceOf(monster).legs;
         public static Sprite Monster(string n) => string.IsNullOrEmpty(n) ? null : n[0] == '@' ? Walk(n.Substring(1))[7] : Single("Monsters/" + n);
         /// Small animals: a strip of frames, all facing right.
         public static Sprite[] Critter(string n)

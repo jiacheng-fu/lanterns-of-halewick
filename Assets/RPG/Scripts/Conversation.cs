@@ -29,7 +29,7 @@ namespace RPG
                 if (act != null) yield return UI.Say(n.name, face, act.progress);
                 else
                 {
-                    var now = GameData.Later(n.id, S.Done); var l = now != null ? new[] { now } : n.afterQuest != null && S.Done(n.afterQuest) ? n.afterLines : n.lines;
+                    var now = GameData.Later(n.id, S.Done, id => S.quests.FindIndex(o => o.id == id)); var l = now != null ? new[] { now } : n.afterQuest != null && S.Done(n.afterQuest) ? n.afterLines : n.lines;
                     yield return UI.Say(n.name, face, new[] { l[Random.Range(0, l.Length)] });
                 }
             }
@@ -43,7 +43,7 @@ namespace RPG
             yield return UI.Choose(new[] { new Option("Show me the straw man", "a minute"), new Option("I know how to fight") }, new Rect(1090, 620, 600, 130)); if (UI.Choice != 0) yield break; Guide.Pin = (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, post.transform.position, "Practise with the straw man"); Guide.Plan(); Guide.I.Ask();
         }
         /// Friends in the party have their say.
-        public static IEnumerator Voices(string quest, bool before) { foreach (var v in GameData.Voices(quest, before, S.party.Select(m => m.id)).ToList()) yield return UI.Say(v.name, SpriteBank.Face(v.sprite), new[] { v.line }); }
+        public static IEnumerator Voices(string quest, bool before) { bool big = GameData.Quest(quest)?.main ?? false; foreach (var v in GameData.Voices(quest, before, S.party.Select(m => m.id), big ? 3 : 2).ToList()) yield return UI.Say(v.name, SpriteBank.Face(v.sprite), new[] { v.line }); }
         static IEnumerator Inn(NpcDef n, Sprite face)
         {
             yield return UI.Choose(new[] { new Option("Rest and save", "20", S.gold >= 20), new Option("Leave") }, new Rect(1090, 620, 600, 130));

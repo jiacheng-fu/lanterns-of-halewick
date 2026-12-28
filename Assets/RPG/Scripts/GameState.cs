@@ -83,7 +83,7 @@ namespace RPG
 
         public static GameState NewGame()
         {
-            var s = new GameState(); s.party.Add(Member.Create("rowan", 1)); s.Add("potion", 3); s.news.Clear(); return s;
+            var s = new GameState(); s.party.Add(Member.Create("rowan", 1)); s.Add("potion", 3); s.news.Clear(); Armoury.Owed(s, true); Temper.Sync(s); return s;
         }
 
         public Member Party(string id) => party.FirstOrDefault(m => m.id == id);
@@ -138,7 +138,7 @@ namespace RPG
         public bool Done(string id) => Q(id)?.done ?? false;
         public bool Active(string id) { var q = Q(id); return q != null && !q.done; }
         public bool Available(QuestDef q) => Q(q.id) == null && (q.requires == null || Done(q.requires)) && (q.also == null || Done(q.also));
-        public void Accept(QuestDef q) { if (Q(q.id) == null) { quests.Add(new QuestState { id = q.id, progress = new int[q.goals.Length] }); if (q.start != null) Add(q.start); Notify(); } }
+        public void Accept(QuestDef q) { if (Q(q.id) == null) { quests.Add(new QuestState { id = q.id, progress = new int[q.goals.Length] }); if (q.start != null) Add(q.start, q.start == Honey.Pot ? 3 : 1); Notify(); } }
 
         public int Progress(QuestDef q, int g)
         {

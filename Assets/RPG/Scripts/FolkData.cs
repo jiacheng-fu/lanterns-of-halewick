@@ -48,7 +48,7 @@ namespace RPG
         };
         /// The place whose clothes are worn in a scene.
         static readonly Dictionary<string, string> dress = new Dictionary<string, string> { { "Greenhollow", "farm" }, { "Saltcove", "coast" }, { "Frostpeak", "peak" }, { "Suncleft", "dune" }, { "Fenmere", "fen" }, { "Whisperwood", "wood" } };
-        public static string Dress(string scene) => dress.TryGetValue(scene ?? "", out var s) ? s : "port";
+        public static string Dress(string scene) => dress.TryGetValue(scene ?? "", out var s) ? s : Land.Of(scene)?.Dress ?? "port";
         /// Children who want a game, and travellers in trouble: they have something to say, so they need a portrait too.
         public static readonly Dictionary<string, string[]> Players = new Dictionary<string, string[]>
         {

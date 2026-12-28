@@ -3,7 +3,7 @@ using System.Collections.Generic; using System.Linq; using RPG; using UnityEngin
 /// Stands on every walkable spot and compares what is really drawn in front of the player with what the camera would fade. -executeMethod Covered.All
 public static class Covered
 {
-    public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere" }) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
+    public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in WorldBuilder.Outdoors) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
     static void Run(string scene)
     {
         Scout.Open(scene); var cam = Camera.main; var rig = cam.GetComponent<CameraRig>(); cam.aspect = 16 / 9f; var start = GameObject.Find("Player").transform.position; NavMesh.SamplePosition(start, out var s, 5, NavMesh.AllAreas); var tri = NavMesh.CalculateTriangulation().vertices; float x0 = tri.Min(v => v.x), x1 = tri.Max(v => v.x), z0 = tri.Min(v => v.z), z1 = tri.Max(v => v.z);

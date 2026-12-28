@@ -17,8 +17,8 @@ namespace RPG
         protected virtual void Update() { if ((look -= Time.deltaTime) > 0) return; look = .5f; if (Game.I && !Seen && Far < 17 && !Combat.Paused) { S.SetFlag("seen_" + id); seen = true; } }
         public static string Region => SceneManager.GetActiveScene().name;
         /// How hard the country round here is, for prizes and for who turns up.
-        public static int Tier(Vector3 at) { string r = Region; return r == "Whisperwood" ? at.z > 194 ? 0 : at.z > 76 ? 1 : 2 : r == "Greenhollow" ? 3 : r == "Saltcove" ? 4 : r == "Frostpeak" ? 5 : r == "Suncleft" ? 6 : r == "Fenmere" ? 7 : 0; }
-        static readonly int[] Purse = { 26, 48, 110, 56, 100, 170, 150, 115 }; public static int Gold(int tier, float times) => Mathf.RoundToInt(Purse[tier] * times * (S.Has("fortune") ? 1.4f : 1) * Random.Range(.9f, 1.1f) / 5) * 5;
+        public static int Tier(Vector3 at) { string r = Region; return r == "Whisperwood" ? at.z > 194 ? 0 : at.z > 76 ? 1 : 2 : r == "Greenhollow" ? 3 : r == "Saltcove" ? 4 : r == "Frostpeak" ? 5 : r == "Suncleft" ? 6 : r == "Fenmere" ? 7 : Land.Of(r)?.Tier ?? 0; }
+        static readonly int[] Purse = new[] { 26, 48, 110, 56, 100, 170, 150, 115 }.Concat(Land.All.Select(l => l.Purse)).ToArray(); public static int Gold(int tier, float times) => Mathf.RoundToInt(Purse[tier] * times * (S.Has("fortune") ? 1.4f : 1) * Random.Range(.9f, 1.1f) / 5) * 5;
         static readonly string[] Small = { "potion", "bread", "ether", "stew", "w_nut", "w_berry" }, Mid = { "hipotion", "ether", "stew", "revive", "c_skewer", "c_pie" }, Fine = { "hipotion", "tonic", "revive", "c_chowder", "c_cake", "elixir" };
         /// Gold and a few useful things, by tier. rich 0 to 2.
         public static void Prize(int tier, int rich, string why = null)

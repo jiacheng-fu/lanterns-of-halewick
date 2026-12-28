@@ -14,7 +14,7 @@ namespace RPG
         public static Atlas I { get { if (me == null) { var t = Resources.Load<TextAsset>("Maps/atlas"); me = t ? JsonUtility.FromJson<Atlas>(t.text) : new Atlas(); } return me; } }
         public static Sheet Of(string scene) => I.sheets.FirstOrDefault(s => s.scene == scene);
         public static Texture2D Art(string scene) { if (!art.TryGetValue(scene, out var t) || !t) art[scene] = t = Resources.Load<Texture2D>("Maps/" + scene); return t; }
-        public static string Name(string scene) => scene == "game" ? "Port Halewick" : scene == "Whisperwood" ? "The Whisperwood" : scene;
+        public static string Name(string scene) => scene == "game" ? "Port Halewick" : scene == "Whisperwood" ? "The Whisperwood" : Land.Of(scene)?.Title ?? scene;
         /// The room a point is in: every interior shares one scene, sixty metres apart.
         public static string Node(string scene, Vector3 p) => scene == "Interiors" ? "Interiors " + Mathf.RoundToInt(p.x / 60) : scene;
     }

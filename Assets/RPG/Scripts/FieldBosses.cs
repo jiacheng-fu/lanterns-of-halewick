@@ -8,9 +8,9 @@ namespace RPG
     public partial class FieldEnemy
     {
         void Ring(Vector3 at, float r, float time, float power, bool lies = false)
-        { GroundMark m = null; m = GroundMark.Circle(Ground(at), r, time, this, () => { Land(m, power); Fx.Play("darkburst", m.At + Vector3.up * .6f, r * .7f, Color.Lerp(Color.white, Shot, .6f), 0, false, false, 17); Combat.Burst(m.At + Vector3.up * .4f, Shot, 10, 5, .24f); if (lies) Hazard.Leave(m.At, r, 3.5f, def, .28f, Shot); Sound.Any("hit", 3, .3f); }); }
+        { GroundMark m = null; m = GroundMark.Circle(Ground(at), r, time, this, () => { Land(m, power); Splash(m.At, .6f, r * .7f, 17); Combat.Burst(m.At + Vector3.up * .4f, Shot, 10, 5, .24f); if (lies) Hazard.Leave(m.At, r, 3.5f, def, .28f, Shot); Sound.Any("hit", 3, .3f); }); }
         void Beam(Vector3 from, Vector3 dir, float len, float wide, float time, float power, bool burns = false)
-        { GroundMark m = null; m = GroundMark.Line(from, dir, len, wide, time, this, () => { Land(m, power); for (float d = 1; d < len; d += 1.8f) { var p = from + dir * d; Fx.Play("darkburst", p + Vector3.up * .5f, wide * .5f, Color.Lerp(Color.white, Shot, .5f), 0, false, false, 18); if (burns && d < len - 2 && (int)(d / 1.8f) % 2 == 1) Hazard.Leave(Ground(p, 1), wide * .55f, 2.6f, def, .25f, Shot); } CameraRig.Kick(.18f); Sound.Any("hit", 3, .4f); }); }
+        { GroundMark m = null; m = GroundMark.Line(from, dir, len, wide, time, this, () => { Land(m, power); for (float d = 1; d < len; d += 1.8f) { var p = from + dir * d; Splash(p, .5f, wide * .5f, 18); if (burns && d < len - 2 && (int)(d / 1.8f) % 2 == 1) Hazard.Leave(Ground(p, 1), wide * .55f, 2.6f, def, .25f, Shot); } CameraRig.Kick(.18f); Sound.Any("hit", 3, .4f); }); }
         static Vector3 Way(float degrees) => Quaternion.Euler(0, degrees, 0) * Vector3.forward;
         Vector3 To(Hero h) => h ? Combat.Flat(h.transform.position - transform.position).normalized : aim;
         void Shout(string s) => CombatHud.Say(transform.position + Vector3.up * Tall, s, new Color(1, .8f, .5f));
@@ -18,7 +18,7 @@ namespace RPG
         public static float SignedAt = -99;
         IEnumerator Signature(Hero hero, float q)
         {
-            SignedAt = Time.time; Sound.Play(def.voice, .7f); switch (def.id)
+            SignedAt = Time.time; Sound.Cry(def.voice, .7f); switch (def.id)
             {
                 case "warlord":   // three charges, one after the other: let him run past
                     Shout("Trample!"); for (int i = 0; i < 3; i++) { hero = Combat.NearestHero(transform.position); if (!hero) break; var d = aim = To(hero); float len = Mathf.Clamp(Combat.Flat(hero.transform.position - transform.position).magnitude + 4, 7, 12); Turn(d); Beam(transform.position, d, len, Radius * 2 + .4f, (i == 0 ? .9f : .62f) * q, 1); yield return Windup((i == 0 ? .9f : .62f) * q); yield return Dash(d, len * .85f, .26f); } yield return Wait(.9f); break;
@@ -50,12 +50,24 @@ namespace RPG
                     {
                         Shout("She hears you"); for (int k = 0; k < 2; k++)
                         {
-                            for (float t = 0; t < .35f;) { if (!Combat.Paused) t += Time.deltaTime; sr.transform.localScale = new Vector3(baseScale, baseScale * Mathf.Max(.02f, 1 - t / .35f), baseScale); yield return null; } Hidden = true; sr.enabled = false; float puff = 0;
+                            for (float t = 0; t < .35f;) { if (!Combat.Paused) t += Time.deltaTime; lift = -Tall * Mathf.Min(1, t / .35f); yield return null; } lift = 0; Hidden = true; sr.enabled = false; float puff = 0;
                             for (float t = 0; t < 1.5f;) { hero = Combat.NearestHero(transform.position); if (!hero) break; if (!Combat.Paused) { float dt = Time.deltaTime; t += dt; var to = Combat.Flat(hero.transform.position - transform.position); if (to.magnitude < .6f) break; if (agent.isOnNavMesh) agent.Move(to.normalized * Mathf.Min(to.magnitude, 6.6f * dt)); if ((puff -= dt) < 0) { puff = .07f; Fx.Play("dust", transform.position + Vector3.up * .1f, 1, null, 0, false, false, 15); } } yield return null; }
                             Ring(transform.position, 2.9f, .85f * q, 1.2f); yield return Wait(.83f * q); Up(); CameraRig.Kick(.4f); for (int i = 0; i < 10; i++) Throw(transform.position, Way(i * 36 + k * 18), .7f, 7); Sound.Play("magic", .6f); yield return Wait(.5f);
                         }
                         yield return Wait(1); break;
                     }
+                case "lodger": yield return Lodge(hero, q); break;   // FieldStrand.cs
+                case "porter":   // the stair itself: broad steps of light come down on you one after the other, and one step stays dark each time
+                    {
+                        Shout("Mind the step"); for (int w = 0; w < (fury ? 3 : 2); w++)
+                        {
+                            hero = Combat.NearestHero(transform.position); if (!hero) break; var d = aim = To(hero); Turn(d); var side = Vector3.Cross(Vector3.up, d); int dark = Random.Range(1, 5); var from = transform.position + d * (Radius + .4f);
+                            for (int i = 0; i < 6; i++) if (i != dark) Beam(Ground(from + d * (i * 2.1f + 1) - side * 8, 3), side, 16, 2, (1.25f + i * .09f) * q, .95f); yield return Windup(1.8f * q); CameraRig.Kick(.3f); yield return Wait(.25f);
+                        }
+                        if (hero) { aim = To(hero); Turn(aim); Beam(transform.position, aim, 14, 1.7f, .8f * q, 1.15f); yield return Windup(.82f * q); } yield return Wait(1.1f); break;
+                    }
+                case "douter": yield return Douter(hero, q); break;   // HollinBoss.cs
+                case "crabtree": yield return Trodden(q); break;   // see TangleTricks.cs
                 case "mirelord":   // the bell: rings of sound, each with the gaps where the last was solid
                     Shout("The bell"); for (int k = 0; k < (fury ? 4 : 3); k++) { yield return Windup(.55f * q); Sound.Play("quest", .5f, .3f); jolt = 1; for (int i = 0; i < 12; i++) Throw(transform.position, Way(i * 30 + k * 15), .75f, 5.5f); if (hero) Ring(hero.transform.position, 1.8f, 1.1f, .8f, true); yield return Wait(.3f * q); } yield return Wait(1.1f); break;
             }
@@ -66,7 +78,7 @@ namespace RPG
             Turn(to - transform.position); var at = Ground(to); Ring(at, r, time, power); yield return Windup(time * .5f); var from = transform.position; float fly = time * .46f; for (float t = 0; t < fly;) { if (!Combat.Paused) { t += Time.deltaTime; lift = Mathf.Sin(Mathf.Clamp01(t / fly) * Mathf.PI) * 2.4f; if (agent.isOnNavMesh) agent.Move((at - from) * Mathf.Min(Time.deltaTime / fly, 1)); } yield return null; }
             lift = 0; CameraRig.Kick(.25f); Fx.Play("dust", transform.position + Vector3.up * .2f, r * .8f, null, 0, false, false, 15); yield return Wait(.22f);
         }
-        static readonly System.Collections.Generic.HashSet<string> Signed = new System.Collections.Generic.HashSet<string> { "warlord", "golem", "witch", "demon", "rusk", "crow", "drowned", "kraken", "reddrake", "dragon", "sunwyrm", "mirelord" };
+        static readonly System.Collections.Generic.HashSet<string> Signed = new System.Collections.Generic.HashSet<string> { "warlord", "golem", "witch", "demon", "rusk", "crow", "drowned", "kraken", "reddrake", "dragon", "sunwyrm", "mirelord", "lodger", "porter", "douter", "crabtree" };
         /// Any clean counter wears a guard down, whatever the weapon.
         public void Chip() { if (Alive && !Broken && !Hidden && shield > 0 && --shield == 0) Break(); }
     }

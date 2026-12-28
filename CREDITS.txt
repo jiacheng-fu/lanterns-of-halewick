@@ -54,6 +54,9 @@ Monsters of the regions
     https://opengameart.org/content/10-more-fantasy-rpg-enemies-plus-a-boss
     Licence: CC-BY 3.0
   Changes to all of these: sheets separated, backgrounds removed, some cut and recoloured.
+  "Bosses and monsters spritesheets (Ars Notoria)", by Balmer, from original sprites by Stephen Challener (Redshrike), OpenGameArt.org
+    https://opengameart.org/content/bosses-and-monsters-spritesheets-ars-notoria
+    Licence: CC-BY 3.0. Changes: single pictures cut out and recoloured (the porter, the dust reader and the long shadow of the Red Stair).
   Five more (the puffs, sprouts, stumps, snappers and the hooded one) are from the character pack by Svetlana Kushnariova above.
 
 All monsters were also given moving pictures (standing, walking, striking, being hit), made from the still pictures above
@@ -98,11 +101,28 @@ Music
     https://opengameart.org/content/medieval-battle
   Fights in the ruins: "Fighting Is Not an Option", by cleytonkauffman. CC0
     https://opengameart.org/content/rpg-battle-theme-ii
+  Fights on the Red Stair: "Desert Boss Theme / Battle Theme: Soldiers of the Eternal Night", by Philemon Weber (Helmet). CC-BY 4.0
+    https://opengameart.org/content/jrpg-desert-boss-theme
   Changes to all of these: cut to a loop, loudness matched, made smaller.
 Other music by Juhani Junkala, cynicmusic, Zane Little Music, Brandon Morris and yd. CC0.
   The desert: https://opengameart.org/content/desert-theme by yd. Changes: made louder.
+  The Red Stair: https://opengameart.org/content/ancient-temple-1 by Umplix. CC0. Changes: cut to a loop, made louder.
   The marsh: https://opengameart.org/content/calm-theme by pebonius. CC0. Changes: made louder.
   Marsh background sound: https://opengameart.org/content/swamp-environment-audio by LokiF. CC0. Changes: made louder.
+The Tanglewood
+  The walking crab tree and the red cap: from "Forest Fiends - Free Character Pack", by LudicArts. CC-BY 4.0. Changes: recoloured, made smaller, apples added, movements added.
+    https://opengameart.org/content/forest-fiends-free-character-pack
+  The Last Sister: from "6 More RPG Enemies", by Stephen "Redshrike" Challener, original sprites by Blarumyrran, OpenGameArt.org. CC-BY 3.0 / OGA-BY 3.0. Changes: recoloured, movements added.
+    https://opengameart.org/content/6-more-rpg-enemies
+  Robber bees and ramson: from "Spring Monster Pack", by tiopalada. CC0
+    https://opengameart.org/content/spring-monster-pack
+  The moss boar: from "Animated Wild Animals", by ScratchIO. CC0
+    https://opengameart.org/content/animated-wild-animals
+  Music by day: "Sylvan Waltz", by Otto Halmén. CC-BY 3.0 / OGA-BY 3.0. Changes: cut to a loop, loudness matched.
+    https://opengameart.org/content/sylvan-waltz-standard-looped-version
+  Fights: "A Boar in the Bushes", by Gundatsch. CC-BY 3.0. Changes: cut to a loop, loudness matched.
+    https://opengameart.org/content/a-boar-in-the-bushes
+  The owl was drawn for this game, and the goblins of Skepley were put together from art listed above.
 Sound effects by artisticdude, Kenney, TinyWorlds, RandomMind and Rango Mango. CC0.
 Weapon, spell and hit effects were drawn for this game (Tools/make_battle_art.py), and so were the fish, food, forage and small wild animals (Tools/make_life_art.py).
 Fonts: Almendra by Ana Sanfelippo and Alegreya by Juan Pablo del Peral. SIL Open Font License.
@@ -111,3 +131,111 @@ CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/
 CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
 OGA-BY 3.0: https://static.opengameart.org/OGA-BY-3.0.txt
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+The Long Strand
+  Fights: "Celtic Warrior", by Damiano Baldoni. CC-BY 4.0
+    https://opengameart.org/content/celtic-warrior-by-damiano-baldoni   Changes: cut to a loop, loudness matched, made smaller.
+  Walking: "Northern Isles", by Yubatake. CC-BY 4.0
+    https://opengameart.org/content/northern-isles   Changes: loudness matched, made smaller.
+  Its monsters and icons were drawn for this game (Tools/make_strand_art.py and make_strand_icons.py). The Drowned Hand, the Weed Wife and the Wrecker are recoloured from monsters credited above.
+
+Hollin Point (version 1.2)
+  The Douter: "Beasts of old", by Madjestiko. CC-BY 4.0
+    https://opengameart.org/content/beasts-of-old
+  Moor Shuck and Cliff Howler: "LPC Wolf Animation", by Stephen "Redshrike" Challener (artist) and William.Thompsonj (contributor). CC-BY 3.0 / CC-BY 4.0 / OGA-BY 3.0
+    https://opengameart.org/content/lpc-wolf-animation
+  Heather Boar: "Pigs rework", by AntumDeluge. CC-BY 3.0
+    https://opengameart.org/content/pigs-rework
+  Barrow Reaper: "Wraith 48x48", by One Man Army. CC0
+    https://opengameart.org/content/wraith-48x48
+  Drowned Wrecker: "Blood wraith", by Moo_. CC0
+    https://opengameart.org/content/blood-wraith
+  Changes to all of these: recoloured, cut out, scaled, moves added. The Snuffer Moth was drawn for this game.
+  Calm music on the moor: "Northumberland", by spring-spring. CC0
+    https://opengameart.org/content/northumberland
+  Fights on the moor: "Ragnarök - Epic Fight Music", by William Hector. CC-BY 4.0
+    https://opengameart.org/content/ragnar%C3%B6k-epic-fight-music
+  Changes to both: cut to a loop, loudness matched, made smaller.
+
+Sounds of the lands, animals and spells
+  All from freesound.org, CC0 (https://creativecommons.org/publicdomain/zero/1.0/). Changes: cut, cleaned, made into loops, some mixed together or slowed, loudness matched (Tools/make_sounds.py).
+  "Woods_ambience_summer_UK_birds_light_wind_through_trees", by nickmaysoundmusic. https://freesound.org/s/523372/
+  "AMB_Rural_Summer_Night.wav", by AnthonyRamirez. https://freesound.org/s/425425/
+  "summer meadow with wind", by Garuda1982. https://freesound.org/s/639459/
+  "Meadow with many insects chirps atmo field recording", by Garuda1982. https://freesound.org/s/529573/
+  "Countryside ambiance in village outskirts near forest at night with cricket, cicada, light wind, foliage, distant village atmosphere and distant dog barking", by felix.blume. https://freesound.org/s/668654/
+  "Water lapping gurgling under dock 05.mp3", by TRP. https://freesound.org/s/574869/
+  "Gentle small waves lapping on shore.wav", by Alex_hears_things. https://freesound.org/s/352356/
+  "Wind during snow storm #1.m4a", by guyburns. https://freesound.org/s/473815/
+  "WINDDsgn_Howling Wind 1_ZAZZ", by zazz.sound.design. https://freesound.org/s/819582/
+  "Chergui wind in Agadir", by clement.bernardeau. https://freesound.org/s/718973/
+  "night orthoptere 2", by bruno.auzet. https://freesound.org/s/720439/
+  "air tone arctic wind blowing, distant water tone lowcut Quaqtaq, Nunavik.flac", by kyles. https://freesound.org/s/450142/
+  "Wetlands Night - Frogs, toads, bird whistles", by RealSquink. https://freesound.org/s/826445/
+  "wind in the reeds", by Garuda1982. https://freesound.org/s/795323/
+  "fire ambience, flames, crackles, pops, burning", by ahriik. https://freesound.org/s/508110/
+  "Fountain_2.wav", by skyko. https://freesound.org/s/169254/
+  "Tawny Owl", by faxfaxfax. https://freesound.org/s/655380/
+  "Tawny Owl in Molkom, Sweden - Cleaned", by sound368. https://freesound.org/s/864872/
+  "Bird - Tawny owl, female", by Vrymaa. https://freesound.org/s/735744/
+  "Crow Caw", by qubodup. https://freesound.org/s/813115/
+  "Raven Croak or Crow Caw", by fudgealtoid. https://freesound.org/s/716962/
+  "gray woodpecker", by Garuda1982. https://freesound.org/s/338824/
+  "Wolf howl", by NaturesTemper. https://freesound.org/s/398430/
+  "Adult and young wolves howling far away", by Sacha.Julien. https://freesound.org/s/753896/
+  "Turdus_merula_30.wav", by tinga. https://freesound.org/s/189552/
+  "Bird, Robin Isolated", by JohnsonBrandEditing. https://freesound.org/s/434024/
+  "Cuckoo", by _o_utofbounds. https://freesound.org/s/841810/
+  "Nightjar short.aif", by surrey_film. https://freesound.org/s/86343/
+  "Frog.ogg", by egomassive. https://freesound.org/s/536759/
+  "Green Frog.wav", by DBMARSH. https://freesound.org/s/700367/
+  "Hawk 2.wav", by basedMedia. https://freesound.org/s/548118/
+  "Ewe baa", by satoristudios3. https://freesound.org/s/677221/
+  "sheep 2.mp3", by esperar. https://freesound.org/s/171151/
+  "Morning rooster crow", by JoMungus. https://freesound.org/s/719773/
+  "Rooster Crow 1", by BenjaminNelan. https://freesound.org/s/435508/
+  "Distant Dog Barking 1_1", by Joao_Janz. https://freesound.org/s/483698/
+  "Thuir Distant dog bark - 2025 03 14 00h01 - XY H2N", by Sadiquecat. https://freesound.org/s/792440/
+  "Fire Magic", by qubodup. https://freesound.org/s/442872/
+  "Fire Burst Flash", by Za-Games. https://freesound.org/s/539972/
+  "Fireball Explosion.wav", by Blankened. https://freesound.org/s/431174/
+  "Short-Fireball-Woosh.flac", by wjl. https://freesound.org/s/267887/
+  "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav", by misosound. https://freesound.org/s/251759/
+  "rock falling 010.wav", by yottasounds. https://freesound.org/s/232137/
+  "ICEBrk_Break04_InMotionAudio_FREESampleSunday", by InMotionAudio. https://freesound.org/s/719973/
+  "Ice Magic Arrow_type 01", by lotteria001. https://freesound.org/s/709888/
+  "Break something (ice/glass/...)", by Aurelon. https://freesound.org/s/422633/
+  "Short Choir", by Breviceps. https://freesound.org/s/444491/
+  "Chimes 2 - Medium", by 13712885766. https://freesound.org/s/789598/
+  "Dark Magic Loop", by qubodup. https://freesound.org/s/442825/
+  "Smoke Poof", by sushiman2000. https://freesound.org/s/643876/
+  "Electric zap.wav", by michael_grinnell. https://freesound.org/s/512471/
+  "Tesla Tower Zap - Electric Zap Short - Game SFX", by el_boss. https://freesound.org/s/853286/
+  "Swoosh sound 2", by Masgame. https://freesound.org/s/347550/
+  "WindGust", by phuonglamb. https://freesound.org/s/738085/
+  "Small Bell #2", by steffcaffrey. https://freesound.org/s/452379/
+  "Sliding Trailer Woosh", by qubodup. https://freesound.org/s/171255/
+  "broke.wav", by AuDRoger. https://freesound.org/s/471155/
+  "Woody Swoosh.wav", by TheSupremeMuffinPooter. https://freesound.org/s/525276/
+  "water splash 2", by swordofkings128. https://freesound.org/s/398039/
+
+Sounds of the weapons, and the voices of the creatures
+  All CC0, from OpenGameArt.org. Changes: cut, layered, slowed or quickened, mixed with sounds made for this game, loudness matched (Tools/make_fight_sounds.py).
+  "80 CC0 RPG SFX", "80 CC0 creature SFX", "80 CC0 creature SFX #2", "100 CC0 SFX #2", "75 CC0 breaking / falling / hit sfx" and "40 CC0 water / splash / slime SFX", by rubberduck.
+    https://opengameart.org/content/80-cc0-rpg-sfx   https://opengameart.org/content/80-cc0-creature-sfx   https://opengameart.org/content/80-cc0-creture-sfx-2
+    https://opengameart.org/content/100-cc0-sfx-2   https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  "20 Sword Sound Effects (Attacks and Clashes)", by StarNinjas. https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+  "16 Monster Growls", by StarNinjas. https://opengameart.org/content/16-monster-growls
+  "Ghost Monster Voice Moaning & Growling", by qubodup. https://opengameart.org/content/ghost-monster-voice-moaning-growling
+  "Monster Sound Pack, Volume 1", by Ogrebane. https://opengameart.org/content/monster-sound-pack-volume-1
+
+Rock faces: Rock026, Rock058 and Rock061 from ambientCG.com. CC0
+  https://ambientcg.com/view?id=Rock026   https://ambientcg.com/view?id=Rock058   https://ambientcg.com/view?id=Rock061   Changes: coloured to each land, made smaller (Tools/make_rock.py).
+Item icons drawn anew or put right: from the 496 icons by Henrique Lazarini (7Soul1), CC0, credited above, with some drawn for this game (Tools/make_true_icons.py).
+Finer spell effects (Tools/make_fine_fx.py) and the leaves, petals and seeds in the air (Tools/make_air.py) were drawn for this game.
+
+WEAPON FAMILIES
+  Great swords, spears, axes, throwing knives and books: from the item icons by Henrique Lazarini (7Soul1). CC0
+    https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg
+  Changes: put together in pairs and threes, some recoloured.
+  Crossbows, hand bells, censers, wands, the open books, and every effect of these weapons were made for this game (Tools/make_arms_art.py).

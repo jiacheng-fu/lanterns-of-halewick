@@ -1,11 +1,11 @@
-using RPG; using UnityEditor.SceneManagement; using UnityEngine;
+using System.Linq; using RPG; using UnityEditor.SceneManagement; using UnityEngine;
 
 /// Top-down pictures of every area at one scale (5 pixels a unit), for stitching into a world map. South is up.
 public static class MapShot
 {
     public static void Run()
     {
-        foreach (var (s, x0, x1, z0, z1) in new[] { ("game", 80f, 345f, 10f, 330f), ("Whisperwood", -45f, 285f, -45f, 345f), ("Greenhollow", -45f, 265f, -45f, 345f), ("Saltcove", -45f, 265f, -45f, 345f), ("Frostpeak", -45f, 265f, -45f, 365f), ("Suncleft", -45f, 265f, -45f, 345f), ("Fenmere", -45f, 265f, -45f, 295f) })
+        foreach (var (s, x0, x1, z0, z1) in new[] { ("game", 80f, 345f, 10f, 330f), ("Whisperwood", -45f, 285f, -45f, 345f), ("Greenhollow", -45f, 265f, -45f, 345f), ("Saltcove", -45f, 265f, -45f, 345f), ("Frostpeak", -45f, 265f, -45f, 365f), ("Suncleft", -45f, 265f, -45f, 345f), ("Fenmere", -45f, 265f, -45f, 295f) }.Concat(WorldBuilder.Plots.Select(p => (p.id, -45f, p.w + 45f, -45f, p.l + 45f))))
         {
             EditorSceneManager.OpenScene($"Assets/Scenes/{s}.unity"); foreach (var p in Object.FindObjectsOfType<ParticleSystem>()) p.gameObject.SetActive(false); RenderSettings.fog = false; QualitySettings.shadowDistance = 600; QualitySettings.lodBias = 50;
             var t = Object.FindObjectOfType<Terrain>(); if (t) { t.detailObjectDistance = 250; t.basemapDistance = 1000; }

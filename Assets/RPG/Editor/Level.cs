@@ -6,7 +6,7 @@ public static class Level
     static readonly string[] Kinds = { "House", "Outhouse", "Shed", "Mill", "Barn", "Hall", "Lighthouse" };
     public static void All()
     {
-        string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere" })
+        string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in WorldBuilder.Outdoors)
         {
             if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(s)) continue; Scout.Open(s); Physics.SyncTransforms(); var bad = new List<(float how, string what)>(); int n = 0, stepped = 0; float sum = 0;
             foreach (var t in Object.FindObjectsOfType<Transform>().Where(t => Kinds.Any(k => t.name.StartsWith(k)) && !(t.parent && Kinds.Any(k => t.parent.name.StartsWith(k))) && t.gameObject.activeInHierarchy))

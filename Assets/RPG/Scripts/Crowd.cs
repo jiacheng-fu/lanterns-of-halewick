@@ -97,7 +97,7 @@ namespace RPG
         void Chatter(Soul b, Vector3 at, float d, float dt)
         {
             if (b.mate == null) { b.job = Job.Walk; b.line = 0; return; } if (b.a.velocity.magnitude < .1f) b.s.Face(b.mate.g.transform.position - at); if (b.line < 0 || d > 11 || Game.I.Fighting) return; if ((b.wait -= dt) > 0) return; if (speaker != null && speaker != b && speaker.g && (speaker.g.transform.position - me).magnitude < 11) { b.wait = 2; return; }
-            if (b.line == 0 || now == null) { speaker = b; now = Local.TryGetValue(scene, out var l) && Random.value < .35f ? Pick(l) : Pick(Talk); b.line = 0; } Say(b.line % 2 == 0 ? b : b.mate, now[b.line]); b.line++; b.wait = 2.6f; if (b.line >= now.Length) { b.line = 0; b.wait = Random.Range(9, 20); speaker = null; }
+            if (b.line == 0 || now == null || speaker != b || b.line >= now.Length) { speaker = b; now = (Local.TryGetValue(scene, out var l) || (l = Land.Of(scene)?.Talk) != null) && Random.value < .35f ? Pick(l) : Pick(Talk); b.line = 0; } Say(b.line % 2 == 0 ? b : b.mate, now[b.line]); b.line++; b.wait = 2.6f; if (b.line >= now.Length) { b.line = 0; b.wait = Random.Range(9, 20); speaker = null; }
         }
         /// For the tests: how many are frightened, and how often two people in sight of each other look the same.
         public int Scared => all.Count(b => b.nerve.Scared); public int Twins { get { int n = 0; for (int i = 0; i < all.Count; i++) if (CharacterSprite.All.Any(o => o && o != all[i].s && o.sheet == all[i].s.sheet && (o.transform.position - all[i].g.transform.position).magnitude < 30)) n++; return n; } }

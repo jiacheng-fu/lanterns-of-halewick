@@ -42,7 +42,7 @@ public static class Clutter
     public static void All()
     {
         string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); bool write = System.Environment.GetEnvironmentVariable("RPG_LIST") != null; var lines = File.Exists(List) ? File.ReadAllLines(List).ToList() : new List<string>();
-        foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere" })
+        foreach (var s in WorldBuilder.Outdoors)
         {
             if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(s)) continue; Scout.Open(s); var bad = Find(s == "game" ? new Vector3(204, 4.2f, 165) : GameObject.Find("Player").transform.position);
             foreach (var (g, at, why) in bad.OrderBy(b => b.why)) { var p = g.name == "Keep block" ? at : g.transform.position; Debug.Log($"[RPG] clutter {s} {why}: {g.name} at {at.x:0.0} {at.y:0.0} {at.z:0.0}"); lines.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1:0.00} {2:0.00} {3} {4}", s, p.x, p.z, g.name.Replace(' ', '_'), why)); }

@@ -32,7 +32,7 @@ namespace RPG
         public static readonly Color Ink = new Color(.055f, .07f, .12f, 1), Gold = new Color(1, .84f, .5f), Cream = new Color(.97f, .94f, .87f), Dim = new Color(.56f, .57f, .64f);
         public static RectTransform Root, Hud, Top; public static int Choice; public static bool TestConfirm; public static int TestPick = -1;
         static int used = -1; static readonly Queue<(string text, string icon)> toasts = new Queue<(string, string)>(); static float toastT;
-        static TMP_Text also, alsoKey; static RectTransform alsoBack; static TMP_Text saved, place, clock, tracker, trackHead, prompt, promptKey, purse, toast, help; static CanvasGroup fade, toastBox; static Image toastIcon; static RectTransform trackBack, promptBack, toastRect; static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>(); static TMP_FontAsset body, head;
+        static TMP_Text also, alsoKey; static RectTransform alsoBack; public static bool Also => alsoBack && alsoBack.gameObject.activeInHierarchy; static TMP_Text saved, place, clock, tracker, trackHead, prompt, promptKey, purse, toast, help; static CanvasGroup fade, toastBox; static Image toastIcon; static RectTransform trackBack, promptBack, toastRect; static readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>(); static TMP_FontAsset body, head;
 
         // ---------------------------------------------------------------- input
         static bool Take(bool p) { if (!p || used == Time.frameCount) return false; used = Time.frameCount; return true; }
@@ -40,7 +40,7 @@ namespace RPG
         public static bool Confirm { get { if (TestConfirm && used != Time.frameCount) { TestConfirm = false; return Take(true); } return Take(Keys.Down(Act.Use) || Down(KeyCode.E, KeyCode.Return, KeyCode.Space, KeyCode.Z, KeyCode.JoystickButton0)); } }
         public static bool Cancel => Take(Down(KeyCode.Escape, KeyCode.X, KeyCode.Backspace, KeyCode.JoystickButton1) || Input.GetMouseButtonDown(1));
         public static int Page2 => Take(Down(KeyCode.Q, KeyCode.JoystickButton4)) ? -1 : Take(Down(KeyCode.R, KeyCode.JoystickButton5)) ? 1 : 0; public static bool TakeBack => Take(Down(KeyCode.T, KeyCode.Delete, KeyCode.JoystickButton3)); public static bool Click => Take(Input.GetMouseButtonDown(0));
-        public static bool MapKey => Take(Keys.Down(Act.Map) || Down(KeyCode.JoystickButton6));
+        public static bool MapKey => Take(Keys.Down(Act.Map) || Down(KeyCode.JoystickButton6) && !Pads.Held(KeyCode.JoystickButton4));
         public static bool GuideKey => Take(Keys.Down(Act.Guide) || Down(KeyCode.JoystickButton8) && !Pads.Held(KeyCode.JoystickButton4)); public static bool PhotoKey => Take(Keys.Down(Act.Photo) || Down(KeyCode.JoystickButton8) && Pads.Held(KeyCode.JoystickButton4));
         /// The key that was just pressed has been used for something else.
         public static void Swallow() => used = Time.frameCount;
@@ -130,7 +130,7 @@ namespace RPG
             trackHead = Title(trackBack, "", 25, new Rect(26, 18, 410, 36)); tracker = Label(trackBack, "", 24, new Rect(26, 52, 410, 240));
             promptBack = (RectTransform)Glass(hud, new Rect(0, 0, 420, 64)).parent; promptBack.anchorMin = promptBack.anchorMax = new Vector2(.5f, 0); promptBack.pivot = new Vector2(.5f, 0); promptBack.anchoredPosition = new Vector2(0, 96); prompt = Label(promptBack, "", 28, new Rect(76, 12, 420, 40)); promptKey = Key(promptBack, "E", new Rect(20, 11, 44, 42));
             alsoBack = (RectTransform)Glass(hud, new Rect(0, 0, 420, 50)).parent; alsoBack.anchorMin = alsoBack.anchorMax = alsoBack.pivot = new Vector2(.5f, 0); alsoBack.anchoredPosition = new Vector2(0, 166); alsoBack.GetComponent<Image>().color = new Color(1, 1, 1, .72f); also = Label(alsoBack, "", 23, new Rect(66, 9, 900, 34), TextAlignmentOptions.TopLeft, new Color(1, 1, 1, .8f)); also.enableWordWrapping = false; alsoKey = Key(alsoBack, "T", new Rect(18, 8, 36, 34), 20); alsoBack.gameObject.SetActive(false);
-            help = Label(Calm.Layer(Calm.Part.Help, hud), Help, 21, new Rect(0, 0, 1200, 34), TextAlignmentOptions.BottomLeft, new Color(1, 1, 1, .62f)); Shadow(help); help.rectTransform.anchorMin = help.rectTransform.anchorMax = help.rectTransform.pivot = Vector2.zero; help.rectTransform.anchoredPosition = new Vector2(40, 22);
+            help = Label(Calm.Layer(Calm.Part.Help, hud), Help, 21, new Rect(0, 0, 1200, 34), TextAlignmentOptions.BottomLeft, new Color(1, .97f, .9f, .9f)); Shadow(help); help.rectTransform.anchorMin = help.rectTransform.anchorMax = help.rectTransform.pivot = Vector2.zero; help.rectTransform.anchoredPosition = new Vector2(40, 22);
             Top = Node("Overlay", g.transform); Stretch(Top);
             toastRect = Ribbon(g.transform, new Rect(0, 0, 640, 78)); toastRect.name = "Toast"; toastRect.anchorMin = toastRect.anchorMax = toastRect.pivot = new Vector2(.5f, 1); toastBox = toastRect.gameObject.AddComponent<CanvasGroup>(); toastBox.alpha = 0; toastBox.blocksRaycasts = false; toastIcon = Picture(toastRect, null, new Rect(70, 14, 40, 40)); toast = Label(toastRect, "", 27, new Rect(20, 15, 600, 44), TextAlignmentOptions.Center, Cream);
             var f = Node("Fade", g.transform); Stretch(f); f.gameObject.AddComponent<Image>().color = Color.black; fade = f.gameObject.AddComponent<CanvasGroup>(); fade.alpha = 0; fade.blocksRaycasts = false;
@@ -139,7 +139,7 @@ namespace RPG
         static string Goals(GameState s, QuestDef q) => s.Ready(q) ? $"Return to {GameData.Npcs[q.turnIn].name}" : string.Join("\n", q.goals.Select((o, i) => o.text + (o.goal == Goal.Light ? $"  <color=#FFD680>{s.Progress(q, i)}/{o.count}</color>\n{Tale.StepText(s)}" : o.count > 1 ? $"  <color=#FFD680>{s.Progress(q, i)}/{o.count}</color>" : "")));
         /// What to do next in the followed quest, or who starts the next part of the story.
         public static string Objective(out string title)
-        { var s = Game.I.State; var q = s.Tracked(); title = ""; if (Guide.Pin.HasValue) { title = "First"; return Guide.Pin.Value.name; } if (Guide.Errand.HasValue) { title = Guide.Errand.Value.why; return "Speak with " + GameData.Npcs[Guide.Errand.Value.npc].name; } if (q != null) { title = q.title; return Goals(s, q); } var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); if (n == null) return ""; title = n.title; return "Speak with " + GameData.Npcs[n.giver].name; }
+        { var s = Game.I.State; var q = s.Tracked(); title = ""; if (Guide.Pin.HasValue) { title = "Your marker"; return Guide.Pin.Value.name; } if (Guide.Errand.HasValue) { title = Guide.Errand.Value.why; return "Speak with " + GameData.Npcs[Guide.Errand.Value.npc].name; } if (q != null) { title = q.title; return Goals(s, q); } var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); if (n == null) return ""; title = n.title; return "Speak with " + GameData.Npcs[n.giver].name; }
         public static void Tick()
         {
             var g = Game.I; toastT -= Time.unscaledDeltaTime; Device(); Pads.Tick();
@@ -154,6 +154,8 @@ namespace RPG
             if (trackBack.gameObject.activeSelf != h.Length > 0) trackBack.gameObject.SetActive(h.Length > 0); if (h.Length > 0 && (trackHead.text != h || tracker.text != b)) { trackHead.text = h; tracker.text = b; trackBack.sizeDelta = new Vector2(460, 78 + tracker.GetPreferredValues(b, 410, 0).y); }
         }
 
+        /// The black picture between two places.
+        public static CanvasGroup Curtain => fade;
         public static IEnumerator Fade(float to, float t = .35f)
         { float a = fade.alpha; for (float e = 0; e < t; e += Time.unscaledDeltaTime) { fade.alpha = Mathf.Lerp(a, to, e / t); yield return null; } fade.alpha = to; }
 
@@ -185,6 +187,12 @@ namespace RPG
             const float H = 52; Choice = -1; var pg = parent == null ? Page("Menu") : Node("Menu", parent); if (parent != null) Stretch(pg);
             float head = 0; if (title != null) { var probe = Title(pg, title, 32, new Rect(0, 0, a.width - 68, 48)); head = Mathf.Max(0, probe.GetPreferredValues(title, a.width - 68, 4000).y - 48); UnityEngine.Object.DestroyImmediate(probe.gameObject); }
             if (!bare && o.Count <= 6 && a.height < 400) { float need = Mathf.Max(a.height + head, (title != null ? 82 : 20) + head + 16 + o.Count * H); a.y -= need - a.height; a.height = need; }   // a short list shows all its choices, and a long title gets the lines it needs. The box grows upward, off the words below it
+            if (!bare && o.Count > 0)
+            {
+                // a long quest title and the note at its right must not run into each other: the box widens to the left
+                var probe = Label(pg, "", 28, new Rect(0, 0, 1600, 40)); float want = 0; foreach (var p in o) want = Mathf.Max(want, probe.GetPreferredValues(p.text ?? "").x + (string.IsNullOrEmpty(p.right) ? 0 : probe.GetPreferredValues(p.right).x + 30));
+                UnityEngine.Object.DestroyImmediate(probe.gameObject); want += 94 + (o.Any(p => p.icon != null) ? 80 : 40); if (want > a.width) { float more = Mathf.Min(want, 1700) - a.width; a.x = Mathf.Max(60, a.x - more); a.width += more; }
+            }
             RectTransform box; if (bare) { box = Node("List", pg); Put(box, a); if (pg.GetComponentInParent<Book>(true)) box.gameObject.AddComponent<Sheet>(); } else box = Panel(pg, a); float top = title != null ? 82 + head : 20; if (title != null) { Title(box, title, 32, new Rect(34, 22, a.width - 68, 48 + head)); Divider(box, 30, 64 + head, a.width - 60); }
             int rows = Mathf.Max(1, Mathf.FloorToInt((a.height - top - 16) / H)), at = Mathf.Clamp(start, 0, Mathf.Max(0, o.Count - 1)), off = 0, shown = -1; float rep = 0, side = 0; bool icons = o.Any(p => p.icon != null);
             while (o.Count > 0 && o[at].header && at < o.Count - 1) at++;
@@ -192,7 +200,7 @@ namespace RPG
             for (int i = 0; i < Mathf.Min(rows, o.Count); i++)
             {
                 var r = Node("Row", box); Put(r, new Rect(24, top + i * H, a.width - 48, H - 4)); var w = new Row { r = r, bg = r.gameObject.AddComponent<Image>() }; w.bg.sprite = Skin("brush", 0); w.icon = Picture(r, null, new Rect(34, 5, 38, 38)); w.cursor = Picture(r, Skin("cursor"), new Rect(4, 10, 27, 27));
-                w.l = Label(r, "", 28, new Rect(tx, 6, a.width - 80, 40)); w.v = Label(r, "", 27, new Rect(18, 6, a.width - 112, 40), TextAlignmentOptions.TopRight, Gold); L.Add(w);
+                w.l = Label(r, "", 28, new Rect(tx, 6, a.width - 80, 40)); w.v = Label(r, "", 27, new Rect(18, 6, a.width - 112, 40), TextAlignmentOptions.TopRight, Gold); w.l.enableWordWrapping = false; w.l.fontSizeMax = w.l.fontSize; w.l.fontSizeMin = 17; w.l.enableAutoSizing = true; L.Add(w);
             }
             if (o.Count == 0) Label(box, "Nothing here yet.", 28, new Rect(44, top + 8, a.width - 80, 40), TextAlignmentOptions.TopLeft, Dim);
             if (o.Count > rows) Label(box, "Scroll for more", 19, new Rect(20, a.height - 34, a.width - 60, 26), TextAlignmentOptions.TopRight, Dim);
@@ -209,7 +217,8 @@ namespace RPG
                 for (int i = 0; i < L.Count; i++)
                 {
                     var p = o[off + i]; bool sel = off + i == at && !p.header; var w = L[i]; w.bg.color = sel ? ink ? new Color(.58f, .2f, .13f, .94f) : new Color(.72f, .3f, .17f, .92f) : Color.clear; w.cursor.enabled = sel; if (sel) w.cursor.rectTransform.anchoredPosition = new Vector2(4 + Mathf.Sin(Time.unscaledTime * 7) * 3, -10);
-                    w.l.text = p.text; w.l.rectTransform.anchoredPosition = new Vector2(p.header ? 30 : tx, -6); w.v.text = p.adjust != null && sel ? $"<   {p.right}   >" : p.right ?? ""; var lc = p.header ? Gold : !p.on ? Dim : Cream; w.l.color = sel ? p.on ? new Color(1, .96f, .87f) : new Color(.93f, .78f, .68f) : ink ? Inked(lc) : lc; w.v.color = sel ? new Color(1, .87f, .6f) : ink ? Inked(Gold) : Gold; w.l.font = p.header ? Head : Body; w.icon.sprite = Icon(p.icon); w.icon.enabled = w.icon.sprite; w.icon.color = p.on ? Color.white : new Color(1, 1, 1, .45f);
+                    string note = p.adjust != null && sel ? $"<   {p.right}   >" : p.right ?? ""; if (w.l.text != p.text || w.v.text != note) { w.l.text = p.text; w.v.text = note; w.l.rectTransform.sizeDelta = new Vector2(a.width - 94 - tx - (note == "" ? 0 : w.v.GetPreferredValues(note).x + 18), 40); }
+                    w.l.rectTransform.anchoredPosition = new Vector2(p.header ? 30 : tx, -6); var lc = p.header ? Gold : !p.on ? Dim : Cream; w.l.color = sel ? p.on ? new Color(1, .96f, .87f) : new Color(.93f, .78f, .68f) : ink ? Inked(lc) : lc; w.v.color = sel ? new Color(1, .87f, .6f) : ink ? Inked(Gold) : Gold; w.l.font = p.header ? Head : Body; w.icon.sprite = Icon(p.icon); w.icon.enabled = w.icon.sprite; w.icon.color = p.on ? Color.white : new Color(1, 1, 1, .45f);
                 }
                 if (shown != at) { if (shown >= 0) Sound.Play("move", .5f); shown = at; if (o.Count > 0) hover?.Invoke(at); }
                 if (o.Count > 0 && o[at].adjust != null)

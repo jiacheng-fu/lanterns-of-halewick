@@ -12,7 +12,7 @@ namespace RPG
     {
         public string id; public bool Leader; public CharacterSprite sprite;
         public Member M => Game.I.State.Party(id); public bool Alive => M != null && M.hp > 0; public bool Dodging => dodge > 0; public bool Busy => swing > 0; public bool CanDodge => dodge <= 0 && dodgeWait <= 0; public Vector3 Facing { get; private set; } = Vector3.back;
-        NavMeshAgent agent; float swing, dodge, dodgeWait, riposte, safe, flash, combo, think, lost; int step; Vector3 dodgeDir; SpriteRenderer body, weapon; readonly Dictionary<string, float> ready = new Dictionary<string, float>(); int slot; Vector3 bodyHome;
+        NavMeshAgent agent; float swing, dodge, dodgeWait, riposte, safe, flash, combo, think, lost; int step; Vector3 dodgeDir; SpriteRenderer body, weapon; static readonly Dictionary<string, float> ready = new Dictionary<string, float>(); static GameState readyFor; int slot; Vector3 bodyHome;
         static readonly Color SwordC = new Color(1, .95f, .8f), Arrow = new Color(1, .92f, .7f);
         public static Color Tint(Element e) => e == Element.Fire ? new Color(1, .5f, .16f) : e == Element.Ice ? new Color(.5f, .85f, 1) : e == Element.Light ? new Color(1, .93f, .55f) : e == Element.Dark ? new Color(.7f, .35f, 1) : e == Element.Staff ? new Color(.78f, .6f, 1) : e == Element.Bow ? Arrow : SwordC;
 
@@ -26,7 +26,7 @@ namespace RPG
 
         // ---------------------------------------------------------------- actions
         Element WeaponElement => M == null ? Element.Sword : string.IsNullOrEmpty(M.weapon) ? M.Def.weapon : GameData.Items[M.weapon].element;
-        public bool Melee => WeaponElement == Element.Sword; bool Magic => WeaponElement == Element.Staff; float Share => Leader ? 1 : .5f;   // followers help but do not win fights alone
+        public bool Melee => Kin.melee; bool Magic => Kin.magic; float Share => Leader ? 1 : .5f;   // followers help but do not win fights alone
         Vector3 Aim(Vector3 dir, float range, float cone) { var t = Combat.Nearest(transform.position, range, dir, cone); return t ? Combat.Flat(t.transform.position - transform.position).normalized : dir.normalized; }
         /// Whom a bow or a staff goes for by itself: the nearest foe there is a clear line to, those already fighting first.
         public FieldEnemy Auto(float range) => Combat.Foes.Where(f => f && f.Alive && !f.Hidden && Combat.Flat(f.transform.position - transform.position).magnitude - f.Radius < range).OrderBy(f => Combat.Flat(f.transform.position - transform.position).magnitude - f.Radius + (f.Engaged ? 0 : 7) + (Seen(f) ? 0 : 20)).FirstOrDefault();
@@ -37,10 +37,10 @@ namespace RPG
 
         public void Attack(Vector3 dir, FieldEnemy at = null)
         {
-            if (Combat.Paused || !Alive || swing > 0 || dodge > 0) return; if (dir.sqrMagnitude < .01f) dir = Facing; if (Melee) dir = Aim(dir, 3.4f, 80); else { if (!at || !at.Alive || at.Hidden) at = Auto(13.5f); dir = at ? At(at, Magic ? 15 : 24) : dir.normalized; } Look(dir); sprite.Face(dir); if (combo <= 0) step = 0; var el = WeaponElement;
+            if (Combat.Paused || !Alive || swing > 0 || dodge > 0 || winding) return; if (dir.sqrMagnitude < .01f) dir = Facing; if (Own(dir, at)) return; if (Melee) dir = Aim(dir, 3.4f, 80); else { if (!at || !at.Alive || at.Hidden) at = Auto(13.5f); dir = at ? At(at, Magic ? 15 : 24) : dir.normalized; } Look(dir); sprite.Face(dir); if (combo <= 0) step = 0; var el = WeaponElement;
             if (Melee)
             {
-                bool big = step == 2; swing = (big ? .5f : .32f) * M.Tempo; float long_ = M.Perk("reach"); int now = step; var push = Combat.Nearest(transform.position, 1.2f) ? .1f : big ? .7f : .45f; Sound.Any("swing", 3, .7f);
+                bool big = step == 2; swing = (big ? .5f : .32f) * M.Tempo; float long_ = M.Perk("reach"); int now = step; var push = Combat.Nearest(transform.position, 1.2f) ? .1f : big ? .7f : .45f; Tune("swing", .95f, big ? .88f : 1, 3);
                 Begin(Swing(dir, now, () =>
                 {
                     if (agent.isOnNavMesh) agent.Move(dir * push); Cut(dir, now, (big ? 1.25f : 1) * (1 + long_ * .35f), SwordC); if (big) Fx.Play("dust", transform.position + dir * 1.1f + Vector3.up * .15f, .9f);
@@ -50,17 +50,18 @@ namespace RPG
             else
             {
                 bool big = step == 2; swing = (Magic ? .42f : .36f) * M.Tempo; var c = Magic ? (id == "elise" ? Tint(Element.Light) : Tint(Element.Staff)) : Arrow; float pow = big ? .95f : .6f; string look = !Magic ? "arrow" : id == "elise" ? "light" : "orb";
-                Begin(Loose(dir, Magic, () => { Sound.Play(Magic ? "magic" : "swing3", .45f); if (Magic) Fx.Play("hit", Tip(dir), .45f, c); Projectile.Fire(transform.position + dir * .5f, dir, Magic ? 15 : 24, 15, Magic ? .4f : .3f, c, !Magic, true, f => Strike(f, pow, el, Magic, dir * .4f, false), null, false, look); }));
+                Begin(Loose(dir, Magic, () => { Tune("swing", .8f, big ? .9f : 1, 3); if (Magic) Fx.Play("hit", Tip(dir), .45f, c); Projectile.Fire(transform.position + dir * .5f, dir, Magic ? 15 : 24, 15, Magic ? .4f : .3f, c, !Magic, true, f => Strike(f, pow, el, Magic, dir * .4f, false), null, false, look); }));
             }
             step = (step + 1) % 3; combo = .75f;
         }
         void Strike(FieldEnemy f, float power, Element el, bool magic, Vector3 push, bool heavy, SkillDef s = null)
-        { if (!f || !f.Alive || M == null) return; power *= Worth(f, el, heavy, s); Fx.Play("hit", f.transform.position + Vector3.up * Mathf.Min(f.Tall * .5f, 1.6f) - Facing * .3f, heavy ? 1.1f : .7f, Color.Lerp(Color.white, Tint(el), .5f), Random.Range(0, 90), false, false, 24); bool weak = f.def.weak.Contains(el), counter = Leader && riposte > 0; if (counter) { riposte = 0; power *= 1.7f + M.Perk("counter"); heavy = true; CombatHud.Say(transform.position + Vector3.up, "Counter!", UI.Gold, 1.2f); Fx.Play("hit", f.transform.position + Vector3.up, 1.6f, UI.Gold); } if (weak) power *= 1 + M.Perk("weak"); bool crit = Random.value < .04f + M.Perk("crit"); if (crit) { power *= 1.5f + M.Perk("critdmg"); heavy = true; if (Leader) CombatHud.Say(f.transform.position + Vector3.up * f.Tall * .8f, "Critical!", new Color(1, .7f, .35f), .85f); } int n = Rules.HeroHit(M, f, power * Share, magic, Combat.I.Might + Member.Shared("party_might"), weak); f.Hit(n, el, weak, push, heavy, this); if (counter && f) f.Chip(); After(f, n, el, s); M.sp = Mathf.Min(M.MaxSp, M.sp + (heavy ? 2 : 1)); }
+        { if (!f || !f.Alive || M == null) return; Plain = s == null; power *= Worth(f, el, heavy, s); Fx.Play("hit", f.transform.position + Vector3.up * Mathf.Min(f.Tall * .5f, 1.6f) - Facing * .3f, heavy ? 1.1f : .7f, Color.Lerp(Color.white, Tint(el), .5f), Random.Range(0, 90), false, false, 24); bool weak = f.def.weak.Contains(el), counter = Leader && riposte > 0; if (counter) { riposte = 0; power *= 1.7f + M.Perk("counter"); heavy = true; CombatHud.Say(transform.position + Vector3.up, "Counter!", UI.Gold, 1.2f); Fx.Play("hit", f.transform.position + Vector3.up, 1.6f, UI.Gold); } if (weak) power *= 1 + M.Perk("weak"); bool crit = Random.value < .04f + M.Perk("crit") + Edge; if (crit) { power *= 1.5f + M.Perk("critdmg"); heavy = true; if (Leader) CombatHud.Say(f.transform.position + Vector3.up * f.Tall * .8f, "Critical!", new Color(1, .7f, .35f), .85f); } int n = Rules.HeroHit(M, f, power * Share, magic, Combat.I.Might + Member.Shared("party_might"), weak); f.Hit(n, el, weak && !slight, push, heavy, this); if (counter && f) f.Chip(); After(f, n, el, s); M.sp = Mathf.Min(M.MaxSp, M.sp + Gain(heavy, s)); }
 
         /// Told about every skill anybody uses.
         public static System.Action<Hero, SkillDef> Used;
         public bool CanCast(SkillDef s) => Alive && s.level <= M.level && M.sp >= M.Cost(s) && Cooldown(s) <= 0;
-        public float Cooldown(SkillDef s) => ready.TryGetValue(s.id, out var t) ? Mathf.Max(0, t - Time.time) : 0;
+        /// Waits belong to the skill, not to the body that cast it, so changing the leader does not clear them.
+        public float Cooldown(SkillDef s) { if (readyFor != Game.I.State) { ready.Clear(); readyFor = Game.I.State; } return ready.TryGetValue(s.id, out var t) ? Mathf.Max(0, t - Time.time) : 0; }
         public bool Cast(SkillDef s, Vector3 dir, FieldEnemy at = null)
         {
             if (Combat.Paused || swing > 0 || dodge > 0) return false; if (!CanCast(s)) { if (Leader) { Sound.Play("cancel", .6f); if (M.sp < M.Cost(s)) CombatHud.Say(transform.position, "Not enough SP", UI.Dim); else if (Cooldown(s) > 0) CombatHud.Say(transform.position, $"{s.name} needs {Mathf.CeilToInt(Cooldown(s))} s more", UI.Dim); } return false; }
@@ -147,11 +148,11 @@ namespace RPG
         static IEnumerator Wait(float t) { while (t > 0) { if (!Combat.Paused) t -= Time.deltaTime; yield return null; } }
 
         public void Dodge(Vector3 dir)
-        { if (Combat.Paused || !Alive || dodge > 0 || dodgeWait > 0) return; dodgeDir = dir.sqrMagnitude > .01f ? Combat.Flat(dir).normalized : -Facing; dodge = .34f; dodgeWait = Mathf.Max(.45f, .75f * (1 - M.Perk("dodge"))); swing = 0; Rest(); Fx.Play("dust", transform.position + Vector3.up * .2f, .7f, null, 0, false, false, 16); Sound.Play("cancel", .8f); Combat.Burst(transform.position + Vector3.up * .15f, new Color(.8f, .75f, .65f, .6f), 8, 1.5f, .25f); }
+        { if (Combat.Paused || !Alive || dodge > 0 || dodgeWait > 0) return; dodgeDir = dir.sqrMagnitude > .01f ? Combat.Flat(dir).normalized : -Facing; dodge = .34f; dodgeWait = Mathf.Max(.45f, .75f * (1 - M.Perk("dodge"))); swing = 0; rolled = .7f; Rest(); Fx.Play("dust", transform.position + Vector3.up * .2f, .7f, null, 0, false, false, 16); Sound.Play("cancel", .8f); Combat.Burst(transform.position + Vector3.up * .15f, new Color(.8f, .75f, .65f, .6f), 8, 1.5f, .25f); }
         public void Hurt(int n, Vector3 from, bool lying = false)
         {
-            if (!Alive || safe > 0) return; if (dodge > 0) { if (Leader && !lying) { CombatHud.Say(transform.position + Vector3.up, "Perfect dodge!", new Color(.6f, .9f, 1)); M.sp = Mathf.Min(M.MaxSp, M.sp + 3); safe = .3f; riposte = 1.6f + M.Perk("riposte"); Combat.I.HitStop(.09f); Sound.Play("buff", .4f); Lesson.Want("dodge"); if (!Game.I.State.Flag("tip_counter")) { Game.I.State.SetFlag("tip_counter"); UI.Toast("Strike now! A counter hits harder and wears down any guard", "t_skills"); } } return; }
-            if (!Leader) n = Mathf.Max(1, Mathf.RoundToInt(n * .45f)); bool had = M.stood; n = M.Soften(n); if (Settings.Challenge.Value < 2) n = Mathf.Min(n, Mathf.CeilToInt(M.MaxHp * (Settings.Challenge.Value == 0 ? .34f : .42f) * (Combat.I.Boss ? Rules.Gulf : 1)));   /* no single blow ends a healthy hero, except on the hardest setting or from a boss far above them */ calm = 0; if (M.stood && !had) { CombatHud.Say(transform.position + Vector3.up, "Not today!", UI.Gold, 1.3f); Fx.Play("ward", transform.position, 1, null, 0, false, false, 14, 0, transform); } if (Leader) Rules.Took += (float)n / M.MaxHp; else Rules.Friends += (float)n / M.MaxHp; M.hp = Mathf.Max(0, M.hp - n); flash = .16f; if (swing <= 0) Begin(Flinch()); safe = Leader ? .55f : .3f; CombatHud.Number(transform.position + Vector3.up * 1.2f, n, new Color(1, .42f, .36f), Leader ? 1.1f : .8f); Combat.Burst(transform.position + Vector3.up * .9f, new Color(1, .3f, .25f), 8, 3, .14f); Sound.Any("hit", 3, .6f);
+            if (!Alive || safe > 0) return; if (dodge > 0) { if (Leader && !lying) { CombatHud.Say(transform.position + Vector3.up, "Perfect dodge!", new Color(.6f, .9f, 1)); M.sp = Mathf.Min(M.MaxSp, M.sp + 3); safe = .3f; riposte = 1.6f + M.Perk("riposte"); Undertow(); StairGlass.Flash(this); Combat.I.HitStop(.09f); Sound.Play("buff", .4f); Lesson.Want("dodge"); if (!Game.I.State.Flag("tip_counter")) { Game.I.State.SetFlag("tip_counter"); UI.Toast("Strike now! A counter hits harder and wears down any guard", "t_skills"); } } return; }
+            if (!Leader) n = Mathf.Max(1, Mathf.RoundToInt(n * .45f)); bool had = M.stood; n = M.Soften(n); if (Settings.Challenge.Value < 2) n = Mathf.Min(n, Mathf.CeilToInt(M.MaxHp * (Settings.Challenge.Value == 0 ? .34f : .42f) * (Combat.I.Boss ? Rules.Gulf : 1)));   /* no single blow ends a healthy hero, except on the hardest setting or from a boss far above them */ calm = 0; if (M.stood && !had) { CombatHud.Say(transform.position + Vector3.up, "Not today!", UI.Gold, 1.3f); Fx.Play("ward", transform.position, 1, null, 0, false, false, 14, 0, transform); } if (Leader) Rules.Took += (float)n / M.MaxHp; else Rules.Friends += (float)n / M.MaxHp; M.hp = Mathf.Max(0, M.hp - n); flash = .16f; if (swing <= 0 && !Steady) Begin(Flinch()); safe = Leader ? .55f : .3f; CombatHud.Number(transform.position + Vector3.up * 1.2f, n, new Color(1, .42f, .36f), Leader ? 1.1f : .8f); Combat.Burst(transform.position + Vector3.up * .9f, new Color(1, .3f, .25f), 8, 3, .14f); Sound.Any("hit", 3, .6f);
             if (Leader) { CameraRig.Kick(.3f); if (agent.isOnNavMesh) agent.Move(Combat.Flat(transform.position - from).normalized * .5f); }
             if (M.hp <= 0) { CombatHud.Say(transform.position + Vector3.up, M.Def.name + " is down!", new Color(1, .5f, .4f)); help = 0; falls++; Rules.Falls++; Lesson.Want("down"); Combat.I.HitStop(.12f); }
         }
@@ -162,7 +163,7 @@ namespace RPG
         void Begin(IEnumerator moves) { Rest(); act = StartCoroutine(Run(moves)); }
         IEnumerator Run(IEnumerator moves) { yield return moves; act = null; Rest(); }
         /// Drops whatever move was going on and stands normally.
-        void Rest() { gone = false; if (act != null) { StopCoroutine(act); act = null; } StopMoves(); if (sprite) { sprite.Pose = -1; sprite.transform.localPosition = bodyHome; } if (weapon) weapon.enabled = false; }
+        void Rest() { gone = false; if (act != null) { StopCoroutine(act); act = null; } StopMoves(); if (sprite) { sprite.Pose = -1; sprite.transform.localPosition = bodyHome; } if (weapon) weapon.enabled = false; Bare(); }
         void StopMoves() { StopAllCoroutines(); }
         void Pose(int p) { sprite.Pose = p; }
         /// The weapon, held where the hand is.
@@ -173,7 +174,7 @@ namespace RPG
         /// turn is the angle of the weapon seen from the side: 90 is straight up, 0 straight at the target.
         void Arm(Vector3 dir, float turn, bool aim = false)
         {
-            weapon.sprite = Grip(); weapon.enabled = weapon.sprite; if (!weapon.enabled) return; int row = sprite.Row, pose = Mathf.Max(0, sprite.Pose); var hand = SpriteBank.Hand(sprite.sheet, row, pose); float a = row == 1 ? turn : row == 3 ? 180 - turn : row == 2 ? turn > 80 ? turn - 25 : turn - 95 : turn > 80 ? turn - 40 : 100 - turn * .6f; bool bow = WeaponElement == Element.Bow; if (bow) a = turn > 80 ? 90 : Fx.Angle(dir);
+            if (Bear(dir, turn, aim)) return; weapon.sprite = Grip(); weapon.enabled = weapon.sprite; if (!weapon.enabled) return; int row = sprite.Row, pose = Mathf.Max(0, sprite.Pose); var hand = SpriteBank.Hand(sprite.sheet, row, pose); float a = row == 1 ? turn : row == 3 ? 180 - turn : row == 2 ? turn > 80 ? turn - 25 : turn - 95 : turn > 80 ? turn - 40 : 100 - turn * .6f; bool bow = WeaponElement == Element.Bow; if (bow) a = turn > 80 ? 90 : Fx.Angle(dir);
             weapon.transform.localPosition = new Vector3(hand.x, hand.y, row == 0 ? .05f : -.05f); weapon.transform.localRotation = Quaternion.Euler(0, 0, a - (bow ? 225 : 135)); weapon.flipX = false;
         }
         Vector3 Tip(Vector3 dir) { var h = SpriteBank.Hand(sprite.sheet, sprite.Row, Mathf.Max(0, sprite.Pose)); return sprite.transform.TransformPoint(new Vector3(h.x, h.y, -.1f)) + dir * .45f; }
@@ -211,7 +212,7 @@ namespace RPG
             var mark = GroundMark.All.Where(g => g.Covers(transform.position, .45f)).OrderBy(g => g.Left).FirstOrDefault(); var bolt = mark ? null : Projectile.Live.FirstOrDefault(b => { if (!b.Hostile) return false; var o = Combat.Flat(transform.position - b.transform.position); float along = Vector3.Dot(o, b.Velocity.normalized); return along > 0 && along < 5 && (o - b.Velocity.normalized * along).magnitude < .8f; });
             if (mark || bolt) { if ((notice += Time.deltaTime) > .16f + slot * .06f) { var way = bolt ? Vector3.Cross(Vector3.up, bolt.Velocity).normalized * (slot % 2 == 0 ? 1 : -1) : Out(); if (bolt || mark.Left < .42f) { if (dodgeWait <= 0 && Random.value < (bolt ? .5f : .9f)) { notice = 0; Dodge(way); return; } if (bolt) notice = -.4f; } if (mark && swing <= .1f) { agent.speed = 7.6f; agent.stoppingDistance = .1f; agent.SetDestination(transform.position + way * 2.4f); sprite.Velocity = agent.velocity; if (agent.velocity.sqrMagnitude > .2f) Look(agent.velocity); return; } } } else notice = 0;
             float life = (float)M.hp / M.MaxHp; weary = life < .3f || weary && life < .5f; if (weary && calm > 2.5f && (breath += Time.deltaTime) > 1) { breath = 0; M.hp = Mathf.Min(M.MaxHp, M.hp + Mathf.Max(1, M.MaxHp / 28)); Combat.Burst(transform.position + Vector3.up * .5f, new Color(.5f, 1, .55f), 4, 1, .1f); }   // hangs back to catch their breath
-            var foe = Combat.Foes.Where(f => f && f.Alive && f.Engaged && !f.Hidden && Vector3.Distance(f.transform.position, lead) < 15).OrderBy(f => Vector3.Distance(f.transform.position, transform.position) - (f.Broken ? 5 : 0) - (f.def.weak.Contains(WeaponElement) ? 1.5f : 0)).FirstOrDefault(); Vector3 goal; float stop = .3f;
+            var foe = Combat.Foes.Where(f => f && f.Alive && f.Engaged && !f.Hidden && !f.Nibbling && Vector3.Distance(f.transform.position, lead) < 15).OrderBy(f => Vector3.Distance(f.transform.position, transform.position) - (f.Broken ? 5 : 0) - (f.def.weak.Contains(WeaponElement) ? 1.5f : 0)).FirstOrDefault(); Vector3 goal; float stop = .3f;
             var fallen = weary ? null : Combat.Heroes.FirstOrDefault(h => h && h != this && h.M != null && !h.Alive && Vector3.Distance(h.transform.position, transform.position) < 14 && !Combat.Heroes.Any(o => o && o != this && !o.Leader && o.Alive && !o.weary && Vector3.Distance(o.transform.position, h.transform.position) < Vector3.Distance(transform.position, h.transform.position)));
             if (fallen && foe) { goal = fallen.transform.position; stop = 1; if (!Melee && swing <= -.45f && Combat.Flat(foe.transform.position - transform.position).magnitude < 10) Attack(Combat.Flat(foe.transform.position - transform.position), foe); }
             else if (foe && far < 14)
@@ -220,13 +221,25 @@ namespace RPG
                 if (weary) { goal = near < 7 ? Away(foe, 3.5f) : transform.position; if (!Melee && near > 4 && sight && swing <= -.6f) Attack(d, foe); else if (Pick() is SkillDef mend && mend.heal && swing <= 0) Cast(mend, d); }
                 else if (Melee)
                 {   // comes in from the side the leader is not on, so one blow never catches both
-                    var from = Combat.Flat(lead - foe.transform.position); if (from.sqrMagnitude < .1f) from = -d; var side = Quaternion.Euler(0, slot % 2 == 0 ? 105 : -105, 0) * from.normalized * (foe.Radius + 1.25f); goal = foe.transform.position + side; if (!Zone.Snap(goal, 1, out goal) || !Combat.Clear(foe.transform.position, goal)) goal = foe.transform.position - d.normalized * (foe.Radius + 1.25f); if (near < 1.9f && (goal - transform.position).magnitude < 1.2f) goal = transform.position;
-                    if (swing <= -.35f && near < 2.3f) { var s = Pick(foe); if (s != null) Cast(s, d, foe); else Attack(d, foe); } else if (swing <= -.35f && near < 9 && Pick(foe) is SkillDef far_ && far_.magic && sight) Cast(far_, d, foe);
+                    var from = Combat.Flat(lead - foe.transform.position); if (from.sqrMagnitude < .1f) from = -d; var side = Quaternion.Euler(0, slot % 2 == 0 ? 105 : -105, 0) * from.normalized * (foe.Radius + Kin.stand); goal = foe.transform.position + side; if (!Zone.Snap(goal, 1, out goal) || !Combat.Clear(foe.transform.position, goal)) goal = foe.transform.position - d.normalized * (foe.Radius + Kin.stand); if (near < Kin.stand + .65f && (goal - transform.position).magnitude < 1.2f) goal = transform.position;
+                    if (swing <= -.35f && near < Kin.stand + 1.05f) { var s = Pick(foe); if (s != null) Cast(s, d, foe); else Attack(d, foe); } else if (swing <= -.35f && near < 9 && Pick(foe) is SkillDef far_ && far_.magic && sight) Cast(far_, d, foe);
                 }
-                else { goal = near > 8.5f || !sight ? foe.transform.position - d.normalized * (foe.Radius + 6) : near < 4.8f ? Away(foe, 3) : transform.position; if (swing <= -.35f && near < 11 && sight) { var s = Pick(foe); if (s != null) Cast(s, d, foe); else Attack(d, foe); } }
+                else { goal = near > Kin.far || !sight ? foe.transform.position - d.normalized * (foe.Radius + Kin.near) : near < Kin.close ? Away(foe, 3) : transform.position; if (swing <= -.35f && near < Kin.shoot && sight) { var s = Pick(foe); if (s != null) Cast(s, d, foe); else Attack(d, foe); } }
             }
-            else { float side = slot == 1 ? -1 : slot == 2 ? 1 : 0; var back = -p.Hero.Facing; goal = lead + back * (slot == 3 ? 2.6f : 1.5f) + Quaternion.Euler(0, 90, 0) * back * side * 1.1f; if (far < 2.8f && p.Still) goal = transform.position; }
+            else { float side = slot == 1 ? -1 : slot == 2 ? 1 : 0; var back = -p.Hero.Facing; goal = lead + back * (slot == 3 ? 2.6f : 1.5f) + Quaternion.Euler(0, 90, 0) * back * side * 1.1f; if (!p.Still) settled = false; else { if (!settled || Combat.Flat(stood - lead).sqrMagnitude > 14) { settled = true; stood = Stand(lead); } goal = stood; stop = .12f; if (agent.velocity.sqrMagnitude < .05f && Combat.Flat(stood - transform.position).sqrMagnitude < .2f) Look(p.Hero.Facing); } }
             agent.speed = far > 6 ? 9 : far > 3.5f ? 7.2f : 4.4f; agent.stoppingDistance = stop; if ((agent.destination - goal).sqrMagnitude > .15f) agent.SetDestination(goal); sprite.Velocity = swing > 0 ? Vector3.zero : agent.velocity; if (agent.velocity.sqrMagnitude > .2f) Look(agent.velocity);
+        }
+        bool settled; Vector3 stood;
+        /// Where to stand while the leader stands: beside them as the camera sees it, so nobody covers anybody.
+        Vector3 Stand(Vector3 lead)
+        {
+            var cam = Camera.main; if (!cam) return transform.position; var side = Combat.Flat(cam.transform.right).normalized; var away = Combat.Flat(cam.transform.forward).normalized; float mine = slot == 2 ? -1 : 1; var best = transform.position; float score = 99;
+            foreach (float x in new[] { 1.35f, -1.35f, 2.6f, -2.6f, .75f, -.75f }) foreach (float z in new[] { .35f, -.45f, 1.5f })
+            {
+                var q = lead + side * x * mine + away * z; float s = Mathf.Abs(x) * .3f + (x < 0 ? .35f : 0) + (z > 1 ? .5f : z < 0 ? .15f : 0) + (Mathf.Abs(x) < 1 ? 1.2f : 0) + (slot == 3 && Mathf.Abs(x) < 2 ? .3f : 0) + Combat.Flat(q - transform.position).magnitude * .12f; if (s >= score || NavMesh.Raycast(lead, q, out _, NavMesh.AllAreas) || !Zone.Snap(q, 1, out var at)) continue;
+                if (Combat.Heroes.Any(h => h && h != this && !h.Leader && Combat.Flat((h.settled ? h.stood : h.transform.position) - at).sqrMagnitude < (h.settled ? 1.1f : .2f)) || PlayerController.Interactables.Any(k => Combat.Flat(k.Position - at).sqrMagnitude < .7f)) continue; score = s; best = at;
+            }
+            return best;
         }
         float notice, breath, calm, help; int falls; bool weary; Renderer ring;
         /// The nearest way to ground that nothing is about to hit.

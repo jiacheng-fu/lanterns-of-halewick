@@ -3,16 +3,16 @@ using System.Collections.Generic; using System.IO; using System.Linq; using RPG;
 /// Checks where everything has been put: things in the air or under the ground, plants in the way, surfaces that flicker, lamps with no lamp post, people inside walls. -executeMethod Inspect.All
 public static class Inspect
 {
-    static readonly string[] Scenes = { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere", "Interiors" };
+    static readonly string[] Scenes = WorldBuilder.Everywhere;
     public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in Scenes) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
     static string Path_(Transform t) { string p = t.name; while (t.parent && t.parent.parent) { t = t.parent; p = t.name + "/" + p; } return p; }
     static void Run(string scene)
     {
-        Scout.Open(scene); var log = new List<string>(); void Say(string kind, string what, Vector3 at) => log.Add($"{kind,-9} ({at.x:0.0}, {at.y:0.0}, {at.z:0.0})  {what}"); float sea = scene == "game" ? 1.2f : scene == "Greenhollow" ? 3.4f : scene == "Saltcove" ? 4 : -99;
+        Scout.Open(scene); var log = new List<string>(); void Say(string kind, string what, Vector3 at) => log.Add($"{kind,-9} ({at.x:0.0}, {at.y:0.0}, {at.z:0.0})  {what}"); float sea = scene == "game" ? 1.2f : scene == "Greenhollow" ? 3.4f : scene == "Saltcove" || scene == "Hollin" ? 4 : -99;
         var player = GameObject.Find("Player").transform.position; if (scene == "game") player = new Vector3(204, 4.2f, 165); NavMesh.SamplePosition(player, out var st, 6, NavMesh.AllAreas); var from = st.position; var ter = Object.FindObjectOfType<Terrain>(); float Land(float x, float z) => ter ? ter.SampleHeight(new Vector3(x, 0, z)) + ter.transform.position.y : -999;
 
         // people, animals and usable things, tested against the real colliders
-        int mask = ~(1 << 2 | 1 << 4); foreach (var m in Object.FindObjectsOfType<MonoBehaviour>().Where(m => m is Npc || m is Animal || m is Pickup || m is Door || m is Portal || m is Readable || m is BossSpot))
+        int mask = ~(1 << 2 | 1 << 4); foreach (var m in Object.FindObjectsOfType<MonoBehaviour>().Where(m => m is Npc || m is Animal || m is Pickup || m is Door && !(m is Passage) || m is Portal || m is Readable || m is BossSpot))
         {
             var p = m.transform.position; string who = m.GetType().Name + " " + (m is Npc n ? n.id : m is Animal a ? a.kind : m is Pickup k ? k.flag : m is Door d ? d.label : m.name); bool body = m is Npc || m is Animal; float r = body ? 1 : 2.4f; if (!NavMesh.SamplePosition(p, out var h, r, NavMesh.AllAreas) && !NavMesh.SamplePosition(p, out h, 3.2f, NavMesh.AllAreas)) { Say("OFFMAP", who, p); continue; }
             if (!Zone.Reachable(from, h.position)) Say("CUTOFF", who, p); if (!(m is Animal || m is Npc) && Vector3.Distance(h.position, p) > 2.45f) Say("TOOFAR", $"{who} nearest standing place {Vector3.Distance(h.position, p):0.0} m away", p); if (body && Physics.CheckCapsule(p + Vector3.up * .6f, p + Vector3.up * 1.4f, .15f, mask, QueryTriggerInteraction.Ignore)) Say("INSIDE", who, p);

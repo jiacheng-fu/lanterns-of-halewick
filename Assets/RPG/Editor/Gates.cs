@@ -33,7 +33,7 @@ public static partial class WorldBuilder
         var b0 = new Build(new GameObject("Gate trim").transform); b0.root.SetParent(g.transform); b0.root.position = o; foreach (int s in new[] { -1, 1 }) { var c = r * (s * mid); b0.Box(Dark, c.x, 4.42f, c.z + T / 2 + .1f, 1.3f, .1f, .1f); b0.Box(cloth, c.x, 2.5f, c.z + T / 2 + .1f, 1, 1.95f, .05f); b0.Box(GoldM, c.x, 2.42f, c.z + T / 2 + .1f, 1.04f, .1f, .07f); b0.Box(GoldM, c.x, 3.2f, c.z + T / 2 + .13f, .42f, .42f, .04f, false); }
         b0.Finish("Gate trim"); if (Mathf.Abs(f.z) > .5f) Nameboard(g.transform, o + new Vector3(0, 4.36f, 1.02f), title);   // a road that runs across the picture shows its arch from the side, where a board would hang in the air: there the small map gives the name
         if (shut) { var bar = new GameObject("Bars"); bar.transform.SetParent(g.transform); bar.transform.SetPositionAndRotation(o, Quaternion.Euler(0, turn, 0)); var b1 = new Build(bar.transform); for (int i = 0; i < 9; i++) b1.Box(Iron, -2.4f + i * .6f, .1f, .3f, .1f, 3.4f, .1f); for (int i = 0; i < 3; i++) b1.Box(Dark, 0, .5f + i * 1.15f, .3f, 5.2f, .2f, .16f); b1.Finish("Bars"); foreach (var m in bar.GetComponentsInChildren<Transform>()) m.gameObject.isStatic = false; barred[at] = bar; }
-        foreach (int s in new[] { -1, 1 }) { var c = o - f * 3 + r * (s * 3.6f); Prop("Brazier", c.x, c.z); } if (!through) Block(new Vector3(at.x, y, at.y) + f * 3.4f, new Vector3(7, 3, .6f), turn);
+        foreach (int s in new[] { -1, 1 }) { var c = o - f * 3 + r * (s * 3.6f); Prop("Brazier", c.x, c.z); } if (!through) { Block(new Vector3(at.x, y, at.y) + f * 3.4f, new Vector3(7, 3, .6f), turn); foreach (int s in new[] { -1, 1 }) Block(new Vector3(at.x, y, at.y) + f * 2.4f + r * (s * 3.3f), new Vector3(.6f, 3, 2.6f), turn); }
         foreach (var x in scenery.Cast<Transform>().Where(x => (x.name.StartsWith("Tree") || x.name.StartsWith("Rock")) && new Vector2(Vector3.Dot(x.position - o, r), Vector3.Dot(x.position - o, f)) is Vector2 v && (Mathf.Abs(v.x) < 6.6f && v.y > -9 && v.y < 20 || Mathf.Abs(v.x) < 15 && Mathf.Abs(v.y) < 2)).ToList()) Object.DestroyImmediate(x.gameObject); Physics.SyncTransforms();
     }
     /// A carved board with the name of a place, hung from the arch on two iron hooks. The pictures come from Tools/make_sign_art.py.
@@ -48,10 +48,20 @@ public static partial class WorldBuilder
         var hook = new Build(new GameObject("Gate hooks").transform); hook.root.SetParent(on); hook.root.position = at; foreach (int s in new[] { -1, 1 }) { hook.Box(Iron, s * 1.95f, .3f, -.02f, .07f, .5f, .07f); hook.Box(Iron, s * 1.95f, .74f, -.16f, .07f, .07f, .36f); } hook.Finish("Gate hooks");
     }
     /// The way out that belongs to a gatehouse.
+    /// The road goes on past every gate, as far as anybody can see through it: no boulder or tree may stand on it.
+    static void Swept()
+    {
+        int n = 0; var gates = Object.FindObjectsOfType<Portal>().Where(p => p.way.sqrMagnitude > .1f).ToArray(); foreach (var t in Object.FindObjectsOfType<Transform>().Where(t => t.name.StartsWith("Rock") || t.name.StartsWith("Tree")).ToArray())
+        {
+            if (!t || t.parent && (t.parent.name.StartsWith("Rock") || t.parent.name.StartsWith("Tree"))) continue; var r = t.GetComponentInChildren<Renderer>(); float wide = r ? Mathf.Min(1.6f, Mathf.Min(r.bounds.extents.x, r.bounds.extents.z) * .7f) : .5f;
+            if (gates.Any(p => { var o = t.position - p.transform.position; o.y = 0; float far = Vector3.Dot(o, p.way), side = (o - p.way * far).magnitude; return far > -1 && far < 22 && side < 2.6f + wide; })) { n++; Object.DestroyImmediate(t.gameObject); }
+        }
+        Debug.Log($"[RPG] {n} rocks and trees taken off the roads beyond {gates.Length} gates");
+    }
     static Portal Exit(string n, Vector2 at, Vector2 way, string scene, string spawn) { var p = Gate(n, V3(at.x, at.y), scene, spawn); p.way = new Vector3(way.x, 0, way.y); if (barred.TryGetValue(at, out var b)) p.bars = b; if (new Vector2(p.transform.position.x - at.x, p.transform.position.z - at.y).magnitude > 1.5f) Debug.Log($"[RPG] WARN gate {n} is off its arch: {p.transform.position} wanted {at}"); return p; }
 
     /// Levels the ground for a house and its garden and lets it run out into the land around it.
-    static void Plot(Vector2 at, float w, float l, float h, float ease)
+    static void Croftland(Vector2 at, float w, float l, float h, float ease)
     {
         var d = ter.terrainData; var o = ter.transform.position; int n = d.heightmapResolution; float sx = d.size.x / (n - 1), sz = d.size.z / (n - 1); int x0 = Mathf.Clamp(Mathf.FloorToInt((at.x - w - ease - o.x) / sx), 0, n - 1), x1 = Mathf.Clamp(Mathf.CeilToInt((at.x + w + ease - o.x) / sx), 0, n - 1), z0 = Mathf.Clamp(Mathf.FloorToInt((at.y - l - ease - o.z) / sz), 0, n - 1), z1 = Mathf.Clamp(Mathf.CeilToInt((at.y + l + ease - o.z) / sz), 0, n - 1);
         var near = scenery.Cast<Transform>().Where(t => Mathf.Abs(t.position.x - at.x) < w + ease && Mathf.Abs(t.position.z - at.y) < l + ease && Mathf.Abs(t.position.y - Y(t.position.x, t.position.z)) < 1.5f).Select(t => (t, up: t.position.y - Y(t.position.x, t.position.z))).ToList();   // whatever already grows here keeps its feet on the ground
@@ -67,7 +77,7 @@ public static partial class WorldBuilder
             var p = new Vector2(Random.Range(14f, r.w - 14), Random.Range(14f, r.l - 14)); float road = r.Road(p); if (road < 6.5f || road > 12 || r.Road(p + Vector2.up * 5) > road - 2 || r.Open(p) > 1 || r.noTree(p) || Y(p.x, p.y) < r.water + 1.6f || done.Any(q => (q - p).magnitude < (i < 9000 ? 26 : 19)) || avoid.Any(a => (new Vector2(a.x, a.y) - p).magnitude < a.z + 6)) continue;
             float lo = 99, hi = -99; for (int a = -4; a <= 4; a += 2) for (int b = -4; b <= 7; b++) { float h = Y(p.x + a, p.y + b); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); } if (hi - lo > (i < 2500 ? 1.3f : i < 9000 ? 2.4f : 3)) continue;
             var box = Physics.OverlapBox(new Vector3(p.x, (lo + hi) / 2 + 2, p.y + 1.5f), new Vector3(5, 2.5f, 6)).Where(c => !(c is TerrainCollider)).ToList(); if (box.Any(c => !Veil.Root(c.transform).name.StartsWith("Tree") && !Veil.Root(c.transform).name.StartsWith("Rock"))) continue; foreach (var c in box) if (c) Object.DestroyImmediate(Veil.Root(c.transform).gameObject);
-            Plot(new Vector2(p.x, p.y + 2.2f), 7.2f, 6.8f, lo = hi = (lo + hi) / 2, 5); done.Add(p); made++; int sil = sills.Count; int floors = 1 + made % 2, w = made % 3 == 0 ? 6 : 4; Cottage(st, p.x, p.y, 0, w, 6, floors, false, .92f, hi + .05f); Boxes(k, sil, snow); Smoke(vents[vents.Count - 1]); float front = p.y + 3.2f;
+            Croftland(new Vector2(p.x, p.y + 2.2f), 7.2f, 6.8f, lo = hi = (lo + hi) / 2, 5); done.Add(p); made++; int sil = sills.Count; int floors = 1 + made % 2, w = made % 3 == 0 ? 6 : 4; Cottage(st, p.x, p.y, 0, w, 6, floors, false, .92f, hi + .05f); Boxes(k, sil, snow); Smoke(vents[vents.Count - 1]); float front = p.y + 3.2f;
             foreach (int s in new[] { -1, 1 })
             {   // fenced garden on both sides of the path
                 for (float x = 1.3f; x < 5; x += 1.15f) Rail(k, new Vector2(p.x + s * x, front + 4), new Vector2(p.x + s * (x + 1.15f), front + 4), snow); for (float z = 0; z < 4; z += 1) Rail(k, new Vector2(p.x + s * 5.9f, front + z), new Vector2(p.x + s * 5.9f, front + z + 1), snow); Block(V3(p.x + s * 3.6f, front + 4), new Vector3(4.7f, 1, .25f)); Block(V3(p.x + s * 5.9f, front + 2), new Vector3(.25f, 1, 4));

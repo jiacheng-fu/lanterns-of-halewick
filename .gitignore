@@ -36,3 +36,6 @@ mono_crash.*
 /Assets/Scenes/game.unity.meta
 /Assets/RPG/Nav/Town.asset
 /Assets/RPG/Nav/Town.asset.meta
+
+# Python leftovers
+__pycache__/

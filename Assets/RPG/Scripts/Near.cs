@@ -15,8 +15,11 @@ namespace RPG
         {
             found.Clear(); All.Clear(); foreach (var c in all)
             {
-                if (!c.Usable || want != null && !want(c)) continue; var to = Combat.Flat(c.Position - me); float d = Vector3.Distance(c.Position, me); if (d > range) continue;
+                if (!c.Usable || want != null && !want(c)) continue; var to = Combat.Flat(c.Position - me); float d = Vector3.Distance(c.Position, me); if (d > (c is BossSpot ? range + 1.4f : range)) continue;   // they are big, and pace about
                 if (c is Npc n && n.Mark != null) d -= n.Mark == "m_side" ? .8f : 2.6f;   // somebody the story is waiting for comes before everything
+                else if (c is Npc k && (k.Def.inn || k.Def.shop != null && k.Def.shop.Length > 0)) d -= .9f;   // a shopkeeper comes before the customer standing in front of the counter
+                if (c is Animal || c is HollinPot) d += 1.3f;   // a dog at your heels never takes the button from a person
+                if (Guide.Target is Vector3 goal && Combat.Flat(goal - c.Position).sqrMagnitude < 1.2f) d -= 1.5f;   // what the arrows lead to comes before what happens to stand beside it
                 if (c is Boat) d -= 1.6f;   // the boat comes before the fishing beside it
                 if (to.sqrMagnitude > .1f) d -= Mathf.Max(0, Vector3.Dot(to.normalized, facing)) * .45f; if (ReferenceEquals(c, last)) d -= .3f;   // the prompt does not flicker between two things
                 found.Add((c, d));

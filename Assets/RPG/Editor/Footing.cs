@@ -4,7 +4,7 @@ public static class Footing
 {
     public static void All()
     {
-        int fails = 0; foreach (var scene in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere", "Interiors" })
+        int fails = 0; foreach (var scene in WorldBuilder.Everywhere)
         {
             Scout.Open(scene); Physics.SyncTransforms(); Random.InitState(5); int n = 0, off = 0; string where = ""; var t = NavMesh.CalculateTriangulation();
             var from = scene == "game" ? new Vector3(204, 4.2f, 165) : GameObject.Find("Player").transform.position; if (NavMesh.SamplePosition(from, out var start, 6, NavMesh.AllAreas)) from = start.position;

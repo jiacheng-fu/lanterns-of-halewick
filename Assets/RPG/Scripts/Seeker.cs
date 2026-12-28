@@ -39,7 +39,7 @@ namespace RPG
             if (sheet) sheet.gameObject.SetActive(true); left -= dt; int hid = kids.Count(k => !k.found); if (text) text.text = $"Still hiding: {hid}    <color=#8F2F22>{Mathf.CeilToInt(Mathf.Max(0, left))}</color>";
             foreach (var k in kids)
             {
-                k.s.Velocity = k.a.velocity; if (k.found) continue; var at = k.s.transform.parent.position; float d = (at - p).magnitude; if (d < 1.9f) { k.found = true; k.s.Shape = Vector2.one; k.a.SetDestination(transform.position + (at - transform.position).normalized * 1.4f); CombatHud.Say(at + Vector3.up, "You found me!", new Color(1, .95f, .7f)); Sound.Play("pickup", .7f); Combat.Burst(at + Vector3.up * .7f, UI.Gold, 14, 2, .15f); continue; }
+                k.s.Velocity = k.a.velocity; if (k.found) continue; var at = k.s.transform.parent.position; float d = (at - p).magnitude; if (d < 1.9f) { k.found = true; k.s.Shape = Vector2.one; k.a.SetDestination(transform.position + (at - transform.position).normalized * 1.4f); CombatHud.Say(at + Vector3.up, "You found me!", new Color(1, .95f, .7f)); Sound.Play("fx_chime", .6f); Combat.Burst(at + Vector3.up * .7f, UI.Gold, 14, 2, .15f); continue; }
                 if ((k.hint -= dt) < 0) { k.hint = Random.Range(4, 8f) * (left < 30 ? .6f : 1); if (d < 19) CombatHud.Say(at + Vector3.up * .8f, Giggles[Random.Range(0, Giggles.Length)], new Color(1, .96f, .86f), .8f); }
             }
             if (hid > 0 && left > 0 && Far < 62 && !Game.I.Fighting) return; Playing = false; Destroy(sheet.gameObject); if (hid > 0) foreach (var k in kids.Where(k => !k.found)) { k.s.Shape = Vector2.one; k.a.SetDestination(transform.position); } StartCoroutine(Over(hid == 0));

@@ -16,7 +16,7 @@ namespace RPG
         /// Dresses a hero in whatever helps most out of the bag. Gives back how many things changed; with look, nothing is changed.
         public static int Best(Member m, bool look = false)
         {
-            int n = 0; for (int slot = 0; slot < 3; slot++) { string best = null; int most = 0; foreach (var i in S.items) { var d = GameData.Items[i.id]; if (SlotOf(d) != slot || !GameState.CanEquip(m, d)) continue; int g = Ahead.Gain(m, slot, d.id); if (g > most) { most = g; best = d.id; } } if (best == null || look && most <= 3) continue; if (!look) S.Equip(m, best); n++; } return n;
+            int n = 0; for (int slot = 0; slot < 3; slot++) { string best = null; int most = 0; foreach (var i in S.items) { var d = GameData.Items[i.id]; if (SlotOf(d) != slot || !GameState.CanEquip(m, d) || !Armoury.Same(m, d)) continue; int g = Ahead.Gain(m, slot, d.id); if (g > most) { most = g; best = d.id; } } if (best == null || look && most <= 3) continue; if (!look) S.Equip(m, best); n++; } return n;
         }
         /// Uses up as little as will do: the smallest thing that fills the gap, the weakest hero first. Meals that bless and things that wake the fallen are kept.
         public static string HealAll()
@@ -28,11 +28,11 @@ namespace RPG
             }
             if (used > 0) return $"Used {used} {(used == 1 ? "thing" : "things")} to heal"; return S.party.All(x => x.hp <= 0 || x.hp >= x.MaxHp * .85f) ? "Everybody is well enough" : "Nothing left to heal with";
         }
-        /// Trophies that no quest and no recipe has a use for.
+        /// Trophies that no quest and no recipe has a use for. Eight of each kind a smith can use are kept back.
         public static List<(ItemDef d, int n)> Trinkets()
         {
-            var keep = new HashSet<string>(GameData.Recipes.SelectMany(r => r.needs.Select(k => k.item))); foreach (var q in GameData.Quests) if (!S.Done(q.id)) foreach (var g in q.goals) if (g.goal == Goal.Collect) keep.Add(g.target);
-            return S.items.Select(i => (d: GameData.Items[i.id], n: i.count)).Where(t => t.d.kind == ItemKind.Material && t.d.price > 0 && !keep.Contains(t.d.id)).ToList();
+            var keep = new HashSet<string>(GameData.Recipes.SelectMany(r => r.needs.Select(k => k.item))) { Honey.Pot }; foreach (var q in GameData.Quests) if (!S.Done(q.id)) foreach (var g in q.goals) if (g.goal == Goal.Collect) keep.Add(g.target);
+            return S.items.Select(i => (d: GameData.Items[i.id], n: Temper.Uses(i.id) ? i.count - 8 : i.count)).Where(t => t.n > 0 && t.d.kind == ItemKind.Material && t.d.price > 0 && !keep.Contains(t.d.id) && !GameData.Fish.Any(f => f.id == t.d.id)).ToList();
         }
     }
 }

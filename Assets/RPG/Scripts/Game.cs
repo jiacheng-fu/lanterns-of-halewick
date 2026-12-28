@@ -19,12 +19,12 @@ namespace RPG
             if (I != null && I != this) { Destroy(gameObject); return; }
             I = this; State = GameState.NewGame(); gameObject.AddComponent<Sound>(); gameObject.AddComponent<Combat>(); UI.Build(transform); gameObject.AddComponent<CombatHud>(); gameObject.AddComponent<Guide>(); SceneManager.sceneLoaded += OnScene;
         }
-        void Start() { Settings.Apply(); if (!Application.isEditor && !Application.isBatchMode) Application.runInBackground = false; }   // switching to another window pauses the game
+        void Start() { Keys.Mend(); Settings.Apply(); if (!Application.isEditor && !Application.isBatchMode) Application.runInBackground = false; }   // switching to another window pauses the game
         void OnDestroy() { if (I == this) { SceneManager.sceneLoaded -= OnScene; I = null; } }
         void OnScene(Scene s, LoadSceneMode m)
         {
             Zone = FindObjectOfType<Zone>(); placed = false; Combat.I.Clear(); Combat.Foes.Clear(); Cursor.visible = true; Cursor.lockState = CursorLockMode.None; Settings.Look(); if (Zone == null) { Sound.Ambience(null); return; }
-            State.zone = s.name; if (Zone.outdoors) new GameObject("Life", typeof(Wildlife), typeof(Crowd), typeof(Happenings)); Sound.Music(Zone.track); Sound.Ambience(Zone.ambience);
+            State.zone = s.name; if (Zone.outdoors) new GameObject("Life", typeof(Wildlife), typeof(Crowd), typeof(Happenings)); Sound.Music(Zone.track); Sound.Ambience(Zone.ambience); Soundscape.Enter(Zone); Airborne.Enter(Zone);
         }
         /// Whether a saved place can still be walked from. Towns change between versions, and nobody should wake up walled in.
         bool Open(Vector3 at)
@@ -63,17 +63,17 @@ namespace RPG
         public void CloseAll() { StopAllCoroutines(); busy = 0; InCutscene = false; DayNight.Force = null; if (CameraRig.I && Photo.On) CameraRig.I.Script = null; Photo.On = false; foreach (Transform w in UI.Root) Destroy(w.gameObject); }
 
         public void Travel(string scene, string at) => Run(TravelTo(scene, at));
-        IEnumerator TravelTo(string scene, string at) { yield return UI.Fade(1); spawn = at; yield return SceneManager.LoadSceneAsync(scene); yield return null; yield return null; yield return UI.Fade(0); }
+        IEnumerator TravelTo(string scene, string at) { yield return UI.Fade(1); spawn = at; yield return Waiting.For(SceneManager.LoadSceneAsync(scene)); yield return null; yield return null; yield return UI.Fade(0); }
         public IEnumerator WakeAtInn()
         {
-            State.gold -= State.gold / 5; foreach (var m in State.party) m.Restore(); State.hour = 8; yield return TravelTo("Interiors", "InnBed");
+            if (State.Flag("home")) { yield return HomeBed.Wake(); yield break; } State.gold -= State.gold / 5; foreach (var m in State.party) m.Restore(); State.Pass(Mathf.Repeat(8 - State.hour, 24)); yield return TravelTo("Interiors", "InnBed");
             yield return UI.Say(null, null, new[] { "You wake at the inn. Someone carried you back, and your purse is a little lighter." });
         }
         public void NewGame(int slot = 0) { if (slot > 0) GameState.Slot = slot; mark = null; State = GameState.NewGame(); WrittenAt = -1; Run(Opening()); }
         IEnumerator Opening() { yield return UI.Fade(1, .6f); Sound.Music(null); yield return Cutscene.Opening(); }
         /// Brings a place in behind a black screen.
-        public IEnumerator Bring(string scene, string at) { spawn = at; yield return SceneManager.LoadSceneAsync(scene); yield return null; yield return null; }
-        public bool Continue(int slot = 0) { if (slot > 0) GameState.Slot = slot; var s = GameState.Load(); if (s == null) return false; State = s; if (!Application.CanStreamedLevelBeLoaded(s.zone)) { s.zone = FirstScene; s.hasPos = false; } Run(Resume(s.zone)); return true; }
+        public IEnumerator Bring(string scene, string at) { spawn = at; yield return Waiting.For(SceneManager.LoadSceneAsync(scene)); yield return null; yield return null; }
+        public bool Continue(int slot = 0) { if (slot > 0) GameState.Slot = slot; var s = GameState.Load(); if (s == null) return false; State = s; Temper.Sync(s); if (!Application.CanStreamedLevelBeLoaded(s.zone)) { s.zone = FirstScene; s.hasPos = false; } Run(Resume(s.zone)); return true; }
         IEnumerator Resume(string scene) { yield return TravelTo(scene, null); if (State.Q("m1") != null) yield return Tale.Recap(); }
         public void Save() { if (PlayerController.I) { State.pos = Boat.SafeSpot; State.hasPos = true; } State.Save(); State.hasPos = false; WrittenAt = Time.unscaledTime; }
         /// When this game was last written to disk, for the question before leaving.

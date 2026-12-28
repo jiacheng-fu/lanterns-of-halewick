@@ -17,7 +17,7 @@ namespace RPG
         bool Open => kind == "rescue" && !Fresh && !S.Fresh(id, 12);
         public override string Prompt => kind == "trial" ? "Touch the standing stone" : kind == "rescue" ? "Talk to the traveller" : "Open the strongbox"; public override Vector3 Position => chest && kind == "camp" ? chest.transform.position : soul ? soul.transform.position : transform.position;
         public override bool Usable => base.Usable && (kind == "trial" ? !trial && Fresh : kind == "rescue" ? at == At.Won || Open : kind == "camp" && at == At.Won);
-        void Start() { Show(); }
+        void Start() { if (S.Flag("won_" + id) && Fresh) at = At.Won; Show(); }
         void Show()
         {
             if (chest) foreach (var r in chest.GetComponentsInChildren<Renderer>()) r.enabled = at == At.Won || Fresh; if (soul) soul.GetComponent<Renderer>().enabled = Fresh || Open || at == At.Won; if (flame) flame.enabled = trial || kind != "trial" && Waiting;
@@ -28,7 +28,7 @@ namespace RPG
         void Fill()
         {
             int t = T; foes.Clear(); float tough = t == 0 ? 2.8f : 3.8f; if (kind == "nest") { var n = GameData.Nest(t); var e = GameData.Champion(GameData.Fit(n.mother, t), null, n.name, tough * 1.5f); e.rooted = true; e.style = n.mother == "spider" || n.mother == "scorpion" || n.mother == "leech" || n.mother == "icegolem" || e.style == "leap" || e.style == "burrow" || e.style == "blink" || e.style == "orbit" || e.style == "thief" ? "lob" : e.style;   // a mother stays on her nest
-            if (e.shot == default) e.shot = new Color(.8f, .9f, .6f); e.height = Mathf.Min(3.3f, e.height * 1.25f); var m = Put(e, transform.position); if (m) m.brood = n.young; return; }
+            if (e.shot == default) e.shot = new Color(.8f, .9f, .6f); e.height = Mathf.Min(3.3f, e.height * 1.25f); if (n.mother == "blackback") { e.height = 1.7f; e.tint = Color.white; } /* wings and all, and as black and white as she was drawn */ var m = Put(e, transform.position); if (m) m.brood = n.young; return; }
             var who = kind == "camp" ? GameData.Camp(t)[squad % GameData.Camp(t).Length] : GameData.Wilds(t)[Random.Range(0, GameData.Wilds(t).Length)].Take(3).ToArray(); if (kind == "rescue" && who.Length == 1 && t < 5) who = who.Concat(who).ToArray();
             for (int i = 0; i < who.Length; i++) { var e = GameData.Fit(who[i], t); if (i == 0 && kind == "camp") e = GameData.Champion(e, Trait(id), null, tough); Put(e, transform.position + Quaternion.Euler(0, i * 360f / who.Length + 40, 0) * Vector3.forward * (kind == "rescue" ? 3 : 3.4f)); }
         }
@@ -40,19 +40,19 @@ namespace RPG
             else if (at == At.Live && d > 74) { foreach (var f in foes) if (f) Destroy(f.gameObject); foes.Clear(); at = At.Quiet; }
             else if (at == At.Live && Gone) { foreach (var f in foes) if (f) Destroy(f.gameObject); foes.Clear(); at = At.Quiet; next = 1; }   // sent away by a rest or a journey, not beaten
             else if (at == At.Live && kind == "camp" && T > 0 && !horn && Alive && began > 2 && foes.Count(f => f && f.Alive) <= began / 2 && foes.Any(f => f && f.Engaged)) { horn = true; UI.Toast("A horn! More of them are coming", "t_beasts"); Sound.Play("encounter", .6f); var more = GameData.Camp(T)[(squad + 1) % GameData.Camp(T).Length]; for (int i = 0; i < 2; i++) { var o = Quaternion.Euler(0, 150 + i * 60, 0) * Vector3.forward * 9; var f = Put(GameData.Fit(more[i % more.Length], T), transform.position + o); if (f) f.Rouse(); } }
-            else if (at == At.Live && !Alive) { at = At.Won; Show(); if (kind == "nest") { S.Stamp(id); S.Count("nests", 1); at = At.Quiet; Prize(T, 2, "The nest is broken. Among the leavings:"); Show(); } else { Sound.Play("quest", .6f); UI.Toast(kind == "camp" ? "The camp is yours" : "The traveller is safe", kind == "camp" ? "gold" : "t_save"); } GameState.Notify(); }
+            else if (at == At.Live && !Alive) { at = At.Won; Show(); if (kind == "nest") { S.Stamp(id); S.Count("nests", 1); at = At.Quiet; Prize(T, 2, "The nest is broken. Among the leavings:"); Show(); } else { S.SetFlag("won_" + id); Sound.Play("quest", .6f); UI.Toast(kind == "camp" ? "The camp is yours" : "The traveller is safe", kind == "camp" ? "gold" : "t_save"); } GameState.Notify(); }
             else if (at == At.Quiet && kind == "rescue" && !Fresh && d > 50) Show();
         }
         static readonly string[] Cries = { "Help! Over here!", "Get off the cart!", "Shoo! Shoo!", "Somebody!" };
         public override void Interact() => Game.I.Run(kind == "camp" ? Loot() : kind == "trial" ? Dare() : Thanks());
-        IEnumerator Loot() { Face(Position); Sound.Play("open", .9f); S.Stamp(id); S.Count("camps", 1); at = At.Quiet; Combat.Burst(Position + Vector3.up * .5f, UI.Gold, 24, 3, .2f); Prize(T, 2, "In the strongbox:"); Show(); yield break; }
+        IEnumerator Loot() { Face(Position); Sound.Play("open", .9f); S.flags.Remove("won_" + id); S.Stamp(id); S.Count("camps", 1); at = At.Quiet; Combat.Burst(Position + Vector3.up * .5f, UI.Gold, 24, 3, .2f); Prize(T, 2, "In the strongbox:"); Show(); yield break; }
 
         // ---------------------------------------------------------------- the traveller
         IEnumerator Thanks()
         {
             soul.Face(PlayerController.I.transform.position - soul.transform.position); Face(soul.transform.position); var face = SpriteBank.Face(soul.sheet); string who = "Traveller"; if (at == At.Won)
             {
-                at = At.Quiet; S.Stamp(id); S.Count("rescues", 1); yield return UI.Say(who, face, new[] { Said[Mathf.Abs(id.GetHashCode()) % Said.Length], "Take this. And if you need anything, the cart is open. Your prices, not my prices." }); Prize(T, 1, "The traveller gives you"); Show();
+                at = At.Quiet; S.flags.Remove("won_" + id); S.Stamp(id); S.Count("rescues", 1); yield return UI.Say(who, face, new[] { Said[Mathf.Abs(id.GetHashCode()) % Said.Length], "Take this. And if you need anything, the cart is open. Your prices, not my prices." }); Prize(T, 1, "The traveller gives you"); Show();
             }
             else yield return UI.Say(who, face, new[] { "Still here! The axle needs an hour yet. Have a look, have a look." });
             if (trader == null) trader = new NpcDef { id = "trader", name = who + "'s cart", sprite = soul.sheet, shop = Wares(T, (int)(S.age / 24) + id.Length) }; yield return Menus.Shop(trader);
@@ -60,7 +60,7 @@ namespace RPG
         static readonly string[] Said = { "I've driven this road for twenty years and never once been eaten. Today was very nearly the day.", "You came at them like weather. I have never been so glad of weather.", "They wanted the cheese. I would have died for the cheese. I see now that this was foolish." };
         public static string[] Wares(int tier, int seed)
         {
-            var r = new System.Random(seed * 31 + 7); var fine = new[] { "sword", "staff", "bow", "mace", "armor" }; int g = tier <= 0 ? 2 : tier <= 3 ? 2 : tier == 5 ? 4 : 3; var l = new List<string> { "potion", "hipotion", "ether", tier >= 4 ? "tonic" : "stew", "c_pie", "c_skewer" }; if (tier >= 2) l.Add("c_chowder"); if (tier >= 4) l.Add("elixir"); l.Add(fine[r.Next(fine.Length)] + g); string c = "charm" + (1 + r.Next(tier >= 4 ? 8 : 4)); l.Add(c); return l.Distinct().ToArray();
+            var r = new System.Random(seed * 31 + 7); var fine = new[] { "sword", "staff", "bow", "mace", "armor" }; int g = tier <= 0 ? 2 : tier <= 3 ? 2 : tier == 5 || tier >= 8 ? 4 : 3; var l = new List<string> { "potion", "hipotion", "ether", tier >= 4 ? "tonic" : "stew", "c_pie", "c_skewer" }; if (tier >= 2) l.Add("c_chowder"); if (tier >= 4) l.Add("elixir"); l.Add(fine[r.Next(fine.Length)] + g); string c = "charm" + (1 + r.Next(tier >= 4 ? 8 : 4)); l.Add(c); return l.Distinct().ToArray();
         }
 
         // ---------------------------------------------------------------- the ring of stones

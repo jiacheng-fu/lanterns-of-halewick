@@ -34,6 +34,14 @@ namespace RPG
 
         // ---------------------------------------------------------------- how it begins
         public static readonly Vector3 Rock = new Vector3(185, 8, 296.6f);
+        /// No light behind the panes of a tower whose lamp has gone out.
+        static void Dead(Vector3 top)
+        {
+            var b = new MaterialPropertyBlock(); foreach (var r in Object.FindObjectsOfType<MeshRenderer>())
+            {
+                if (r.bounds.SqrDistance(top) > 9) continue; var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) if (ms[i] && (ms[i].name.Contains("Glass") || ms[i].name.Contains("Ember") || ms[i].name.Contains("Window"))) { r.GetPropertyBlock(b, i); b.SetColor("_EmissionColor", Color.black); b.SetColor("_Color", new Color(.1f, .12f, .19f)); r.SetPropertyBlock(b, i); }
+            }
+        }
         public static IEnumerator Opening()
         {
             var g = Game.I; Alone = true; bool skip = false; Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
@@ -41,15 +49,16 @@ namespace RPG
             yield return g.Bring(Game.FirstScene, null); DayNight.Force = 22; Sound.Music("title"); var s = Open(); var root = new GameObject("Opening").transform; var gone = Clear(Rock, 16); foreach (var b in Object.FindObjectsOfType<BossSpot>()) b.gameObject.SetActive(false); var beacon = Object.FindObjectOfType<Beacon>(); if (beacon) beacon.quest = "";
             for (float t = 0; t < .8f; t += Time.unscaledDeltaTime) yield return null; var top = beacon ? beacon.transform.position : Rock + Vector3.up * 12; g.StartCoroutine(UI.Fade(0, 1.4f));
             yield return Shot(s, top + V(1, -4, -6), top + V(1, -3, -6), 335, 350, 10, 8, 40, 34, 6.5f, "You grew up in a lighthouse. Hollin Point, the last light on the coast."); skip = s.skipped;
-            var door = On(181.5f, 4, 296); var gran = Actor("Old-F-001", door, Vector3.forward, root); if (!skip) { yield return Shot(s, gran.position + Vector3.up * .8f, gran.position + Vector3.up * .7f, 180, 178, 34, 31, 15, 12, 6, "Your gran kept the lamp, and she had one rule. It never goes out."); skip = s.skipped; }
+            var door = On(181.5f, 4, 296); foreach (var l in Object.FindObjectsOfType<Light>()) if (l.type == LightType.Point && (l.transform.position - door).magnitude < 17) { l.color *= .42f; l.range *= .8f; }   // the lens is so close to the lamps here that they would burn the picture out. The scene is loaded anew afterwards
+            var gran = Actor("Old-F-001", door, Vector3.forward, root); if (!skip) { yield return Shot(s, gran.position + Vector3.up * .8f, gran.position + Vector3.up * .7f, 180, 178, 34, 31, 15, 12, 6, "Your gran kept the lamp, and she had one rule. It never goes out."); skip = s.skipped; }
             if (!skip) { var red = Red(door + V(-4.5f, 0, 2.5f), root); red.to = gran.position + V(-1.3f, 0, .5f); red.speed = .8f; gran.GetComponent<CharacterSprite>().Face(V(-1, 0, .4f)); yield return Shot(s, gran.position + V(-1.4f, .8f, 0), gran.position + V(-.7f, .7f, 0), 178, 182, 32, 30, 14, 11, 6.5f, "One night a woman in red knocked, and asked for a bed. Gran made her soup."); skip = s.skipped; }
-            if (!skip) { yield return Shot(s, top + V(0, -3, -6), top + V(0, -2, -6), 350, 356, 8, 7, 34, 30, 5.5f, "In the morning the lamp was cold.", t => { DayNight.Force = 5.9f + Mathf.Clamp01(t / 4.5f) * 1.7f; if (t > 1.4f && beacon) beacon.quest = "m5"; }); skip = s.skipped; }
+            if (!skip) { yield return Shot(s, top + V(0, -3, -6), top + V(0, -2, -6), 350, 356, 8, 7, 34, 30, 5.5f, "In the morning the lamp was cold.", t => { DayNight.Force = 5.9f + Mathf.Clamp01(t / 4.5f) * 1.7f; if (t > 1.4f && beacon && beacon.quest != "m5") { beacon.quest = "m5"; Dead(top); } }); skip = s.skipped; }
             yield return UI.Fade(1, skip ? .3f : .9f); s.caption.text = "";
             if (!skip)
             {   // the room under the lamp
                 Object.Destroy(root.gameObject); yield return g.Bring("Interiors", "IsleDoor"); Sound.Music("title"); root = new GameObject("Opening").transform; var mid = V(600, 0, 0); gone = Clear(mid, 14); var bed = V(603.6f, .72f, -.55f); gran = Actor("Old-F-001", bed, Vector3.forward, root); gran.position = bed; gran.GetComponent<CharacterSprite>().Lying = true; var me = Actor("Fighter-M-01", V(602.2f, 0, .5f), V(1, 0, -.8f), root); for (float t = 0; t < .5f; t += Time.unscaledDeltaTime) yield return null; g.StartCoroutine(UI.Fade(0, 1));
                 yield return Shot(s, V(602.6f, .8f, 0), V(603, .7f, -.2f), 184, 178, 24, 21, 9, 7, 6, "And Gran would not wake up. She breathes. She dreams. Nothing you do can reach her."); skip = s.skipped;
-                if (!skip) { var c = me.GetComponent<CharacterSprite>(); c.Face(Vector3.forward); yield return Shot(s, me.position + Vector3.up * .7f, me.position + Vector3.up * .8f, 180, 180, 16, 14, 7, 6, 6.5f, "She has an old friend in Port Halewick. So you took her sword and the first boat south."); skip = s.skipped; }
+                if (!skip) { var c = me.GetComponent<CharacterSprite>(); c.Face(Vector3.forward); yield return Shot(s, me.position + Vector3.up * .7f, me.position + Vector3.up * .8f, 180, 180, 16, 14, 7, 6, 6.5f, "The neighbours sit with her. She has an old friend in Port Halewick, so you took her sword and the first boat south."); skip = s.skipped; }
                 yield return UI.Fade(1, .7f); s.caption.text = "";
             }
             // the harbour, in the evening light
@@ -65,12 +74,12 @@ namespace RPG
             if (n == 1)
             {
                 DayNight.Force = 23.5f; Sound.Music("ruins"); gone = Clear(mid, 13); var red = Red(mid + V(7, 0, 5), root); yield return Settle(); In(); yield return Shot(s, V(194, 3, 191), V(199, 3, 188), 176, 180, 22, 20, 30, 26, 6, "The carts are moving again. Halewick sleeps well that night.");
-                red.to = mid + V(.8f, 0, 1.6f); red.speed = 1.5f; if (!s.skipped) yield return Shot(s, mid + V(3, .8f, 2), mid + V(1, .8f, 1), 184, 180, 22, 19, 17, 13, 6, "So nobody sees who comes walking through the square."); if (!s.skipped) yield return Shot(s, red.transform.position + Vector3.up * .8f, red.transform.position + Vector3.up * 1.4f, 180, 176, 14, 8, 8, 10, 6.5f, "She stands under the Great Lantern for a long time, looking up. In the morning it burns a little lower.");
+                red.to = mid + V(.8f, 0, 1.6f); red.speed = 1.5f; if (!s.skipped) yield return Shot(s, mid + V(3, .8f, 2), mid + V(1, .8f, 1), 184, 180, 22, 19, 17, 13, 6, "So nobody sees who comes walking through the square."); if (!s.skipped) yield return Shot(s, red.transform.position + Vector3.up * .8f, red.transform.position + Vector3.up * 1.4f, 180, 176, 14, 8, 8, 10, 6.5f, "She stands under the Great Lantern for a long time, looking up. When the watch comes round, there is nobody there.");
             }
             else if (n == 2)
             {
                 DayNight.Force = 20.4f; gone = Clear(mid, 10); var maren = Actor("Noble-F-02", mid + V(.9f, 0, .9f), V(-1, 0, -.4f), root); var me = Actor("Fighter-M-01", mid + V(-.8f, 0, .9f), V(1, 0, -.4f), root); yield return Settle(); In(); yield return Shot(s, mid + V(0, .8f, 1), mid + V(0, .9f, .8f), 176, 180, 20, 17, 13, 10, 6.5f, "\"My grandmother said it was built before the town was,\" says Maren. \"Lights first. Houses after.\"");
-                if (!s.skipped) yield return Shot(s, mid + V(0, 1.2f, 0), mid + V(0, 4.5f, -1), 180, 180, 16, 4, 12, 15, 6.5f, "\"There are seven. One in every land on this coast. They aren't for ships. They keep something asleep.\""); if (!s.skipped) yield return Shot(s, V(200, 5, 200), V(192, 5, 214), 8, 2, 14, 11, 26, 30, 6.5f, "\"And one more, far down the coast, to watch over the seven. That one was yours.\"");
+                if (!s.skipped) yield return Shot(s, mid + V(0, 1.2f, 0), mid + V(0, 4.5f, -1), 180, 180, 16, 4, 12, 15, 6.5f, "\"There are seven. One in every land on this coast. They aren't for ships. They keep something asleep.\""); if (!s.skipped) yield return Shot(s, V(136, 5, 86), V(124, 5, 72), 198, 204, 14, 11, 26, 30, 6.5f, "\"And one more, far up the coast, to watch over the seven. That one was yours.\"");
             }
             else if (n == 3)
             {
@@ -101,7 +110,7 @@ namespace RPG
         static IEnumerator Woken(Stage s)
         {
             var g = Game.I; yield return UI.Fade(1, .9f); s.caption.text = ""; yield return g.Bring("Interiors", "IsleDoor"); Sound.Music("ending"); var root = new GameObject("Woken").transform; var gone = Clear(new Vector3(600, 0, 0), 14); var bed = new Vector3(603.6f, .72f, -.55f); var gran = Actor("Old-F-001", bed, Vector3.forward, root); gran.position = bed; var c = gran.GetComponent<CharacterSprite>(); c.Lying = true; yield return Settle(); g.StartCoroutine(UI.Fade(0, 1));
-            yield return Shot(s, new Vector3(602.8f, .8f, 0), new Vector3(603, .8f, -.2f), 182, 180, 22, 20, 8, 7, 4.5f, "At Hollin Point, an old woman opens her eyes."); if (!s.skipped) { c.Lying = false; gran.position = On(602.3f, 0, .3f); c.Face(Vector3.forward); yield return Shot(s, gran.position + Vector3.up * .7f, gran.position + Vector3.up * .8f, 180, 180, 16, 14, 7, 6, 6, "\"Right,\" says Gran. \"Who let my lamp go out?\""); } yield return UI.Fade(1, 1.2f); s.caption.text = ""; foreach (var r in gone) if (r) r.enabled = true; Object.Destroy(root.gameObject);
+            yield return Shot(s, new Vector3(602.8f, .8f, 0), new Vector3(603, .8f, -.2f), 182, 180, 22, 20, 8, 7, 4.5f, "An hour before that, at Hollin Point, an old woman had opened her eyes."); if (!s.skipped) { c.Lying = false; gran.position = On(602.3f, 0, .3f); c.Face(Vector3.forward); yield return Shot(s, gran.position + Vector3.up * .7f, gran.position + Vector3.up * .8f, 180, 180, 16, 14, 7, 6, 6, "\"Right,\" says Gran. \"Who let my lamp go out?\""); } yield return UI.Fade(1, 1.2f); s.caption.text = ""; foreach (var r in gone) if (r) r.enabled = true; Object.Destroy(root.gameObject);
         }
     }
 }

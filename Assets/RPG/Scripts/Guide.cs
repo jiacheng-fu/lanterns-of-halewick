@@ -26,7 +26,7 @@ namespace RPG
         public static List<Atlas.Spot> Wanted(GameState s, out string hint)
         {
             hint = ""; Kind = "m_goal"; var q = s.Tracked(); var all = Atlas.I.spots; List<Atlas.Spot> Person(string id) => all.Where(o => o.kind == "npc" && o.id == id).ToList();
-            if (Errand.HasValue) { Kind = "m_goal_talk"; return Person(Errand.Value.npc); }
+            if (Abroad(SceneManager.GetActiveScene().name) is Atlas.Spot far) { Kind = "m_goal_fight"; return new List<Atlas.Spot> { far }; } if (Errand.HasValue) { Kind = "m_goal_talk"; return Person(Errand.Value.npc); }
             if (q != null && !s.Ready(q) && q.goals.Any(o => o.goal == Goal.Light)) { var step = Tale.Step(s); if (step == null) return Person(q.turnIn); if (!s.Active(step.id)) { Kind = "m_goal_talk"; return Person(step.giver); } q = step; }
             if (q == null) { var n = GameData.Quests.FirstOrDefault(x => x.main && s.Available(x)); return n != null ? Person(n.giver) : new List<Atlas.Spot>(); }
             Kind = "m_goal_talk"; if (s.Ready(q)) return Person(q.turnIn);
@@ -34,8 +34,10 @@ namespace RPG
             {
                 var o = q.goals[g]; if (s.Progress(q, g) >= o.count) continue; if (o.goal == Goal.Talk) return Person(o.target);
                 if (o.goal == Goal.Collect) { var found = all.Where(p => p.kind == "item" && p.id == o.target && !s.Flag(p.extra)).ToList(); if (found.Count > 0) { Kind = "m_goal_item"; return found; } }
+                if (o.target == TangleAltar.Paid && all.FirstOrDefault(p => p.kind == "boss" && p.id == q.id) is Atlas.Spot lawn) { Kind = "m_goal_item"; var altar = FindObjectOfType<TangleAltar>(); return new List<Atlas.Spot> { new Atlas.Spot { scene = lawn.scene, kind = "item", id = o.target, extra = "", pos = altar ? altar.transform.position : lawn.pos } }; }
                 Kind = "m_goal_fight";
                 var foes = o.goal == Goal.Kill ? new[] { o.target } : GameData.Enemies.Values.Where(e => e.drop == o.target).Select(e => e.id).ToArray();
+                if (foes.Length == 0 && o.goal == Goal.Collect) { var sells = GameData.Npcs.Values.Where(n => n.shop != null && n.shop.Contains(o.target)).SelectMany(n => Person(n.id)).ToList(); if (sells.Count > 0) { Kind = "m_goal_talk"; return sells; } }
                 var boss = all.Where(p => p.kind == "boss" && (p.id == q.id || s.Active(p.id) && p.extra.Split(',').Any(foes.Contains))).ToList(); if (boss.Count > 0) return boss;
                 hint = "They are close by. Look around"; prey = foes; var lands = all.Where(p => p.kind == "area" && GameData.Wilds(int.Parse(p.id), p.scene).Any(grp => grp.Any(foes.Contains))).ToList(); if (Told.TryGetValue(q.id, out var land) && lands.Any(p => p.scene == land)) lands.RemoveAll(p => p.scene != land); return lands;
             }
@@ -52,17 +54,40 @@ namespace RPG
                 {
                     string n = todo.Dequeue(); var hits = want.Where(w => Atlas.Node(w.scene, w.pos) == n).ToList();
                     if (hits.Count > 0) { var f = first[n]; if (f != null) { Sign = f.id == "Interiors" || scene == "Interiors" ? "m_goal_door" : "m_goal_road"; hint = f.id == "Interiors" ? f.label : "To " + Atlas.Name(hits[0].scene == "Interiors" ? f.id : hits[0].scene); return f.pos; } return Here(hits, at, search, ref hint); }
-                    foreach (var w in Atlas.I.spots.Where(w => w.kind == "way" && Atlas.Node(w.scene, w.pos) == n && (locked || string.IsNullOrEmpty(w.needs) || s.Done(w.needs))).OrderBy(w => (w.pos - at).sqrMagnitude))
+                    foreach (var w in Atlas.I.spots.Where(w => w.kind == "way" && Atlas.Node(w.scene, w.pos) == n && (locked || string.IsNullOrEmpty(w.needs) || s.Done(w.needs)) && Passage.Here(w, s)).OrderBy(w => Passage.Water(w)).ThenBy(w => (w.pos - at).sqrMagnitude))
                     { var to = Atlas.I.spots.FirstOrDefault(p => p.kind == "spawn" && p.scene == w.id && p.id == w.extra); string m = Atlas.Node(w.id, to?.pos ?? Vector3.zero); if (first.ContainsKey(m)) continue; first[m] = first[n] ?? w; todo.Enqueue(m); }
                 }
             }
             return null;
         }
+        /// On the Long Strand the sea can lie over what you want. Then a bell is the next step, not the place itself.
+        static StrandBell Bell(List<Atlas.Spot> hits, Vector3 at)
+        {
+            var tide = StrandTide.I; if (!tide) return null; bool Under(Atlas.Spot w) => w.kind != "area" && (w.id == "strandkelp" && !(tide.kelp && tide.kelp.activeSelf) || StrandTide.In && (tide.Wading(w.pos) || w.id == "strandkelp" || !(NavMesh.SamplePosition(w.pos, out var h, 4, NavMesh.AllAreas) && RPG.Zone.Reachable(at, h.position))));
+            var dry = hits.Where(w => !Under(w)).ToList(); if (dry.Count > 0) { if (dry.Count < hits.Count) { hits.Clear(); hits.AddRange(dry); } return null; }
+            return FindObjectsOfType<StrandBell>().OrderBy(b => (b.transform.position - at).sqrMagnitude).FirstOrDefault(b => NavMesh.SamplePosition(b.transform.position, out var h, 4, NavMesh.AllAreas) && RPG.Zone.Reachable(at, h.position));
+        }
+        /// In the red city some things only show once the light has come: the first mirror on its way there.
+        static StairMirror Asleep(string flag) { if (string.IsNullOrEmpty(flag)) return null; var w = FindObjectsOfType<StairWake>().FirstOrDefault(x => !Game.I.State.Flag(x.flag) && x.finds.Any(p => p && p.flag == flag)); var b = w ? FindObjectsOfType<StairBeam>().FirstOrDefault(x => x.flag == w.flag && x.Live) : null; return b ? b.first : null; }
+        /// Work that takes honey: with no pots left the shelf comes first, and for burrs any open bramble that has beasts about will do.
+        static Vector3? Sticky(Vector3 at, ref string hint)
+        {
+            var s = Game.I.State; var q = s.Tracked(); if (q == null || !Honey.Known || s.Ready(q)) return null; int g = System.Array.FindIndex(q.goals, o => o.target == "burr" || o.target == "swarm" || o.target == "crabtree"); if (g < 0 || s.Progress(q, g) >= q.goals[g].count) return null;
+            bool Reach(Vector3 p) => NavMesh.SamplePosition(p, out var h, 4, NavMesh.AllAreas) && RPG.Zone.Reachable(at, h.position);
+            if (s.Count(Honey.Pot) == 0) { var shelf = FindObjectsOfType<HoneyShelf>().OrderBy(b => (b.transform.position - at).sqrMagnitude).FirstOrDefault(b => Reach(b.transform.position)); if (shelf) { hint = "Take honey pots from the shelf"; return shelf.transform.position; } }
+            if (q.goals[g].target == "swarm" && TangleSwarm.Near(at, 9) is TangleSwarm bees) { hint = "Throw honey towards the empty hive"; return bees.skep.position; }
+            if (q.goals[g].target != "burr" || s.Count("burr") == 0) return null; var foes = Combat.Foes.Where(f => f && f.Alive && f.Baitable && !f.Hidden).ToList();
+            var hole = Bramble.All.Where(b => b && !b.Own && b.Set && foes.Any(f => Combat.Flat(f.transform.position - b.transform.position).magnitude < 22)).OrderBy(b => (b.transform.position - at).sqrMagnitude).FirstOrDefault(b => Reach(b.transform.position)); if (!hole) return null; hint = "Wait for a beast, then throw honey in the bramble"; return hole.transform.position;
+        }
         static Vector3? Here(List<Atlas.Spot> hits, Vector3 at, string search, ref string hint)
         {
+            if (Sticky(at, ref hint) is Vector3 honey) return honey;
+            if (Bell(hits, at) is StrandBell ring && ring) { hint = "Ring the tide bell"; return ring.transform.position; }
             var best = hits.OrderBy(w => (Near(w, at) - at).sqrMagnitude).First(); if (best.kind == "npc") { var n = FindObjectsOfType<Npc>().FirstOrDefault(x => x.id == best.id); return n ? n.transform.position : best.pos; }
             if (best.kind == "area" && Mathf.Abs(at.x - best.pos.x) < best.size.x / 2 && Mathf.Abs(at.z - best.pos.z) < best.size.z / 2) { Zone = best; if (Prey(at) is Vector3 f) return f; return Middle(best, at, search, ref hint); }
+            if (best.kind == "item" && Asleep(best.extra) is StairMirror turn && turn) { hint = "Turn the mirrors to bring the light"; return turn.transform.position; }
             if (best.kind == "item") { var beast = FindObjectsOfType<Animal>().FirstOrDefault(x => x.flag.Length > 0 && x.flag == best.extra); if (beast) return beast.transform.position; }   // it wanders
+            if (best.kind == "boss") { var lord = FindObjectsOfType<BossSpot>().FirstOrDefault(x => x.quest == best.id); return lord ? lord.transform.position : best.pos; }   // it paces up and down while it waits
             if (best.kind != "area") return best.pos; var p = Near(best, at); Zone = best; if (Combat.Flat(p - at).magnitude > 1) return p; if (Prey(at) is Vector3 g) return g; return Middle(best, at, search, ref hint);   // already among them
         }
         /// None of them can be seen: to the middle of where they live, so the way never simply stops.
@@ -75,12 +100,12 @@ namespace RPG
         }
 
         // ---------------------------------------------------------------- the way there
-        static GameState of;
+        static GameState of; static Atlas.Spot Abroad(string scene) => Pin.HasValue && Pin.Value.scene != scene ? Atlas.I.spots.FirstOrDefault(o => o.kind == "boss" && o.scene == Pin.Value.scene && (o.pos - Pin.Value.at).sqrMagnitude < 1) : null;
         public static void Plan()
         {
             if (Game.I && of != Game.I.State) { of = Game.I.State; Errand = of.Active("m2") && of.Q("s1") == null && of.Party("lyra") == null ? ("lyra", "Not alone") : ((string, string)?)null; Pin = null; }   // a game that has just been opened again goes on where it was
-            Way.Clear(); Target = null; Zone = null; Length = 0; Hint = ""; var p = PlayerController.I; if (!p || !Game.I.InWorld) return; var at = p.transform.position; string scene = SceneManager.GetActiveScene().name; var t = Find(Game.I.State, scene, at, out Hint); Quest = t; QuestSign = Sign; if (Pin.HasValue && (Pin.Value.scene != scene || Combat.Flat(Pin.Value.at - at).magnitude < 2.5f)) { if (Pin.Value.scene == scene) UI.Toast("You have reached your marker", "t_map"); Pin = null; } if (Pin.HasValue) { t = Pin.Value.at; Hint = ""; Sign = "m_goal_mine"; Zone = null; } if (!t.HasValue) return; var to = t.Value;
-            if (Boat.Current) { Target = to; Way.Add(at); Way.Add(to); Length = Combat.Flat(to - at).magnitude; return; }
+            Way.Clear(); Target = null; Zone = null; Length = 0; Hint = ""; var p = PlayerController.I; if (!p || !Game.I.InWorld) return; var at = p.transform.position; string scene = SceneManager.GetActiveScene().name; var t = Find(Game.I.State, scene, at, out Hint); Quest = t; QuestSign = Sign; bool abroad = Abroad(scene) != null; if (Pin.HasValue && Pin.Value.scene == scene && Pin.Value.name.StartsWith("The shadow of ") && FindObjectsOfType<BossSpot>().OrderBy(b => (b.transform.position - Pin.Value.at).sqrMagnitude).FirstOrDefault() is BossSpot live) Pin = (scene, live.transform.position, Pin.Value.name); if (Pin.HasValue && !abroad && (Pin.Value.scene != scene || Combat.Flat(Pin.Value.at - at).magnitude < 2.5f)) { if (Pin.Value.scene == scene) UI.Toast("You have reached your marker", "t_map"); Pin = null; } if (Pin.HasValue && !abroad) { t = Pin.Value.at; Hint = ""; Sign = "m_goal_mine"; Zone = null; } if (!t.HasValue) return; var to = t.Value;
+            if (Boat.Current) { Target = to; Boat.Current.Chart(to, Way); for (int i = 1; i < Way.Count; i++) Length += Combat.Flat(Way[i] - Way[i - 1]).magnitude; return; }
             bool ok = Walk(at, to); if (!ok) { var b = FindObjectOfType<Boat>(); if (b && Walk(at, b.Shore(at))) { to = b.transform.position; Hint = "Take the rowing boat"; Sign = "m_goal_boat"; } }
             Target = to; if (Way.Count < 2) { Way.Clear(); Way.Add(at); Way.Add(to); } for (int i = 1; i < Way.Count; i++) Length += Vector3.Distance(Way[i - 1], Way[i]);
         }

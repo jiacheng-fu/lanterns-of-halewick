@@ -66,10 +66,11 @@ namespace RPG
             { "fen", "F-002 F-003 F-004 F-006 M-003 M-007 M-009 M-002" },
             { "wood", "F-005 F-001 M-004 M-006 M-001" }
         };
+        static string Cuts(string p) => cuts.TryGetValue(p, out var c) ? c : Land.All.First(l => l.Dress == p && l.Cuts != null).Cuts;
         static readonly Dictionary<string, string[]> made = new Dictionary<string, string[]>();
         static string[] In(string kind, string scene, System.Func<string, IEnumerable<string>> how) { string p = GameData.Dress(scene), k = kind + p; return made.TryGetValue(k, out var a) ? a : made[k] = how(p).ToArray(); }
         static IEnumerable<string> Local(string p, IEnumerable<string> bases, params string[] own) => bases.SelectMany(b => new[] { b, b + "d" }).Concat(own).SelectMany(b => new[] { b + "~" + p + "1", b + "~" + p + "2" });
-        public static string[] Folk(string scene) => In("folk", scene, p => Local(p, cuts[p].Split(' ').Select(c => "Adult-" + c).Append("Old-F-001").Append("Old-M-001"), "Adult-F-b", "Adult-F-b", "Adult-M-b", "Adult-M-b", "Old-F-b", "Old-M-b"));
+        public static string[] Folk(string scene) => In("folk", scene, p => Local(p, Cuts(p).Split(' ').Select(c => "Adult-" + c).Append("Old-F-001").Append("Old-M-001"), "Adult-F-b", "Adult-F-b", "Adult-M-b", "Adult-M-b", "Old-F-b", "Old-M-b"));
         public static string[] Kids(string scene) => In("kids", scene, p => Local(p, new[] { "Child-F-001", "Child-F-002", "Child-M-001", "Child-M-002" }, "Child-F-b", "Child-M-b"));
         public static string[] Watch(string scene) => In("watch", scene, p => new[] { "Fighter-M-02", "Fighter-M-02d", "Fighter-M-02b", "Fighter-F-02", "Fighter-F-02d", "Fighter-F-02b" }.Select(b => b + "~" + p + "1"));
         public static readonly string[] Rich = { "Noble-F-01", "Noble-F-01d", "Noble-F-01d~1", "Noble-F-02", "Noble-F-02d", "Noble-F-02d~1", "Noble-F-03", "Noble-F-03d", "Noble-F-03d~1", "Noble-M-01", "Noble-M-01d", "Noble-M-01~1", "Noble-M-01d~1", "Noble-M-02", "Noble-M-02d", "Noble-M-02~1", "Noble-M-02d~1" };

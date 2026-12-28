@@ -2,7 +2,7 @@ using System.Collections.Generic; using System.IO; using System.Linq; using RPG;
 /// Finds invisible walls: places where the walkable ground ends although nothing that can be seen stands there and the ground simply carries on.
 public static class Walls
 {
-    public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in new[] { "game", "Whisperwood", "Greenhollow", "Saltcove", "Frostpeak", "Suncleft", "Fenmere" }) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
+    public static void All() { string only = System.Environment.GetEnvironmentVariable("RPG_ONLY"); foreach (var s in WorldBuilder.Outdoors) if (string.IsNullOrEmpty(only) || only.Split(',').Contains(s)) Run(s); }
     static void Run(string scene)
     {
         Scout.Open(scene); var bad = Find(scene, GameObject.Find("Player").transform.position, out int total);
@@ -14,7 +14,7 @@ public static class Walls
     /// Every metre of border without anything to see: the place, the way out and what stops you.
     public static List<(Vector3 p, Vector3 d, string by)> Find(string scene, Vector3 start, out int total)
     {
-        NavMesh.SamplePosition(start, out var s0, 6, NavMesh.AllAreas); var tri = NavMesh.CalculateTriangulation(); float sea = -99; foreach (var o in Object.FindObjectsOfType<Transform>()) if (o.name == "Water") sea = o.position.y; if (scene == "game") sea = 1.05f;
+        NavMesh.SamplePosition(start, out var s0, 6, NavMesh.AllAreas); var tri = NavMesh.CalculateTriangulation(); var water = WorldBuilder.WaterOver();
         // edges that belong to one triangle only are the border
         var id = new Dictionary<Vector3Int, int>(); int Key(Vector3 p) { var k = Vector3Int.RoundToInt(p * 50); if (!id.TryGetValue(k, out int i)) id[k] = i = id.Count; return i; } var edges = new Dictionary<(int, int), (Vector3 a, Vector3 b, Vector3 c, int n)>();
         for (int i = 0; i < tri.indices.Length; i += 3) for (int k = 0; k < 3; k++) { var a = tri.vertices[tri.indices[i + k]]; var b = tri.vertices[tri.indices[i + (k + 1) % 3]]; var c = tri.vertices[tri.indices[i + (k + 2) % 3]]; int u = Key(a), v = Key(b); var e = u < v ? (u, v) : (v, u); edges[e] = edges.TryGetValue(e, out var old) ? (a, b, c, old.n + 1) : (a, b, c, 1); }
@@ -27,7 +27,7 @@ public static class Walls
             for (float t = .5f; t < len; t += 1)
             {
                 var p = Vector3.Lerp(e.a, e.b, t / len); if (NavMesh.SamplePosition(p - normal * .12f, out var on, 4.5f, NavMesh.AllAreas) && Combat.Flat(on.position - p).magnitude < .3f) p.y = on.position.y;   // long edges cut straight through hills
-                if (Seam(p, normal)) continue; total++; if (Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var g0, 2.6f, real, QueryTriggerInteraction.Ignore)) p.y = g0.point.y; bool open = true; float y = p.y;
+                if (Seam(p, normal)) continue; total++; if (Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out var g0, 2.6f, real, QueryTriggerInteraction.Ignore)) p.y = g0.point.y; bool open = true; float y = p.y, sea = scene == "game" ? 1.05f : water(p + normal * .7f);
                 for (float q = .3f; q <= 1.25f && open; q += .3f) { if (!Physics.Raycast(p + normal * q + Vector3.up * 1.2f, Vector3.down, out var g, 2.4f, real | 1 << 5, QueryTriggerInteraction.Ignore) || Mathf.Abs(g.point.y - y) > .32f || g.point.y < sea + .12f || g.normal.y < .77f) open = false; else y = g.point.y; }
                 if (!open) continue; var mid = p + normal * .65f; if (Physics.CheckCapsule(mid + Vector3.up * .55f, mid + Vector3.up * 1.3f, .5f, 1 << 5)) continue; if (!Zone.Reachable(s0.position, p - normal * .1f)) continue;
                 int n = Physics.OverlapCapsuleNonAlloc(mid + Vector3.up * .5f, mid + Vector3.up * 1.4f, .5f, buffer, real, QueryTriggerInteraction.Ignore); var by = buffer.Take(n).FirstOrDefault(c => !(c is TerrainCollider)); bad.Add((p, normal, by ? Veil.Root(by.transform).name + "/" + by.name : "area limit"));

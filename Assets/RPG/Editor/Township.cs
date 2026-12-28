@@ -43,10 +43,10 @@ public static partial class WorldBuilder
         if (v.Sd(p) > 9) return 0; float m = -9; foreach (var s in v.streets) if (!s.dirt) m = Mathf.Max(m, s.w / 2 - s.Dist(p)); foreach (var q in v.squares) m = Mathf.Max(m, -Within(q, p)); foreach (var g in v.greens) m = Mathf.Min(m, Within(g, p)); foreach (var y in v.yards) { float d = Within(y.poly, p); if (d < 0) m = Mathf.Max(-9, y.OnSteps(p, .2f) ? 1 : -9); } return Mathf.InverseLerp(-.6f, .4f, m + Noise(p.x, p.y, 3) * .9f + Noise(p.x, p.y, 1.1f) * .5f);
     }
     /// Trodden earth: the back lanes and the ground between the houses. Greens, gardens and the churchyard stay green.
-    static float Yard(Layout v, Vector2 p)
+    static float Yard(Layout v, Vector2 p, bool old = false)
     {
         if (v.Sd(p) > -.2f) return 0; foreach (var g in v.greens) if (Within(g, p) < .2f + Noise(p.x, p.y, 2)) return 0; foreach (var c in v.crofts) if (c.Has(p)) return 0; foreach (var y in v.yards) if (Within(y.poly, p) < .2f) { var d = p - y.step; return Mathf.InverseLerp(1.5f, .8f, Mathf.Abs(Vector2.Dot(d, y.along)) + Noise(p.x, p.y, 1.6f)) * (Vector2.Dot(d, y.way) < 7 ? 1 : 0); }
-        float lane = 0; foreach (var s in v.streets) if (s.dirt) lane = Mathf.Max(lane, Mathf.InverseLerp(.5f, -.4f, s.Dist(p) - s.w / 2 + Noise(p.x, p.y, 2.4f))); return Mathf.Max(lane, Mathf.InverseLerp(-.3f, .06f, Noise(p.x, p.y, 4) + .08f));
+        float lane = 0; foreach (var s in v.streets) if (s.dirt) lane = Mathf.Max(lane, Mathf.InverseLerp(.5f, -.4f, s.Dist(p) - s.w / 2 + Noise(p.x, p.y, 2.4f))); bool lawn = !old && (Here == "game" || Varied.Contains(Here)); return Mathf.Max(lane, Mathf.InverseLerp(lawn ? -.02f : -.3f, lawn ? .26f : .06f, Noise(p.x, p.y, 4) + .08f));   // in the older towns the middle of a yard has grown over
     }
     static GameObject Solid(Transform g, Vector3 at, Vector3 size, float turn) { var b = new GameObject("Keep solid"); b.transform.SetParent(g); b.transform.SetPositionAndRotation(at, Quaternion.Euler(0, turn, 0)); b.AddComponent<BoxCollider>().size = size; return b; }
     static Transform Root(string name) { var g = new GameObject(name).transform; g.SetParent(scenery); return g; }
@@ -111,7 +111,8 @@ public static partial class WorldBuilder
         }
         k.Done("Keep quay stone", g); foreach (var (x, z, yaw) in new[] { (125f, 207.6f, 92f), (135f, 207.4f, 84f), (119f, 215f, 12f), (127f, 219f, 96f), (137f, 217.6f, 70f) }) Prop("Boat1", x, z, yaw, 1, 0, 4);
     }
-    static void FruitTree(Dresser k, Vector3 at, Bit? fruit, float s) { k.Box(Bit.Wood, Bit.Wood, at, .3f * s, 1.7f * s, .28f * s, Vector3.forward); k.Bush(at + Vector3.up * 2.5f * s, new Vector3(1.35f, 1, 1.2f) * s, Greens, new[] { fruit ?? Bit.LeafA }, .14f, .22f); Block(at, new Vector3(.5f, 1.4f, .5f)); }
+    static void FruitTree(Dresser k, Vector3 at, Bit? fruit, float s) { bool open = Staged(P2(at.x, at.z), .8f); if (open) k = new Dresser();   // thrown away, but the dice stay as they were
+        k.Box(Bit.Wood, Bit.Wood, at, .3f * s, 1.7f * s, .28f * s, Vector3.forward); k.Bush(at + Vector3.up * 2.5f * s, new Vector3(1.35f, 1, 1.2f) * s, Greens, new[] { fruit ?? Bit.LeafA }, .14f, .22f); if (!open) Block(at, new Vector3(.5f, 1.4f, .5f)); }
     /// The long garden behind a house, fenced off from its neighbours.
     static void Garden(Dresser k, Layout v, Croft c, int n)
     {
