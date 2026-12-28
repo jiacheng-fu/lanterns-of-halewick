@@ -13,12 +13,17 @@ float WCloud(float2 p) { return tex2Dlod(_WornCloud, float4(p / 128, 0, 0)).r; }
 /// Grain is dropped where the squares get smaller than the screen's own dots, or it would shimmer.
 float WGrain(float2 p, float per) { float2 q = p * per; return (WCell(floor(q)) - .5) * saturate(1.6 - length(fwidth(q))); }
 
+/// How wet the rain has left everything, 0 to 1. Set by Shower.cs.
+half _Damp;
+/// Water standing in the hollows of level ground, on the same small squares as everything else.
+half WPuddle(float2 p, float up) { float2 q = floor(p * 16) / 16; return _Damp * smoothstep(.985, .998, up) * smoothstep(.61 - .02 * _Damp, .66, WCloud(q * .21 + 70) * .86 + WCloud(q * .9 + 12) * .14); }
+
 /// Ground: broad light and dark, dry and damp patches, then grain.
 half3 WornGround(half3 c, float2 p)
 {
     float2 q = floor(p * 16) / 16; float broad = WCloud(q * .043) - .5, mid = WCloud(q * .19 + 31) - .5, small = WCloud(q * .83 + 5) - .5;
     c *= 1 + broad * .5 + mid * .42 + small * .26 + WGrain(p, 16) * .12;
-    float damp = WCloud(q * .071 + 90) - .5; return c * (1 + damp * half3(.34, .06, -.3));
+    float damp = WCloud(q * .071 + 90) - .5; return c * (1 + damp * half3(.34, .06, -.3)) * (1 - .3 * _Damp);
 }
 /// Walls streak downwards; anything that faces the sky bleaches in patches and gathers a little moss.
 half3 WornWall(half3 c, float3 at, float up, float amount)
@@ -28,7 +33,7 @@ half3 WornWall(half3 c, float3 at, float up, float amount)
     float bleach = WCloud(a.xz * .36 + 20) - .5, patch = WCloud(a.xz * 1.7 + 40) - .5; float roof = bleach * .56 + patch * .42;
     half3 o = c * (1 + (lerp(wall, roof, sky) + WGrain(float2(at.x + at.z, at.y + at.z * .5), 20) * .12) * amount);
     float moss = smoothstep(.57, .7, WCloud(a.xz * .55 + 60)) * smoothstep(.36, .6, WCloud(a.xz * 2.9)) * sky; half l = dot(c, half3(.3, .59, .11));
-    return lerp(o, half3(.62, .8, .34) * (l * .8 + .05), moss * .5 * amount);
+    return lerp(o, half3(.62, .8, .34) * (l * .8 + .05), moss * .5 * amount) * (1 - .2 * _Damp * (.5 + .5 * sky));
 }
 
 /// Sunlight that passes through thin things (leaves, petals, cloth): strongest when the sun shines towards the camera on a face turned away from it.

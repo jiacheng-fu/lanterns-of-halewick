@@ -70,6 +70,7 @@ namespace RPG
             new Tip { id = "lost", times = 4, gap = 200, when = () => Guide.Length > 20 && (walked > 200 || walked > 90 && Guide.Length > best + 15), done = () => Guide.Showing || walked < 20, say = () => $"Lost? {K("G", "L3")} and arrows show the way." },
             new Tip { id = "row", times = 2, gap = 30, most = 16, when = () => Boat.Current, done = () => !Boat.Current, say = () => $"{K("W A S D", "Left stick")} to row. Beside a shore, {K("E", "A")} to step out." },
             new Tip { id = "night", most = 9, when = () => DayNight.IsNight && Game.I.Zone.outdoors && Game.I.Zone.id != "game", done = () => false, say = () => "It is dark, and stranger things are about. Sleep at an inn or a campfire if you would rather wait for morning." },
+            new Tip { id = "rain", most = 8, when = () => Shower.Wet > .5f && !Shower.Snow && !Game.I.Fighting, done = () => false, say = () => "Rain. Fish bite sooner in it, and people go indoors until it passes." },
         };
         static bool Hurt => lead.M.hp < lead.M.MaxHp * .5f && PlayerController.QuickHeal(S) != null;
         static bool Alive => lead && lead.Alive;

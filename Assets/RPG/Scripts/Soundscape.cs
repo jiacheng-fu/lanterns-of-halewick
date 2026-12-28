@@ -28,7 +28,7 @@ namespace RPG
         };
         /// How much of the older ambience is left under the bed. Sound asks for it.
         public static float Under { get; private set; } = 1; public static Soundscape I { get; private set; } public static bool Quiet;
-        Air air; AudioSource day, night, fire, water, calls; readonly List<Vector3> fires = new List<Vector3>(), waters = new List<Vector3>(); float callAt, look, nearFire, nearWater, dark; public string Heard { get; private set; } = "";
+        Air air; AudioSource day, night, fire, water, rain, calls; readonly List<Vector3> fires = new List<Vector3>(), waters = new List<Vector3>(); float callAt, look, nearFire, nearWater, dark; public string Heard { get; private set; } = "";
         public static void Enter(Zone z) { Footfall.Forget(); Under = 1; if (z) new GameObject("Soundscape").AddComponent<Soundscape>(); }
         void OnDestroy() { if (I == this) { I = null; Under = 1; } }
         AudioSource Loop(string bed) { if (bed == null) return null; var c = Resources.Load<AudioClip>("Audio/Music/bed_" + bed); if (!c) { Debug.LogWarning("Missing bed " + bed); return null; } var s = gameObject.AddComponent<AudioSource>(); s.clip = c; s.loop = true; s.playOnAwake = false; s.volume = 0; s.spatialBlend = 0; s.priority = 60; return s; }
@@ -46,13 +46,13 @@ namespace RPG
         {
             var p = PlayerController.I; float dt = Time.unscaledDeltaTime, v = Settings.Volume(Settings.Ambience) * (Quiet ? 0 : 1), calm = Sound.Fighting || Game.I && Game.I.Fighting ? .3f : 1; dark = Mathf.MoveTowards(dark, DayNight.IsNight ? 1 : 0, dt / 6);
             if ((look -= dt) < 0) { look = .25f; if (p) { nearFire = Near(fires, p.transform.position, 9); nearWater = Near(waters, p.transform.position, 13); } }
-            Set(fire, nearFire * v * .9f, dt * .8f); Set(water, nearWater * v * .9f, dt * .8f); if (air == null) return;
+            if (Shower.Heard > 0 && !Shower.Snow && !rain) rain = Loop("rain"); Set(rain, Shower.Snow ? 0 : Shower.Heard * v * (Shower.Wet > 0 ? .85f : .3f) * (calm < 1 ? .6f : 1), dt * .4f); Set(fire, nearFire * v * .9f, dt * .8f); Set(water, nearWater * v * .9f, dt * .8f); if (air == null) return;
             Under = Mathf.Lerp(air.underDay, air.underNight, dark); Set(day, air.dayVol * Mathf.Sqrt(1 - dark) * v * calm, dt * .4f); Set(night, air.nightVol * Mathf.Sqrt(dark) * v * calm, dt * .4f);
-            if (Time.time < callAt) return; callAt = Time.time + Random.Range(9f, 24f); if (calm < 1 || v <= 0 || calls.isPlaying) return; float h = DayNight.Hour, all = 0; foreach (var c in air.calls) if (c.Now(h)) all += c.often; if (all <= 0) return;
+            if (Time.time < callAt) return; callAt = Time.time + Random.Range(9f, 24f); if (calm < 1 || v <= 0 || calls.isPlaying || Shower.Wet > .4f) return; float h = DayNight.Hour, all = 0; foreach (var c in air.calls) if (c.Now(h)) all += c.often; if (all <= 0) return;
             float pick = Random.value * all; foreach (var c in air.calls) if (c.Now(h) && (pick -= c.often) <= 0) { Heard = c.n > 0 ? c.clip + Random.Range(1, c.n + 1) : c.clip; var clip = Resources.Load<AudioClip>("Audio/Sfx/" + Heard); if (clip) { calls.panStereo = Random.Range(-.8f, .8f); calls.pitch = Random.Range(.94f, 1.05f); calls.PlayOneShot(clip, c.vol * Random.Range(.6f, 1.1f) * v); } return; }
         }
         /// For the tests: every sound the lands ask for, and every hour with nothing to hear.
-        public static IEnumerable<string> Wanted() => lands.Values.SelectMany(a => new[] { a.day, a.night }.Where(b => b != null).Select(b => "Music/bed_" + b).Concat(a.calls.SelectMany(c => c.n > 0 ? Enumerable.Range(1, c.n).Select(i => "Sfx/" + c.clip + i) : new[] { "Sfx/" + c.clip }))).Concat(new[] { "Music/bed_fire", "Music/bed_fountain" }).Distinct();
+        public static IEnumerable<string> Wanted() => lands.Values.SelectMany(a => new[] { a.day, a.night }.Where(b => b != null).Select(b => "Music/bed_" + b).Concat(a.calls.SelectMany(c => c.n > 0 ? Enumerable.Range(1, c.n).Select(i => "Sfx/" + c.clip + i) : new[] { "Sfx/" + c.clip }))).Concat(new[] { "Music/bed_fire", "Music/bed_fountain", "Music/bed_rain" }).Distinct();
         public static bool Known(string land) => lands.ContainsKey(land);
         public string State => $"{Attraction.Region} day {(day ? day.volume : 0):0.00} night {(night ? night.volume : 0):0.00} fire {fires.Count} {(fire ? fire.volume : 0):0.00} water {waters.Count} {(water ? water.volume : 0):0.00} last call {Heard}";
     }

@@ -36,9 +36,11 @@ Shader "RPG/SpriteLit"
             if (_Rim > 0.01)
             {   // the sky catches the top edge of a dark shape, one picture point thick, so it stands out from dark ground: pale gold by day, moonlight at night
                 float2 t = _MainTex_TexelSize.xy; half a = tex2Dlod(_MainTex, float4(i.uv_MainTex + float2(0, t.y), 0, 0)).a, b = tex2Dlod(_MainTex, float4(i.uv_MainTex + float2(t.x, 0), 0, 0)).a, d = tex2Dlod(_MainTex, float4(i.uv_MainTex - float2(t.x, 0), 0, 0)).a;
-                rim = lerp(half3(.30, .26, .18), half3(.34, .52, .86), _Night) * _Rim * saturate((1 - step(.5, a)) + .45 * (2 - step(.5, b) - step(.5, d)));
+                rim = lerp(half3(.30, .26, .18), half3(.34, .52, .86), _Night) * _Rim * lerp(.45, 1, _Night) * saturate((1 - step(.5, a)) + .45 * (2 - step(.5, b) - step(.5, d)));
             }
             #endif
+            // full sun and the grading after it stretch a picture to nearly twice its contrast: the bright half is held back by day, so faces keep their colour and grey stone does not turn to salt
+            half l = dot(c.rgb, half3(.3, .59, .11)); c.rgb *= lerp(1, 1.1 - .85 * l, 1 - _Night);
             o.Albedo = c.rgb; o.Emission = c.rgb * _Fill + rim; o.Alpha = 1;
         }
         ENDCG

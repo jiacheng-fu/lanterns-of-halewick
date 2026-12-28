@@ -42,6 +42,7 @@ void surf (Input i, inout SurfaceOutputStandard o)
     o.Albedo = WornGround(c, i.at.xz + i.at.y * .37); o.Alpha = weight;
     // ground by the water is dark and a little shiny where the waves have been
     float dry = 1; UNITY_BRANCH if (i.at.y - _Sea < .8) dry = smoothstep(.02, .5, i.at.y - _Sea - (WCloud(q * .5) - .5) * .5); o.Albedo *= lerp(.66, 1, dry); float wet = (1 - dry) * step(_Sea - .4, i.at.y) * .45;
+    UNITY_BRANCH if (_Damp > .01) { half pool = WPuddle(i.at.xz, n.y); o.Albedo *= 1 - .5 * pool; wet = max(wet, lerp(.3 * _Damp, .86, pool)); }
     // a few crystals catch the sun in open snow
     half snow = smoothstep(.02, .06, o.Albedo.b - o.Albedo.r) * smoothstep(.2, .4, o.Albedo.g); o.Emission = 0; UNITY_BRANCH if (snow > .001) { float spark = WHash(floor(i.at.xz * 22)); o.Emission = _SunBeam.rgb * snow * step(.994, spark) * pow(saturate(sin(spark * 9000 + dot(_WorldSpaceCameraPos.xz, float2(1.7, 1.3)) + _Time.y * .7)), 6) * 9; }
     o.Smoothness = wet; o.Metallic = 0;

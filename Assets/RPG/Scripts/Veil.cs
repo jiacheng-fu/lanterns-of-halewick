@@ -113,11 +113,11 @@ namespace RPG
             var b = p.Box; float x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (int i = 0; i < 8; i++) { var v = lens.WorldToViewportPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))); if (v.z < .5f) return 1; x0 = Mathf.Min(x0, v.x); x1 = Mathf.Max(x1, v.x); y0 = Mathf.Min(y0, v.y); y1 = Mathf.Max(y1, v.y); }
             return Mathf.Clamp01(Mathf.Min(1, x1) - Mathf.Max(0, x0)) * Mathf.Clamp01(Mathf.Min(1, y1) - Mathf.Max(0, y0));
         }
-        /// Would it cover the player again after a step or two? Then it stays away, so it does not come back only to go again.
+        /// Would it cover the player again within the next few steps? Then it stays away, so it does not come back only to go again.
         static bool Soon(Piece p, Vector3 player, Camera lens)
         {
             var t = lens.transform; var home = t.position; var f = t.forward; f.y = 0; f.Normalize(); bool hit = false;
-            foreach (var d in new[] { t.right, -t.right, f, -f }) for (int k = 1; k <= 2 && !hit; k++) { var o = d * (k * 1.6f); t.position = home + o; hit = Cover(player + o, lens).TryGetValue(p, out float v) && v >= 1; } t.position = home; return hit;
+            foreach (var d in new[] { t.right, -t.right, f, -f }) for (int k = 1; k <= 3 && !hit; k++) { var o = d * (k * 1.6f); t.position = home + o; hit = Cover(player + o, lens).TryGetValue(p, out float v) && v >= 1; } t.position = home; return hit;
         }
         /// Still in the picture and on the camera's side of the player.
         static bool Ahead(Piece p, Camera lens, float depth)

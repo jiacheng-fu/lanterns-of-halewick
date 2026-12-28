@@ -58,7 +58,7 @@ namespace RPG
             bool fast = (Keys.Held(Act.Run) || Keys.Key(Act.Run) == KeyCode.LeftShift && Input.GetKey(KeyCode.RightShift)) != (Settings.Run.Value == 1) || Pads.Held(KeyCode.JoystickButton5); float speed = (fast ? run : walk) * (Hero.Busy ? Hero.Pace : 1) * (Game.I.State.Has("haste") ? 1.14f : 1);
             if (Boat.Current)
             {
-                Boat.Current.Steer(dir, fast); vel = Vector3.zero; Focus = Look(4.6f, go, c => c is Boat || c is Pickup || c is Readable || c is Passage);
+                Boat.Current.Steer(dir, fast); vel = Vector3.zero; Focus = Look(5.8f, go, c => c is Boat || c is Pickup || c is Readable || c is Passage);
                 if (Focus != null && use) Focus.Interact(); return;
             }
             if (!Hero.Dodging)

@@ -25,7 +25,8 @@ p = L(f'{V}/FarmPlaster.png'); k = lum(p)[..., 0]; k = (k - k.mean()) / k.std()
 straw = (noise(n, .8, 8, 6) > 2.35) * .07 - (noise(n, .8, 9, 5) > 2.5) * .07; skin = np.clip(.62 + k * .07 + noise(n, 30, 10) * .035 + straw + noise(n, 1, 11) * .008, 0, 1)
 skin = np.round(skin * 40) / 40; plaster = ramp(skin, [(.4, .23, .14), (.66, .43, .28), (.86, .63, .44), (.97, .8, .62)])
 hole = noise(n, 22, 12) + noise(n, 5, 13) * .32; bare = np.clip((hole - 1.75) / .08, 0, 1)[..., None]; rim = np.exp(-((hole - 1.7) / .07) ** 2)[..., None] * .12
-W('Plaster', plaster * (1 - bare) + brick * .93 * bare + rim); W('Brick', brick)
+# the bricks only show through faintly: the sheet comes round every two metres, and open holes made polka dots of a whole town
+bare = bare * .2; W('Plaster', plaster * (1 - bare) + brick * .93 * bare + rim * .15); W('Brick', brick)
 sand = [(.33, .19, .12), (.58, .37, .23), (.79, .57, .37), (.93, .78, .58)]
 for a, b in (('Uneven', 'FarmUneven'), ('Rock', 'CoastRock')): t = gaussian_filter(L(f'{V}/{b}.png').mean(-1), .4); W(a, ramp(np.clip((t - np.percentile(t, 1)) / (np.percentile(t, 99) - np.percentile(t, 1)), 0, 1) * .9 + .05, sand))
 W('Wood', L(f'{V}/FarmWood.png') * [.95, .82, .72])

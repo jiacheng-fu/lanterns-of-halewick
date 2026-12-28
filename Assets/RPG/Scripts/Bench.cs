@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 
 namespace RPG
 {
-    /// Times a finished build: "Lanterns of Halewick.exe" -batchmode -bench FOLDER [-width 1920 -height 1080 -ablate -scenes game,Saltcove -shots]. Does nothing in normal play.
+    /// Times a finished build: "Lanterns of Halewick.exe" -batchmode -bench FOLDER [-width 1920 -height 1080 -rain -ablate -scenes game,Saltcove -shots]. Does nothing in normal play.
     /// One dot of every picture is read back, so the time from one picture to the next covers the scripts, the processor and the graphics chip together.
     public class Bench : MonoBehaviour
     {
@@ -34,7 +34,7 @@ namespace RPG
             w = int.Parse(Arg("-width", "1920")); h = int.Parse(Arg("-height", "1080")); dot = new Texture2D(1, 1, TextureFormat.RGB24, false); rt = new RenderTexture(w, h, 24); AudioListener.volume = 0;
             Say($"{SystemInfo.graphicsDeviceName} | {SystemInfo.graphicsDeviceType} | {SystemInfo.graphicsMemorySize} MB | {SystemInfo.processorType} | {w}x{h}");
             draws = Rec(ProfilerCategory.Render, "Draw Calls Count"); tris = Rec(ProfilerCategory.Render, "Triangles Count"); casters = Rec(ProfilerCategory.Render, "Shadow Casters Count"); passes = Rec(ProfilerCategory.Render, "SetPass Calls Count"); garbage = Rec(ProfilerCategory.Memory, "GC Allocated In Frame"); memory = Rec(ProfilerCategory.Memory, "System Used Memory"); gfx = Rec(ProfilerCategory.Memory, "Gfx Used Memory");
-            if (Has("-window")) { yield return Window(); yield break; } yield return new WaitForSecondsRealtime(1); foreach (var e in Settings.All) e.Pretend(e.normal); Settings.Quality.Pretend(int.Parse(Arg("-quality", "3"))); Settings.Vsync.Pretend(0); Settings.Apply(); Application.targetFrameRate = -1; Game.I.State = GameState.NewGame(); Game.I.CloseAll(); var all = new List<float>();
+            if (Has("-window")) { yield return Window(); yield break; } yield return new WaitForSecondsRealtime(1); foreach (var e in Settings.All) e.Pretend(e.normal); Settings.Quality.Pretend(int.Parse(Arg("-quality", "3"))); Settings.Vsync.Pretend(0); Settings.Apply(); Application.targetFrameRate = -1; Game.I.State = GameState.NewGame(); Game.I.CloseAll(); if (Has("-rain")) Shower.Force = 1; var all = new List<float>();
             foreach (var z in Arg("-scenes", "game,Whisperwood,Greenhollow,Saltcove,Frostpeak,Suncleft,Fenmere,Interiors").Split(','))
             {
                 float t0 = Time.realtimeSinceStartup; Game.I.Travel(z, null); while (Time.realtimeSinceStartup - t0 < 40 && (Game.I.Busy || !Game.I.InWorld || SceneManager.GetActiveScene().name != z)) yield return null; float load = Time.realtimeSinceStartup - t0; yield return new WaitForSecondsRealtime(1.5f);

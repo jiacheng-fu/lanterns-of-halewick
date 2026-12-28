@@ -14,10 +14,22 @@ public static partial class MapPaint
     {
         Shader.SetGlobalFloat("_Night", 0); RenderSettings.fog = false; QualitySettings.lodBias = 100; QualitySettings.shadowDistance = reach; QualitySettings.shadowCascades = 1; QualitySettings.shadowResolution = ShadowResolution.VeryHigh; QualitySettings.shadows = ShadowQuality.All; QualitySettings.pixelLightCount = 4;
         foreach (var s in Object.FindObjectsOfType<SpriteRenderer>()) s.enabled = false; foreach (var p in Object.FindObjectsOfType<ParticleSystemRenderer>()) p.enabled = false; foreach (var r in Object.FindObjectsOfType<MeshRenderer>()) if (r.name == "Halo" || r.GetComponent<TextMesh>()) r.enabled = false;
-        foreach (var t in Object.FindObjectsOfType<Terrain>()) { t.basemapDistance = 20000; t.heightmapPixelError = 1; t.detailObjectDistance = 0; t.treeDistance = 2000; t.treeBillboardDistance = 2000; }
+        foreach (var t in Object.FindObjectsOfType<Terrain>()) { t.basemapDistance = 20000; t.heightmapPixelError = 1; t.detailObjectDistance = 0; t.treeDistance = 2000; t.treeBillboardDistance = 2000; Crops(t); }
         main = main ? main : RenderSettings.sun; foreach (var l in Object.FindObjectsOfType<Light>()) if (l.type != LightType.Directional || main && l != main) l.enabled = false; if (!main) main = Object.FindObjectsOfType<Light>().First(l => l.type == LightType.Directional);
         main.transform.rotation = Quaternion.Euler(50, 218, 0); main.color = new Color(1, .95f, .85f); main.intensity = 1.35f; main.cookie = null; main.shadows = LightShadows.Soft; main.shadowStrength = .72f; main.shadowCustomResolution = 8192; main.shadowBias = .05f; main.shadowNormalBias = .4f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.62f, .68f, .82f); RenderSettings.ambientEquatorColor = new Color(.56f, .56f, .6f); RenderSettings.ambientGroundColor = new Color(.34f, .32f, .33f);
+    }
+    /// Standing corn is grass to the engine and too fine to be seen from up here: a cloth of straw is laid over every field that has some.
+    static void Crops(Terrain t)
+    {
+        var td = t.terrainData; int k = System.Array.FindIndex(td.detailPrototypes, d => d.prototypeTexture && d.prototypeTexture.name == "wheat"); if (k < 0 || t.transform.Find("Crops")) return; int n = td.detailWidth; var on = td.GetDetailLayer(0, 0, n, n, k); const int step = 2; int m = n / step; var v = new System.Collections.Generic.List<Vector3>(); var u = new System.Collections.Generic.List<Vector2>(); var tri = new System.Collections.Generic.List<int>(); float a = td.size.x / m, b = td.size.z / m;
+        for (int y = 0; y < m; y++) for (int x = 0; x < m; x++)
+            {
+                int some = 0; for (int j = 0; j < step; j++) for (int i = 0; i < step; i++) some += on[y * step + j, x * step + i]; if (some == 0) continue; int o = v.Count; foreach (var (i, j) in new[] { (0, 0), (0, 1), (1, 1), (1, 0) }) { float px = (x + i) * a, pz = (y + j) * b; v.Add(new Vector3(px, td.GetInterpolatedHeight(px / td.size.x, pz / td.size.z) + .75f, pz)); u.Add(new Vector2(px, pz) / 16); }
+                foreach (int q in new[] { 0, 1, 2, 0, 2, 3 }) tri.Add(o + q);
+            }
+        if (v.Count == 0) return; var tex = new Texture2D(64, 64, TextureFormat.RGB24, true); for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) tex.SetPixel(x, y, Color.Lerp(new Color(.34f, .25f, .1f), new Color(.55f, .42f, .19f), .25f + .5f * Mathf.PerlinNoise(x * .11f, y * .11f) + .3f * Mathf.PerlinNoise(x * .9f + 40, y * .25f))); tex.Apply();
+        var me = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; me.SetVertices(v); me.SetUVs(0, u); me.SetTriangles(tri, 0); me.RecalculateNormals(); var g = new GameObject("Crops", typeof(MeshFilter), typeof(MeshRenderer)); g.transform.SetParent(t.transform, false); g.GetComponent<MeshFilter>().sharedMesh = me; var mat = new Material(Shader.Find("Standard")) { mainTexture = tex }; mat.SetFloat("_Glossiness", 0); g.GetComponent<MeshRenderer>().sharedMaterial = mat;
     }
     /// The shot itself, W by H pixels in light values. Height leans up the page; the ground is put back where it belongs, so marks still fit.
     static Vector3[] Snap(Area a, int tiles = 1)

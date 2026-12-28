@@ -23,7 +23,7 @@ Shader "RPG/Worn"
             clip(c.a - _Cutoff);
             #endif
             o.Albedo = _Ground > .5 ? WornGround(c.rgb, i.worldPos.xz) : WornWall(c.rgb, i.worldPos, i.n.y, _Wear); o.Normal = UnpackScaleNormal(tex2D(_BumpMap, uv), _BumpScale);
-            o.Occlusion = lerp(1, tex2D(_OcclusionMap, uv).g, _OcclusionStrength); o.Smoothness = _Glossiness; o.Metallic = _Metallic; o.Emission = tex2D(_EmissionMap, uv).rgb * _EmissionColor.rgb; o.Alpha = 1;
+            o.Occlusion = lerp(1, tex2D(_OcclusionMap, uv).g, _OcclusionStrength); o.Smoothness = _Glossiness; UNITY_BRANCH if (_Damp > .01) { half pool = i.n.y > .98 ? WPuddle(i.worldPos.xz, i.n.y) : 0; o.Albedo *= 1 - .4 * pool; o.Smoothness = max(_Glossiness, lerp(.34 * _Damp * saturate(i.n.y * 1.5), .8, pool)); } o.Metallic = _Metallic; o.Emission = tex2D(_EmissionMap, uv).rgb * _EmissionColor.rgb; o.Alpha = 1;
             #ifdef _ALPHATEST_ON
             // the sheet of small dressings, 8 by 8: leaves and petals, then cloth, flags, palm fronds and banners are thin enough to glow
             float id = floor(uv.x * 8) + floor(uv.y * 8) * 8; float thin = id < 9.5 ? 1 : id == 17 || id >= 20 && id <= 25 || id == 31 || id >= 41 && id <= 43 ? .8 : 0; o.Emission += c.rgb * WThrough(i.worldPos, normalize(i.n)) * thin * 2.2;

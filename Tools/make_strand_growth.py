@@ -158,7 +158,7 @@ def net():
         c.dot(x, low, tone((130, 112, 84), .9))
     for x in range(6, 62, 10): c.disc(x, 51 - 7 * math.sin(math.pi * x / 63) - 3 * math.sin(math.pi * 3 * x / 63), 3, lambda i, j, d: tone((214, 124, 62) if x % 20 == 6 else (224, 214, 186), 1.1 - d * .3 + j * .05))
 net()
-os.makedirs(os.path.join(root, 'Fx'), exist_ok=True); im.save(os.path.join(root, 'Fx', 'strand_growth.png'))
+os.makedirs(os.path.join(root, 'Fx'), exist_ok=True); os.makedirs('Tools/originals/Fx', exist_ok=True); im.save('Tools/originals/Fx/strand_growth.png')   # then make_fine_growth.py
 seals = [   # facing right: asleep, looking up, calling, and only the head in the water
     ["", "", "", "", "", "", "................aaaa....", "....aaaaaaaaaaaabbbbak..", ".aaabbbbbbbbbbbbbbbbbbk.", "aabbbbbbcbbbbbcbbbbbbb..", ".cccccccccdccccccccccc..", "..e.......dd............"],
     ["", "", "..............aaa.......", ".............abbka......", ".............abbbbk.....", "............aabbbw......", "...aaaaaaaaaabbbb.......", ".aaabbbbbbbbbbbbb.......", "aabbbbbcbbbbbbbbb.......", "abbbbbbbbbcbbbbcb.......", ".ccccccccccdccccc.......", "..e.........dd.........."],

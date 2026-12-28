@@ -145,7 +145,7 @@ public static partial class WorldBuilder
             var me = f.sharedMesh; long size = 0; for (int i = 0; i < me.vertexBufferCount; i++) size += (long)me.GetVertexBufferStride(i) * me.vertexCount; for (int i = 0; i < me.subMeshCount; i++) size += me.GetIndexCount(i) * (me.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16 ? 2 : 4); if (!box || held + size > 40_000_000) { box = ScriptableObject.CreateInstance<MeshBox>(); AssetDatabase.CreateAsset(box, Path(n++)); held = 0; } held += size;
             AssetDatabase.AddObjectToAsset(f.sharedMesh, box); }
     }
-    static void End(Scene s) { if (s.path != Menu && zone && zone.outdoors) { Finds(); Moored(); Swept(); } Box(s); if (s.path != Menu && zone && zone.outdoors) { Leaves(); Settle(); Border(); Wildflowers(); Mow(); Hang(); Shapes(); } EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); sown = null; land = ""; }
+    static void End(Scene s) { if (s.path != Menu && zone && zone.outdoors) { Finds(); Moored(); Swept(); } Box(s); if (s.path != Menu && zone && zone.outdoors) { Leaves(); Settle(); Border(); Wildflowers(); Mow(); Hang(); Shapes(); Repaint(); } EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); sown = null; land = ""; }
 
     /// Nearest open point that can be walked to from the middle of the zone.
     static Vector3 Snap(Vector3 want, string who, float clear = .55f, float gap = 1.4f)

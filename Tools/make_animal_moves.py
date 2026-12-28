@@ -4,7 +4,7 @@ Each sheet has 8 columns and 12 rows. Three rows for each direction: walking (8)
 import os, sys, math
 import numpy as np
 from PIL import Image
-SRC, OUT = 'Assets/RPG/Resources/Animals', os.environ.get('ANIMALS_OUT', 'Assets/RPG/Resources/Animals/Moves'); PAD = 5; COLS = ('cat', 'dog', 'camel')
+SRC, OUT = 'Tools/originals/Animals', os.environ.get('ANIMALS_OUT', 'Tools/originals/Animals/Moves'); PAD = 5; COLS = ('cat', 'dog', 'camel')
 # legs seen from the right: near hind, near fore, far hind, far fore as (x0, y0, x1, y1); a number: the near leg again, so far along; clear: where the far legs were. head: polygon and joint. tail: box and joint. reach: pixels a foot goes to each side of its place. graze: how the head goes down (degrees, right, down). belly: where the legs begin seen from the front and from behind. ppu: pixels to a metre, as in Animal.cs
 KIND = {
  'cow': dict(ppu=35, mane=.3, legs=[(4,52,15,71), (37,52,46,72), 5, -3], clear=[(12,57,17,71), (46,56,52,71)], head=([(50,24),(73,24),(73,54),(55,54),(49,44)], (51,37)), tail=((0,33,5,59), (5,34)), reach=8, down=.62, graze=(58, 1, 15), belly=(58, 58), face=(25, 32, 48, 58, 7)),

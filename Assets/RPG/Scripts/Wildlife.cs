@@ -27,7 +27,7 @@ namespace RPG
         }
         void Bring((string birds, string ground, string air, string night) w, Vector3 me)
         {
-            bool night = DayNight.IsNight, town = Crowd.Town(me); string list; Way way; float roll = Random.value; if (night) { list = town ? "" : w.night; way = Way.Runner; } else if (roll < .5f) { list = w.birds; way = Way.Bird; } else if (roll < .75f) { list = w.air; way = Way.Flutter; } else { list = town ? "" : w.ground; way = Way.Runner; } if (list.Length == 0) return;
+            bool night = DayNight.IsNight, town = Crowd.Town(me); string list; Way way; float roll = Random.value; if (night) { list = town ? "" : w.night; way = Way.Runner; } else if (Shower.Wet > .3f && roll < .75f) return; else if (roll < .5f) { list = w.birds; way = Way.Bird; } else if (roll < .75f) { list = w.air; way = Way.Flutter; } else { list = town ? "" : w.ground; way = Way.Runner; } if (list.Length == 0) return;
             var names = list.Split(' '); string n = names[Random.Range(0, names.Length)]; if (n == "frog") way = Way.Hopper; Vector3 at = me; bool room = false; for (int i = 0; i < 5 && !room; i++) { var o = Random.insideUnitCircle.normalized * Random.Range(way == Way.Bird ? 5 : 10, 21); var q = me + new Vector3(o.x, 0, o.y); if (Physics.Raycast(q + Vector3.up * 14, Vector3.down, out var g, 28, ~(1 << 2 | 1 << 4), QueryTriggerInteraction.Ignore)) q.y = g.point.y; room = Land(q, 2, out at); }   // on a stair the ground over there is not as high as here if (!room) return; if (way != Way.Bird && way != Way.Flutter && Seen(at)) return; if (way == Way.Flutter && Seen(at) && Random.value < .7f) return;
             var art = SpriteBank.Critter(n); if (art == null) return; int flock = way == Way.Bird ? n == "pigeon" || n == "sparrow" || n == "snowbird" ? Random.Range(2, 6) : Random.Range(1, 3) : way == Way.Flutter ? Random.Range(1, 3) : 1; var come = Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * 14 + Vector3.up * 9;
             for (int i = 0; i < flock; i++)
@@ -55,7 +55,7 @@ namespace RPG
             }
             else if (b.way == Way.Flutter)
             {
-                if (DayNight.IsNight && d > 14) return false; if ((b.wait -= dt) < 0 || Combat.Flat(b.to - at).magnitude < .3f) { b.wait = Random.Range(1.5f, 4); var c = Random.insideUnitCircle * 3.5f; b.to = b.from + new Vector3(c.x, 0, c.y); } var was = at; bool dart = b.sr.sprite && b.art[0].texture.name.StartsWith("dragon"); at = Vector3.MoveTowards(at, new Vector3(b.to.x, at.y, b.to.z), dt * (dart ? 3.2f * Mathf.Max(0, Mathf.Sin(b.clock * 2 + b.seed)) : 1.1f)); at.y = b.from.y + 1 + Mathf.Sin(b.clock * (dart ? 1.2f : 3.4f) + b.seed) * .35f; x = at.x - was.x; f = b.art[(int)(b.clock * (dart ? 22 : 9)) % 2];
+                if ((DayNight.IsNight || Shower.Wet > .4f) && d > 14) return false; if ((b.wait -= dt) < 0 || Combat.Flat(b.to - at).magnitude < .3f) { b.wait = Random.Range(1.5f, 4); var c = Random.insideUnitCircle * 3.5f; b.to = b.from + new Vector3(c.x, 0, c.y); } var was = at; bool dart = b.sr.sprite && b.art[0].texture.name.StartsWith("dragon"); at = Vector3.MoveTowards(at, new Vector3(b.to.x, at.y, b.to.z), dt * (dart ? 3.2f * Mathf.Max(0, Mathf.Sin(b.clock * 2 + b.seed)) : 1.1f)); at.y = b.from.y + 1 + Mathf.Sin(b.clock * (dart ? 1.2f : 3.4f) + b.seed) * .35f; x = at.x - was.x; f = b.art[(int)(b.clock * (dart ? 22 : 9)) % 2];
             }
             else
             {

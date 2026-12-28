@@ -41,7 +41,7 @@ public static partial class PlayTest
     }
     static IEnumerator LifeSteps()
     {
-        yield return Ready(); string only = Environment.GetEnvironmentVariable("RPG_ONLY"); var four = new[] { "rowan", "lyra", "tobin", "elise" }; int went = 0;
+        yield return Ready(); Shower.Force = 0; string only = Environment.GetEnvironmentVariable("RPG_ONLY"); var four = new[] { "rowan", "lyra", "tobin", "elise" }; int went = 0;
         foreach (var (scene, spawn, lv, gear, ids) in new[] { ("game", (string)null, 2, 1, new[] { "rowan" }), ("Whisperwood", "TownSpawn", 6, 2, new[] { "rowan", "lyra", "tobin" }), ("Greenhollow", "TownRoad", 6, 2, new[] { "rowan", "lyra", "tobin" }), ("Saltcove", "Pier", 8, 2, four), ("Suncleft", "PassRoad", 10, 3, four), ("Fenmere", "WoodRoad", 9, 2, four), ("Tanglewood", "SouthRoad", 8, 2, four), ("Frostpeak", "ValleyRoad", 12, 3, four), ("LongStrand", "SouthRoad", 12, 3, four), ("RedStair", "SouthRoad", 14, 3, four), ("Hollin", "AtHollinDoor", 17, 4, four) })
         {
             if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(scene)) continue; went++; if (SceneManager.GetActiveScene().name != scene) yield return Go(scene, spawn); var g = Game.I; var s = g.State; s.hour = 11; Team(lv, gear, ids); s.gold = 500; yield return Wait(4); Snap($"life_{scene}_0.jpg"); var wild = UnityEngine.Object.FindObjectsOfType<EncounterArea>();

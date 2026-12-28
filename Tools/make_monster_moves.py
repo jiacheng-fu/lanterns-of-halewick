@@ -4,7 +4,7 @@ Each sheet has 8 columns and 5 rows: standing (8), walking (8), then drawing bac
 import os, sys, math
 import numpy as np
 from PIL import Image, ImageDraw
-SRC, OUT, WALK = 'Assets/RPG/Resources/Monsters', os.environ.get('MOVES_OUT', 'Assets/RPG/Resources/Monsters/Moves'), 'Assets/RPG/Resources/Characters'
+SRC, OUT, WALK = 'Tools/originals/Monsters', os.environ.get('MOVES_OUT', 'Tools/originals/Monsters/Moves'), 'Assets/RPG/Resources/Characters'
 
 def P(poly, pivot, idle=0, walk=0, ph=0, wind=0, hit=0, hurt=0, z=1, up=None, keep=2.5): return dict(poly=poly, pivot=pivot, idle=idle, walk=walk, ph=ph, wind=wind, hit=hit, hurt=hurt, z=z, up=up, keep=keep)
 def leg(poly, pivot, ph, a=17, z=1, own=None): p = P(poly, pivot, 0, a, ph, 0, 0, 0, z); p['leg'] = True; p['own'] = own; return p   # own: how far it turns when drawing back and when striking

@@ -4,7 +4,7 @@ Run from the project folder:  python Tools/fit_moves.py folder-with-the-old-shee
 import sys, math
 import numpy as np
 from PIL import Image
-OUT = 'Assets/RPG/Resources/Monsters/Moves'; LOW = 6
+OUT = 'Tools/originals/Monsters/Moves'; LOW = 6
 def bend(f, foot, lean=0, tall=1, dx=0):
     """Leans, stretches and shifts a picture about its feet, pixel by pixel."""
     H, W = f.shape[:2]; yy, xx = np.mgrid[0:H, 0:W].astype(float); up = foot - yy; mid = W / 2; wide = 1 / math.sqrt(tall); c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean)); x = xx - mid - dx

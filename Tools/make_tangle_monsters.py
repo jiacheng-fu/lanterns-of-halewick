@@ -4,7 +4,7 @@ import sys, zipfile, io, random
 import numpy as np
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
-OUT = 'Assets/RPG/Resources/Monsters'
+OUT = 'Tools/originals/Monsters'
 def quant(fr, n, ink):
     """Few colours for the whole set, hard edges and a dark line around, like the other monsters."""
     w = sum(f.width for f in fr); h = max(f.height for f in fr); al = Image.new('RGBA', (w, h)); x = 0

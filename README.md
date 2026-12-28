@@ -8,13 +8,15 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 
 | Midday in Port Halewick | Evening in Cinderhearth |
 | --- | --- |
-| ![Market square by day](docs/town-day.jpg) | ![The fire square in the snow](docs/cinderhearth.jpg) |
+| ![The harbour steps by day](docs/town-day.jpg) | ![The fire square in the snow](docs/cinderhearth.jpg) |
 
-| Applewick from above | The spring at Amberwell |
+| A lane in Applewick | The spring at Amberwell |
 | --- | --- |
 | ![Applewick](docs/applewick.jpg) | ![Amberwell](docs/amberwell.jpg) |
 
-![Heronwade, on its stilts in the marsh](docs/heronwade.jpg)
+| Heronwade, on its stilts | Rain over the harbour |
+| --- | --- |
+| ![Heronwade, on its stilts in the marsh](docs/heronwade.jpg) | ![The harbour steps on a wet night](docs/harbour-rain.jpg) |
 
 | The Tanglewood | The Red Stair |
 | --- | --- |
@@ -49,7 +51,8 @@ An Octopath-inspired 2.5D action RPG made in Unity: pixel-art characters in a li
 - Things that happen on the way: children who want a game of hide and seek, pickpockets to chase through the streets, a packman on the country roads, and twelve named beasts that turn up when the birds go quiet
 - Champions with traits, night-only creatures, and enemies that burrow, leap, blink, lob, split and call for help
 - Birds, hares, frogs and crabs that scatter as you come near, dogs, cats and farm animals you can pet, and townsfolk, children, night watch and travellers going about their day
-- A day and night cycle, weather, animals, and townsfolk who wander and look around
+- A day and night cycle, and weather that passes over: rain in the green lands and thick snow in the mountains. People go indoors, birds go quiet and fish bite sooner
+- One look for everything: people, beasts, buildings and spells brought to one scale, and close to one dot size and outline, with the townspeople as the measure
 - Miniature-style picture: long lens, depth blur, sunbeams, drifting cloud and leaf shadows, lamp halos
 - Shops, equipment, bestiary, settings and saving
 - Runs on Windows, Linux and Mac, with picture settings that reach down to laptops without a graphics card of their own
@@ -75,6 +78,8 @@ Unity **2022.3.62f3**, built-in render pipeline.
 | `Assets/RPG/Scripts/Armoury.cs`, `Arms.cs` | The families of weapons: their numbers, items and words, and how they move (pictures and sounds: `Tools/make_arms_art.py`, `Tools/make_fight_sounds.py`) |
 | `Assets/RPG/Scripts/Talents.cs`, `Arts.cs` | The talent trees, and the abilities at the end of them |
 | `Tools/make_battle_art.py` | Draws the battle poses and every move effect |
+| `Tools/unify_sprites.py`, `match_pixels.py` | Bring monsters, animals and critters closer to the dot size, outline and colours of the townspeople, from the pictures in `Tools/originals` |
+| `Assets/RPG/Editor/Painted.cs` | Swaps the bought ground, stonework and boulders for painted ones that fit the rest |
 | `Assets/RPG/Editor/WorldBuilder.cs` | Generates the town, forest, lighting, people and walkable areas |
 | `Assets/RPG/Editor/Wild.cs`, `Dress.cs` | Generate the other areas, and the flowers, market goods and bunting |
 | `Assets/RPG/Editor/Interiors.cs`, `Decor.cs` | Generate the rooms: patterned walls and floors, furniture, window light and shade |

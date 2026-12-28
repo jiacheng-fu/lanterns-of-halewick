@@ -9,7 +9,7 @@ namespace RPG
     public class Animal : MonoBehaviour, IInteractable
     {
         public string kind = "cow", sheet = "cow"; public float wander = 6; SpriteRenderer sr; NavMeshAgent agent; Vector3 home; float wait, clock, hop, idle; int row = 1; bool flee; static readonly Dictionary<string, Sprite[]> bank = new Dictionary<string, Sprite[]>();
-        static float Ppu(string k) => k == "cow" ? 35 : k == "sheep" ? 40 : k == "pig" ? 41 : k == "dog" ? 36 : k == "cat" ? 48 : k == "camel" ? 27 : 58; public static readonly string[] Kinds = { "dog", "cat", "sheep", "cow", "pig", "chicken", "camel" }; static readonly Dictionary<string, string[]> Lines = new Dictionary<string, string[]> {
+        static float Ppu(string k) => k == "cow" ? 29.41f : k == "sheep" ? 30.3f : k == "pig" ? 30.3f : k == "dog" ? 30.3f : k == "cat" ? 34.48f : k == "camel" ? 27 : 38.46f; /* about as fine as the people: Tools/unify_sprites.py */ public static readonly string[] Kinds = { "dog", "cat", "sheep", "cow", "pig", "chicken", "camel" }; static readonly Dictionary<string, string[]> Lines = new Dictionary<string, string[]> {
             { "cow", new[] { "The cow considers you, then the grass. The grass wins.", "A long, warm, grassy breath, right in the face.", "She lets you. She was not using that side anyway." } },
             { "sheep", new[] { "Baa. Very soft.", "Your hand disappears up to the wrist.", "It smells of rain and biscuits." } },
             { "pig", new[] { "The pig leans on your leg. You nearly fall over.", "A grunt. It might be your name.", "It looks past you, at your bag. It knows." } },

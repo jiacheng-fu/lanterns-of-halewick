@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace RPG
 {
-    /// Finer drawings of the commonest effects (Resources/FxFine, drawn by Tools/make_fine_fx.py), and a sound for each kind of spell. Whatever has no fine drawing keeps the one it had.
+    /// Finer drawings of every effect made of light, fire or ice (Resources/FxFine, drawn by Tools/make_fine_fx.py and make_fine_light.py): solid things are as coarse as the people, and a sound for each kind of spell. Whatever has no fine drawing keeps the one it had.
     public static class FineFx
     {
         /// How many frames the first drawing of each had: the fine one takes the same time from start to end.
-        static readonly Dictionary<string, (int old, int now)> known = new Dictionary<string, (int, int)> { { "flame", (8, 12) }, { "flameb", (8, 12) }, { "fireburst", (8, 12) }, { "darkburst", (7, 12) }, { "smoke", (7, 11) }, { "dust", (6, 10) }, { "icespike", (7, 12) }, { "icespikeb", (7, 12) }, { "pillar", (8, 12) }, { "heal", (8, 12) }, { "hit", (5, 8) }, { "fireball", (4, 6) }, { "orb", (4, 6) }, { "light", (4, 6) }, { "shade", (4, 6) }, { "crater", (8, 12) } };
+        static readonly Dictionary<string, (int old, int now)> known = new Dictionary<string, (int, int)> { { "flame", (8, 12) }, { "flameb", (8, 12) }, { "fireburst", (8, 12) }, { "darkburst", (7, 12) }, { "smoke", (7, 11) }, { "dust", (6, 10) }, { "icespike", (7, 12) }, { "icespikeb", (7, 12) }, { "pillar", (8, 12) }, { "heal", (8, 12) }, { "hit", (5, 8) }, { "fireball", (4, 6) }, { "orb", (4, 6) }, { "light", (4, 6) }, { "shade", (4, 6) }, { "crater", (8, 12) },
+            { "bolt", (5, 5) }, { "bulwark", (8, 8) }, { "chop", (5, 5) }, { "claw", (5, 5) }, { "cleave", (6, 6) }, { "crack", (7, 7) }, { "crescent", (4, 4) }, { "cross", (6, 6) }, { "dawn", (8, 8) }, { "dome", (8, 8) }, { "gust", (8, 8) }, { "halo", (4, 4) }, { "pierce", (5, 5) }, { "rally", (8, 8) }, { "rune", (8, 8) }, { "slash", (6, 6) }, { "spin", (6, 6) }, { "thrust", (4, 4) }, { "toll", (6, 6) }, { "ward", (8, 8) }, { "zip", (3, 3) }, { "cage", (8, 8) }, { "cloud", (4, 4) }, { "meteor", (4, 4) }, { "incense", (7, 7) } };   // these: Tools/make_fine_light.py
         public static bool Has(string name) => known.ContainsKey(name);
         /// Flames and ice come in two shapes, so a row of them is not one stamp repeated.
         public static string Vary(string name) => (name == "flame" || name == "icespike") && Random.value < .5f ? name + "b" : name;
@@ -16,7 +17,7 @@ namespace RPG
         public static Sprite[] Art(string name)
         {
             if (!known.TryGetValue(name, out var k)) return null; var tex = Resources.Load<Texture2D>($"FxFine/{name}_{k.now}"); if (!tex) return null;
-            bool floor = name.StartsWith("flame") || name.StartsWith("icespike") || name == "pillar" || name == "heal" || name == "crater"; int w = tex.width / k.now; var a = new Sprite[k.now]; for (int i = 0; i < k.now; i++) a[i] = Sprite.Create(tex, new Rect(i * w, 0, w, tex.height), new Vector2(.5f, floor ? 0 : .5f), SpriteBank.PixelsPerUnit * 2, 0, SpriteMeshType.FullRect); return a;
+            bool floor = Fx.Stands(name); int w = tex.width / k.now; var a = new Sprite[k.now]; for (int i = 0; i < k.now; i++) a[i] = Sprite.Create(tex, new Rect(i * w, 0, w, tex.height), new Vector2(.5f, floor ? 0 : .5f), SpriteBank.PixelsPerUnit * 2, 0, SpriteMeshType.FullRect); return a;
         }
 
         // ---------------------------------------------------------------- what it sounds like
